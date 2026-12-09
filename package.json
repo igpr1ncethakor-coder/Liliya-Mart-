@@ -1,0 +1,9 @@
+{
+  "name": "liliya-mart",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Liliya Mart Netlify + Supabase + Razorpay storefront",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1"
+  }
+}

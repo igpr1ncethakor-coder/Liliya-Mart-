@@ -1,0 +1,9 @@
+{
+  "name": "Liliya Mart",
+  "short_name": "Liliya Mart",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fffaf0",
+  "theme_color": "#efb91c",
+  "icons": [{"src":"/assets/liliya-mart-logo.webp","sizes":"any","type":"image/webp","purpose":"any maskable"}]
+}
