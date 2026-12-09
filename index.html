@@ -180,7 +180,7 @@
 
 <dialog id="authDialog" class="modal">
   <form class="modal-card" id="authForm">
-    <button class="close-button" type="button" data-close="authDialog">×</button>
+    <button class="close-button" type="button" data-close="authDialog" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
 
     <p class="eyebrow">LILIYA MART ACCOUNT</p>
     <h2 id="authTitle">Sign in</h2>
@@ -215,7 +215,7 @@
 
 <dialog id="checkoutDialog" class="modal">
   <form class="modal-card" id="checkoutForm">
-    <button class="close-button" type="button" data-close="checkoutDialog">×</button>
+    <button class="close-button" type="button" data-close="checkoutDialog" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
 
     <p class="eyebrow">DELIVERY DETAILS</p>
     <h2>Where should we deliver?</h2>
@@ -251,7 +251,7 @@
 
 <dialog id="editDialog" class="modal">
   <form class="modal-card" id="editForm">
-    <button class="close-button" type="button" data-close="editDialog">×</button>
+    <button class="close-button" type="button" data-close="editDialog" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
 
     <h2 id="editTitle">Add product</h2>
     <input id="editId" type="hidden">
@@ -314,7 +314,7 @@
 
 <dialog id="noticeDialog" class="modal">
   <div class="modal-card">
-    <button class="close-button" type="button" data-close="noticeDialog">×</button>
+    <button class="close-button" type="button" data-close="noticeDialog" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
     <h2 id="noticeTitle">Notice</h2>
     <p id="noticeText"></p>
     <button class="primary-button full-width" type="button"
