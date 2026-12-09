@@ -365,8 +365,6 @@ function renderProducts() {
   $('productCount').textContent = `${list.length} items`;
 
   $('productGrid').innerHTML = list.map(p => {
-    const stock = Number(p.stock_quantity ?? p.stock ?? 0);
-
     const image = p.image_url
       ? `<img src="${safe(p.image_url)}"
           alt="${safe(p.name)}"
@@ -391,8 +389,8 @@ function renderProducts() {
 
           <button class="add-button"
             data-add="${safe(p.id)}"
-            ${stock <= 0 ? 'disabled' : ''}>
-            ${stock <= 0 ? 'Out of stock' : 'Add +'}
+            >
+            Add +
           </button>
         </div>
       </article>
@@ -856,7 +854,7 @@ async function loadAdminProducts() {
     <div class="admin-row">
       <div>
         <strong>${safe(p.name)}</strong>
-        <small>${money(p.price)} • Stock ${p.stock_quantity ?? p.stock ?? 0}</small>
+        <small>${money(p.price)} • Availability checked when ordered</small>
       </div>
       <div class="admin-actions">
         <button data-edit-product="${safe(p.id)}">Edit</button>
