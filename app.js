@@ -624,6 +624,11 @@ function openCheckout() {
   }
 
   pendingPayment = false;
+  deliveryFee = 0;
+  deliveryDistanceKm = 0;
+  deliveryQuoteReady = false;
+  if ($('deliveryQuoteStatus')) $('deliveryQuoteStatus').textContent = 'Enter address and calculate delivery.';
+  renderDeliveryTotals();
 
   $('deliveryName').value =
     profile?.full_name || user.user_metadata?.full_name || '';
@@ -645,7 +650,12 @@ function startManualPayment() {
     return;
   }
 
-  if (!deliveryQuoteReady) {\n    showNotice('Calculate delivery first', 'Enter your address and tap Calculate delivery before payment.');\n    return;\n  }\n\n  const amount = cartTotal();
+  if (!deliveryQuoteReady) {
+    showNotice('Calculate delivery first', 'Enter your address and tap Calculate delivery before payment.');
+    return;
+  }
+
+  const amount = cartTotal();
 
   const params = new URLSearchParams({
     pa: UPI_ID,
@@ -674,7 +684,11 @@ function startManualPayment() {
 async function submitManualOrder(e) {
   e.preventDefault();
 
-  if (!cart.length || !user) return;\n  if (!deliveryQuoteReady) {\n    showNotice('Calculate delivery first', 'Enter your address and tap Calculate delivery before payment.');\n    return;\n  }
+  if (!cart.length || !user) return;
+  if (!deliveryQuoteReady) {
+    showNotice('Calculate delivery first', 'Enter your address and tap Calculate delivery before payment.');
+    return;
+  }
 
   if (!pendingPayment) {
     startManualPayment();
@@ -1017,7 +1031,10 @@ function bindEvents() {
     $('authMessage').textContent = '';
   });
   $('accountButton').addEventListener('click', handleAccount);
-  $('checkoutButton').addEventListener('click', openCheckout);\n  $('calculateDelivery').addEventListener('click', calculateDelivery);\n  $('deliveryVillage').addEventListener('change', () => { deliveryQuoteReady = false; deliveryFee = 0; renderDeliveryTotals(); });\n  $('deliveryAddress').addEventListener('input', () => { deliveryQuoteReady = false; deliveryFee = 0; renderDeliveryTotals(); });
+  $('checkoutButton').addEventListener('click', openCheckout);
+  $('calculateDelivery').addEventListener('click', calculateDelivery);
+  $('deliveryVillage').addEventListener('change', () => { deliveryQuoteReady = false; deliveryFee = 0; renderDeliveryTotals(); });
+  $('deliveryAddress').addEventListener('input', () => { deliveryQuoteReady = false; deliveryFee = 0; renderDeliveryTotals(); });
   $('languageToggle').addEventListener('click', () => setLanguage(language === 'en' ? 'gu' : 'en'));
   $('searchInput').addEventListener('input', renderProducts);
   $('homeNav').addEventListener('click', () => {
