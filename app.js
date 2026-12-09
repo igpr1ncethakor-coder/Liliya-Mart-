@@ -682,33 +682,18 @@ function startManualPayment() {
 async function submitManualOrder(e) {
   e.preventDefault();
 
-  if (!cart.length || !user) return;
+  if (!cart.length || !user) {
+    if (!user) showNotice('Sign in required', 'Please sign in before placing your order.');
+    return;
+  }
   if (!deliveryQuoteReady) {
-    showNotice('Calculate delivery first', 'Enter your address and tap Calculate delivery before payment.');
-    return;
-  }
-
-  if (!pendingPayment) {
-    startManualPayment();
-    return;
-  }
-
-  const reference = prompt(
-    'Enter your UPI transaction ID / UTR number after payment:'
-  );
-
-  if (!reference || !reference.trim()) {
-    showNotice(
-      'Payment reference required',
-      'Enter your UPI transaction reference to submit your order.'
-    );
+    showNotice('Calculate delivery first', 'Enter your address and tap Calculate delivery before placing your order.');
     return;
   }
 
   const button = $('payButton');
-
   button.disabled = true;
-  button.textContent = 'Submitting order...';
+  button.textContent = 'Placing order...';
 
   try {
     const orderItems = cart.map(item => ({
@@ -729,13 +714,14 @@ async function submitManualOrder(e) {
       .insert({
         user_id: user.id,
         total_amount: cartTotal(),
-        status: 'payment_pending',
+        status: 'pending_availability',
         shipping_address:
-          address + ' | Delivery: ' + money(deliveryFee) +
+          address + ' | Products: ' + money(cartSubtotal()) +
+          ' | Delivery: ' + money(deliveryFee) +
           (deliveryDistanceKm > 0
             ? ' (' + deliveryDistanceKm.toFixed(1) + ' km one-way)'
             : ' (within Liliya Mota)') +
-          ' | UPI reference: ' + reference.trim()
+          ' | Payment: Pay after availability confirmation'
       })
       .select()
       .single();
@@ -756,31 +742,21 @@ async function submitManualOrder(e) {
 
     cart = [];
     pendingPayment = false;
-
     renderCart();
-
     $('checkoutDialog').close();
-
     button.disabled = false;
-    button.textContent = 'Continue to payment';
+    button.textContent = 'Place order (pay after confirmation)';
 
     await loadMyOrders();
-
     showNotice(
-      'Order submitted',
-      'Your order has been submitted for manual payment verification. Order ID: ' + order.id
+      'Order received',
+      'Your order has been sent to Liliya Mart. We will check product availability and confirm your order before you pay. Order ID: ' + order.id
     );
-
   } catch (error) {
     console.error(error);
-
     button.disabled = false;
-    button.textContent = 'I have paid - Submit order';
-
-    showNotice(
-      'Order submission failed',
-      error.message
-    );
+    button.textContent = 'Place order (pay after confirmation)';
+    showNotice('Order submission failed', error.message);
   }
 }
 
@@ -906,19 +882,42 @@ async function loadAdminCategories() {
 }
 
 async function loadAdminOrders() {
-  const { data, error } = await db.from('orders').select('*')
-    .order('created_at', { ascending:false }).limit(100);
+  const [{ data: orders, error }, { data: items }, { data: productRows }] = await Promise.all([
+    db.from('orders').select('*').order('created_at', { ascending:false }).limit(100),
+    db.from('order_items').select('*'),
+    db.from('products').select('id,name,unit,price')
+  ]);
   if (error) { $('adminOrderList').textContent = error.message; return; }
-  $('adminOrderList').innerHTML = (data || []).map(o =>
-    '<div class="order-card"><div><strong>Order ' + safe(String(o.id).slice(0,8)) +
-    '</strong><small>' + safe(new Date(o.created_at).toLocaleString()) +
-    '</small><small>' + money(o.total_amount) + '</small><small>' +
-    safe(o.shipping_address || '') + '</small></div><div class="admin-actions">' +
-    '<span class="status-pill">' + safe(o.status || 'pending') + '</span>' +
-    '<button data-order-status="' + safe(o.id) + '" data-status="confirmed">Confirm</button>' +
-    '<button data-order-status="' + safe(o.id) + '" data-status="cancelled">Cancel</button>' +
-    '</div></div>'
-  ).join('') || '<p>No orders yet.</p>';
+
+  const productById = new Map((productRows || []).map(p => [p.id, p]));
+  const itemsByOrder = new Map();
+  (items || []).forEach(item => {
+    if (!itemsByOrder.has(item.order_id)) itemsByOrder.set(item.order_id, []);
+    itemsByOrder.get(item.order_id).push(item);
+  });
+
+  $('adminOrderList').innerHTML = (orders || []).map(o => {
+    const lines = (itemsByOrder.get(o.id) || []).map(item => {
+      const p = productById.get(item.product_id);
+      return '<small>• ' + safe(p?.name || 'Product') + ' × ' +
+        safe(String(item.quantity)) + (p?.unit ? ' (' + safe(p.unit) + ')' : '') +
+        (p?.price != null ? ' — ' + money(p.price * item.quantity) : '') + '</small>';
+    }).join('');
+    const status = o.status || 'pending';
+    const pending = status === 'pending_availability' || status === 'pending';
+    return '<div class="order-card"><div><strong>Order ' + safe(String(o.id).slice(0,8)) +
+      '</strong><small>' + safe(new Date(o.created_at).toLocaleString()) +
+      '</small><small>Total: ' + money(o.total_amount) + '</small>' +
+      '<div class="order-line-items">' + (lines || '<small>Items unavailable</small>') + '</div>' +
+      '<small>' + safe(o.shipping_address || '') + '</small></div><div class="admin-actions">' +
+      '<span class="status-pill">' + safe(status) + '</span>' +
+      (pending
+        ? '<button data-order-status="' + safe(o.id) + '" data-status="confirmed">Confirm available</button>' +
+          '<button data-order-status="' + safe(o.id) + '" data-status="cancelled">Cancel</button>'
+        : '') +
+      '</div></div>';
+  }).join('') || '<p>No orders yet.</p>';
+
   document.querySelectorAll('[data-order-status]').forEach(b => {
     b.onclick = () => updateOrderStatus(b.dataset.orderStatus, b.dataset.status);
   });
@@ -929,7 +928,7 @@ async function updateOrderStatus(id, status) {
   const { error } = await db.from('orders').update({ status }).eq('id', id);
   if (error) { showNotice('Could not update order', error.message); return; }
   await loadAdminOrders();
-  showNotice('Order updated', 'Order status: ' + status);
+  showNotice('Order updated', status === 'confirmed' ? 'Availability confirmed. Collect payment from the customer next.' : 'Order cancelled.');
 }
 
 function editProduct(id) {
