@@ -11,8 +11,10 @@
 
   <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 
 <body>
@@ -181,32 +183,23 @@
 <dialog id="authDialog" class="modal">
   <form class="modal-card" id="authForm">
     <button class="close-button" type="button" data-close="authDialog" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
-
-    <p class="eyebrow">LILIYA MART ACCOUNT</p>
-    <h2 id="authTitle">Sign in</h2>
-
-    <label class="field-label" for="authEmail">Email</label>
-    <input id="authEmail" type="email" required autocomplete="email">
-
-    <label class="field-label" for="authPassword">Password</label>
-    <input id="authPassword" type="password" required minlength="6">
-
-    <div id="signupFields" class="hidden">
-      <label class="field-label" for="authName">Full name</label>
-      <input id="authName" autocomplete="name">
-
-      <label class="field-label" for="authPhone">Phone</label>
-      <input id="authPhone" inputmode="tel">
+    <p class="eyebrow">LILIYA MART</p>
+    <h2 id="authTitle">Customer details</h2>
+    <div id="customerFields">
+      <label class="field-label" for="authName">Your name</label>
+      <input id="authName" required maxlength="100" autocomplete="name" placeholder="Enter your full name">
+      <label class="field-label" for="authPhone">Mobile number</label>
+      <input id="authPhone" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="tel" placeholder="10-digit mobile number">
+      <p class="fine-print">No email, password or OTP required.</p>
     </div>
-
-    <button id="authSubmit" class="primary-button full-width" type="submit">
-      Sign in
-    </button>
-
-    <button id="authSwitch" class="text-button full-width" type="button">
-      Create a new account
-    </button>
-
+    <div id="adminFields" class="hidden">
+      <label class="field-label" for="authEmail">Admin email</label>
+      <input id="authEmail" type="email" autocomplete="username">
+      <label class="field-label" for="authPassword">Admin password</label>
+      <input id="authPassword" type="password" autocomplete="current-password">
+    </div>
+    <button id="authSubmit" class="primary-button full-width" type="submit">Continue</button>
+    <button id="authSwitch" class="text-button full-width" type="button">Admin sign in</button>
     <p id="authMessage" class="fine-print"></p>
   </form>
 </dialog>
@@ -227,8 +220,11 @@
     <input id="deliveryPhone" required inputmode="tel"
            pattern="[0-9+() -]{10,16}" maxlength="16">
 
-    <label class="field-label" for="deliveryAddress">Full address</label>
-    <textarea id="deliveryAddress" required rows="2"></textarea>
+    <label class="field-label" for="deliveryAddress">House / street address</label>
+    <textarea id="deliveryAddress" rows="2" placeholder="House number, street, area"></textarea>
+    <button id="useCurrentLocation" class="secondary-button full-width" type="button">◎ Use my current location</button>
+    <p class="fine-print">Or tap your delivery point on the map, then edit the address if needed.</p>
+    <div id="deliveryMap" class="delivery-map" aria-label="Choose delivery location on map"></div>
 
     <label class="field-label" for="deliveryVillage">Village</label>
     <input id="deliveryVillage" required value="Liliya Mota">
@@ -338,7 +334,7 @@
   <p>Local shopping • Liliya Mota, Gujarat</p>
 </footer>
 
-<script src="/app.js?v=5"></script>
+<script src="/app.js?v=6"></script>
 
 </body>
 </html>
