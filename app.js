@@ -203,6 +203,12 @@ async function authSubmit(e) {
     return;
   }
 
+  const adminEmail = $('authEmail').value.trim();
+  const adminPassword = $('authPassword').value;
+  if (!adminEmail || !adminPassword) {
+    $('authMessage').textContent = 'Enter the admin email and password.';
+    return;
+  }
   $('authMessage').textContent = 'Signing in...';
   const result = await db.auth.signInWithPassword({
     email: $('authEmail').value.trim(),
