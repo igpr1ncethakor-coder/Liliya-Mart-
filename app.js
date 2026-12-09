@@ -410,19 +410,9 @@ function renderProducts() {
 
 function addToCart(id) {
   const product = products.find(p => p.id === id);
-
   if (!product) return;
 
   const item = cart.find(i => i.id === id);
-  const stock = Number(
-    product.stock_quantity ?? product.stock ?? 0
-  );
-
-  if (item && item.quantity >= stock) {
-    showNotice('Stock limit', `Only ${stock} available.`);
-    return;
-  }
-
   if (!item) {
     cart.push({ id, quantity:1 });
   } else {
@@ -434,20 +424,10 @@ function addToCart(id) {
 
 function changeQty(id, delta) {
   const item = cart.find(i => i.id === id);
-  const product = products.find(p => p.id === id);
-
-  if (!item || !product) return;
-
-  const stock = Number(
-    product.stock_quantity ?? product.stock ?? 0
-  );
+  if (!item) return;
 
   item.quantity += delta;
-
-  if (item.quantity > stock) item.quantity = stock;
-
   cart = cart.filter(i => i.quantity > 0);
-
   renderCart();
 }
 
