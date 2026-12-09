@@ -99,19 +99,28 @@ function themeFor(category) {
 }
 
 function applyTheme() {
-  const category = categories.find(c => c.id === selectedCategory);
-  const theme = themeFor(category);
+  const theme = {main:'#258348',dark:'#155c32',soft:'#e5f5e9',bg:'#f5fbf6',ink:'#1c3525',top:'#ffffff'};
   const root = document.documentElement.style;
+  root.setProperty('--theme',theme.main);
+  root.setProperty('--theme-dark',theme.dark);
+  root.setProperty('--theme-soft',theme.soft);
+  root.setProperty('--theme-bg',theme.bg);
+  root.setProperty('--ink',theme.ink);
+  root.setProperty('--top-ink',theme.top);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = theme.main;
+}
 
-  root.setProperty('--theme', theme.main);
-  root.setProperty('--theme-dark', theme.dark);
-  root.setProperty('--theme-soft', theme.soft);
-  root.setProperty('--theme-bg', theme.bg);
-  root.setProperty('--ink', theme.ink);
-  root.setProperty('--top-ink', theme.top);
-
-  document.querySelector('meta[name="theme-color"]').content =
-    theme.main;
+function categoryColors(category) {
+  const n = (category?.name || '').toLowerCase();
+  if (/vegetable|શાક/.test(n)) return ['#258348','#e5f5e9','#155c32'];
+  if (/grocery|કરિયાણું|kirana/.test(n)) return ['#d6a514','#fff3cf','#805d00'];
+  if (/medicine|દવા|pharma|medical/.test(n)) return ['#e879a7','#fde8f0','#a83265'];
+  if (/fruit|ફળ/.test(n)) return ['#3987d7','#e8f2ff','#205b9b'];
+  if (/dairy|દૂધ/.test(n)) return ['#8965c7','#f0eaff','#56378e'];
+  if (/household|ઘર|home/.test(n)) return ['#7b8794','#edf0f3','#46515d'];
+  const c = /^#[0-9a-f]{6}$/i.test(category?.theme_color || '') ? category.theme_color : '#258348';
+  return [c,c+'20',c];
 }
 
 function emojiFor(category) {
@@ -324,9 +333,7 @@ function renderCategories() {
   const list = [all, ...categories.filter(c => c.id !== 'all')];
 
   $('categoryGrid').innerHTML = list.map(c => `
-    <button class="category-card ${
-      selectedCategory === c.id ? 'selected' : ''
-    }" data-cat="${safe(c.id)}">
+    <button class="category-card ${selectedCategory === c.id ? 'selected' : ''}" data-cat="${safe(c.id)}" style="--cat-color:${categoryColors(c)[0]};--cat-soft:${categoryColors(c)[1]};--cat-dark:${categoryColors(c)[2]}">
       <span class="emoji">${safe(c.icon || emojiFor(c.name))}</span>
       <span>${safe(language === 'gu'
         ? c.name_gu || c.name
@@ -832,18 +839,167 @@ async function loadAdminCategories() {
 }
 
 async function loadAdminOrders() {
-  const { data, error } = await db
-    .from('orders')
-    .select('*')
-    .order('created_at', { ascending:false })
-    .limit(100);
+  const { data, error } = await db.from('orders').select('*')
+    .order('created_at', { ascending:false }).limit(100);
+  if (error) { $('adminOrderList').textContent = error.message; return; }
+  $('adminOrderList').innerHTML = (data || []).map(o =>
+    '<div class="order-card"><div><strong>Order ' + safe(String(o.id).slice(0,8)) +
+    '</strong><small>' + safe(new Date(o.created_at).toLocaleString()) +
+    '</small><small>' + money(o.total_amount) + '</small><small>' +
+    safe(o.shipping_address || '') + '</small></div><div class="admin-actions">' +
+    '<span class="status-pill">' + safe(o.status || 'pending') + '</span>' +
+    '<button data-order-status="' + safe(o.id) + '" data-status="confirmed">Confirm</button>' +
+    '<button data-order-status="' + safe(o.id) + '" data-status="cancelled">Cancel</button>' +
+    '</div></div>'
+  ).join('') || '<p>No orders yet.</p>';
+  document.querySelectorAll('[data-order-status]').forEach(b => {
+    b.onclick = () => updateOrderStatus(b.dataset.orderStatus, b.dataset.status);
+  });
+}
 
-  if (error) {
-    $('adminOrderList').textContent = error.message;
-    return;
+async function updateOrderStatus(id, status) {
+  if (!profile?.is_admin) return;
+  const { error } = await db.from('orders').update({ status }).eq('id', id);
+  if (error) { showNotice('Could not update order', error.message); return; }
+  await loadAdminOrders();
+  showNotice('Order updated', 'Order status: ' + status);
+}
+
+function editProduct(id) {
+  editingType = 'product';
+  const p = products.find(x => x.id === id);
+  $('editTitle').textContent = p ? 'Edit product' : 'Add product';
+  $('editId').value = p?.id || '';
+  $('editProductFields').classList.remove('hidden');
+  $('editCategoryFields').classList.add('hidden');
+  $('pCategory').innerHTML = categories.filter(c => c.id !== 'all')
+    .map(c => '<option value="' + safe(c.id) + '">' + safe(c.name) + '</option>').join('');
+  $('pName').value = p?.name || '';
+  $('pNameGu').value = p?.name_gu || '';
+  $('pCategory').value = p?.category_id || '';
+  $('pPrice').value = p?.price ?? '';
+  $('pUnit').value = p?.unit || '1 piece';
+  $('pStock').value = p?.stock_quantity ?? p?.stock ?? 0;
+  $('pImage').value = p?.image_url || '';
+  $('pDescription').value = p?.description || '';
+  $('pActive').checked = p ? p.active !== false && p.is_available !== false : true;
+  $('editDialog').showModal();
+}
+
+function editCategory(id) {
+  editingType = 'category';
+  const c = categories.find(x => x.id === id);
+  $('editTitle').textContent = c ? 'Edit category' : 'Add category';
+  $('editId').value = c?.id || '';
+  $('editProductFields').classList.add('hidden');
+  $('editCategoryFields').classList.remove('hidden');
+  $('cName').value = c?.name || '';
+  $('cNameGu').value = c?.name_gu || '';
+  $('cIcon').value = c?.icon || '🛍️';
+  $('cColor').value = /^#[0-9a-f]{6}$/i.test(c?.theme_color || '') ? c.theme_color : '#258348';
+  $('cActive').checked = c ? c.is_active !== false : true;
+  $('editDialog').showModal();
+}
+
+async function saveEditor(e) {
+  e.preventDefault();
+  if (!profile?.is_admin) return;
+  const id = $('editId').value;
+  let table, payload;
+  if (editingType === 'product') {
+    const categoryId = $('pCategory').value;
+    const category = categories.find(c => c.id === categoryId);
+    const active = $('pActive').checked;
+    const stock = Number($('pStock').value || 0);
+    payload = {
+      name:$('pName').value.trim(), name_gu:$('pNameGu').value.trim() || null,
+      category_id:categoryId || null, category:category?.name || null,
+      price:Number($('pPrice').value), unit:$('pUnit').value.trim() || '1 piece',
+      stock_quantity:stock, stock:stock, image_url:$('pImage').value.trim() || null,
+      description:$('pDescription').value.trim() || null, active:active, is_available:active
+    };
+    table = 'products';
+    if (!payload.name || !Number.isFinite(payload.price) || payload.price < 0) {
+      showNotice('Check product details', 'Enter a product name and valid price.'); return;
+    }
+  } else {
+    payload = {
+      name:$('cName').value.trim(), name_gu:$('cNameGu').value.trim() || null,
+      icon:$('cIcon').value.trim() || '🛍️', theme_color:$('cColor').value,
+      is_active:$('cActive').checked
+    };
+    table = 'categories';
+    if (!payload.name) { showNotice('Category name required', 'Enter a category name.'); return; }
   }
+  const result = id ? await db.from(table).update(payload).eq('id', id) : await db.from(table).insert(payload);
+  if (result.error) { showNotice('Could not save', result.error.message); return; }
+  $('editDialog').close();
+  await loadStore();
+  await loadAdmin();
+  showNotice('Saved', 'Your changes have been saved.');
+}
 
-  $('adminOrderList').innerHTML = (data || []).map(o => `
-    <div class="order-card">
-      <div>
-        <strong>Order ${safe(o.id.slice(0, 8))}</stro
+async function deleteProduct(id) {
+  if (!profile?.is_admin || !confirm('Delete this product?')) return;
+  const { error } = await db.from('products').delete().eq('id', id);
+  if (error) { showNotice('Could not delete product', error.message); return; }
+  await loadStore(); await loadAdminProducts();
+}
+
+async function deleteCategory(id) {
+  if (!profile?.is_admin || !confirm('Delete this category? Products linked to it may prevent deletion.')) return;
+  const { error } = await db.from('categories').delete().eq('id', id);
+  if (error) { showNotice('Could not delete category', error.message); return; }
+  selectedCategory = 'all'; await loadStore(); await loadAdminCategories();
+}
+
+function bindEvents() {
+  $('authForm').addEventListener('submit', authSubmit);
+  $('checkoutForm').addEventListener('submit', submitManualOrder);
+  $('editForm').addEventListener('submit', saveEditor);
+  $('authSwitch').addEventListener('click', () => {
+    authMode = authMode === 'signin' ? 'signup' : 'signin';
+    $('authTitle').textContent = authMode === 'signup' ? 'Create account' : 'Sign in';
+    $('authSubmit').textContent = authMode === 'signup' ? 'Create account' : 'Sign in';
+    $('signupFields').classList.toggle('hidden', authMode !== 'signup');
+    $('authSwitch').textContent = authMode === 'signup' ? 'Already have an account? Sign in' : 'Create a new account';
+    $('authMessage').textContent = '';
+  });
+  $('accountButton').addEventListener('click', handleAccount);
+  $('checkoutButton').addEventListener('click', openCheckout);
+  $('languageToggle').addEventListener('click', () => setLanguage(language === 'en' ? 'gu' : 'en'));
+  $('searchInput').addEventListener('input', renderProducts);
+  $('homeNav').addEventListener('click', () => {
+    $('home').scrollIntoView({behavior:'smooth'});
+    $('ordersPanel').classList.add('hidden'); $('adminPanel').classList.add('hidden');
+  });
+  $('cartNav').addEventListener('click', () => $('cartSection').scrollIntoView({behavior:'smooth'}));
+  $('ordersNav').addEventListener('click', async () => {
+    if (!user) { openAuth(); return; }
+    await loadMyOrders(); $('ordersPanel').classList.remove('hidden');
+    $('ordersPanel').scrollIntoView({behavior:'smooth'});
+  });
+  $('adminNav').addEventListener('click', adminCheck);
+  $('closeOrders').addEventListener('click', () => $('ordersPanel').classList.add('hidden'));
+  $('closeAdmin').addEventListener('click', () => $('adminPanel').classList.add('hidden'));
+  $('addProduct').addEventListener('click', () => editProduct(null));
+  $('addCategory').addEventListener('click', () => editCategory(null));
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeDialog(b.dataset.close)));
+  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-tab]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    document.querySelectorAll('.admin-tab').forEach(x => x.classList.add('hidden'));
+    $(b.dataset.tab).classList.remove('hidden');
+  }));
+  db.auth.onAuthStateChange(async () => { await refreshSession(); });
+}
+
+async function initStore() {
+  $('year').textContent = new Date().getFullYear();
+  renderCart();
+  bindEvents();
+  await refreshSession();
+  await loadStore();
+}
+
+document.addEventListener('DOMContentLoaded', initStore);
