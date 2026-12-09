@@ -1,5 +1,4 @@
-
-const CACHE_NAME = 'liliya-mart-v1';
+const CACHE_NAME = 'liliya-mart-v2';
 
 const APP_FILES = [
   '/',
@@ -9,7 +8,6 @@ const APP_FILES = [
   '/manifest.json'
 ];
 
-// Install service worker
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -18,7 +16,6 @@ self.addEventListener('install', event => {
   );
 });
 
-// Activate and remove old caches
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
@@ -31,16 +28,13 @@ self.addEventListener('activate', event => {
   );
 });
 
-// Network-first for website pages.
-// Cache-first for local application files.
+// Always check the network first for scripts and styles so deployments
+// cannot remain hidden behind an older cached app.js or style.css.
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
 
-  if (
-    request.method !== 'GET' ||
-    url.origin !== self.location.origin
-  ) {
+  if (request.method !== 'GET' || url.origin !== self.location.origin) {
     return;
   }
 
@@ -50,20 +44,17 @@ self.addEventListener('fetch', event => {
         .then(response => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME)
-              .then(cache => cache.put('/index.html', copy));
+            caches.open(CACHE_NAME).then(cache => cache.put('/index.html', copy));
           }
           return response;
         })
-        .catch(async () => {
-          return await caches.match('/index.html') ||
-            new Response('Liliya Mart is temporarily offline.', {
-              status: 503,
-              headers: {
-                'Content-Type': 'text/plain'
-              }
-            });
-        })
+        .catch(async () =>
+          await caches.match('/index.html') ||
+          new Response('Liliya Mart is temporarily offline.', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain' }
+          })
+        )
     );
     return;
   }
@@ -74,18 +65,18 @@ self.addEventListener('fetch', event => {
     url.pathname.endsWith('.json')
   ) {
     event.respondWith(
-      caches.match(request).then(cached => {
-        if (cached) return cached;
-
-        return fetch(request).then(response => {
+      fetch(request)
+        .then(response => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME)
-              .then(cache => cache.put(request, copy));
+            caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
           }
           return response;
-        });
-      })
+        })
+        .catch(async () =>
+          await caches.match(request) ||
+          new Response('', { status: 504 })
+        )
     );
   }
 });
