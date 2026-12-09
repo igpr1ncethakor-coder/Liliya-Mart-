@@ -31,7 +31,12 @@ let selectedCategory = 'all';
 let cart = [];
 let user = null;
 let profile = null;
-let authMode = 'signin';
+let authMode = 'customer';
+let adminLoginMode = false;
+let selectedDeliveryCoords = null;
+let deliveryMap = null;
+let deliveryMarker = null;
+let customerDetails = JSON.parse(localStorage.getItem('liliya_customer') || 'null');
 let editingType = 'product';
 let pendingPayment = false;
 let deliveryFee = 0;
@@ -134,14 +139,15 @@ function label(en, gu) {
 // ==========================================
 
 function openAuth() {
-  authMode = 'signin';
-
-  $('authTitle').textContent = 'Sign in';
-  $('authSubmit').textContent = 'Sign in';
-  $('signupFields').classList.add('hidden');
-  $('authSwitch').textContent = 'Create a new account';
+  adminLoginMode = false;
+  $('authTitle').textContent = 'Customer details';
+  $('customerFields').classList.remove('hidden');
+  $('adminFields').classList.add('hidden');
+  $('authSubmit').textContent = 'Continue';
+  $('authSwitch').textContent = 'Admin sign in';
+  $('authName').value = customerDetails?.name || '';
+  $('authPhone').value = customerDetails?.phone || '';
   $('authMessage').textContent = '';
-
   $('authDialog').showModal();
 }
 
@@ -163,9 +169,9 @@ async function loadProfile() {
 }
 
 function renderAccountButton() {
-  $('accountButton').textContent = user
-    ? profile?.full_name || user.email.split('@')[0]
-    : 'Sign in';
+  $('accountButton').textContent = profile?.is_admin
+    ? (profile.full_name || 'Admin')
+    : (customerDetails?.name || 'My details');
 
   $('adminNav').classList.toggle('hidden', !profile?.is_admin);
 }
@@ -182,47 +188,33 @@ async function refreshSession() {
 async function authSubmit(e) {
   e.preventDefault();
 
-  const email = $('authEmail').value.trim();
-  const password = $('authPassword').value;
-
-  $('authMessage').textContent = 'Please wait...';
-
-  let result;
-
-  if (authMode === 'signup') {
-    result = await db.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          full_name: $('authName').value.trim(),
-          phone: $('authPhone').value.trim()
-        }
-      }
-    });
-  } else {
-    result = await db.auth.signInWithPassword({
-      email,
-      password
-    });
+  if (!adminLoginMode) {
+    const name = $('authName').value.trim();
+    const phone = $('authPhone').value.replace(/\\D/g, '');
+    if (name.length < 2 || phone.length !== 10) {
+      $('authMessage').textContent = 'Enter your name and a valid 10-digit mobile number.';
+      return;
+    }
+    customerDetails = { name, phone };
+    localStorage.setItem('liliya_customer', JSON.stringify(customerDetails));
+    renderAccountButton();
+    $('authDialog').close();
+    if (cart.length) openCheckout();
+    return;
   }
 
+  $('authMessage').textContent = 'Signing in...';
+  const result = await db.auth.signInWithPassword({
+    email: $('authEmail').value.trim(),
+    password: $('authPassword').value
+  });
   if (result.error) {
     $('authMessage').textContent = result.error.message;
     return;
   }
-
-  if (authMode === 'signup' && !result.data.session) {
-    $('authMessage').textContent =
-      'Account created. Confirm your email, then sign in.';
-    return;
-  }
-
   await refreshSession();
-
   $('authDialog').close();
-
-  showNotice('Welcome', 'You are signed in successfully.');
+  showNotice('Admin signed in', 'Store management access is ready.');
 }
 
 async function handleAccount() {
@@ -456,7 +448,7 @@ async function calculateDelivery() {
   if (deliveryQuoteBusy) return;
   const village = $('deliveryVillage')?.value.trim() || '';
   const address = $('deliveryAddress')?.value.trim() || '';
-  if (!village || !address) {
+  if (!village || (!address && !selectedDeliveryCoords)) {
     showNotice('Delivery address required', 'Enter the full address and village first.');
     return;
   }
@@ -471,15 +463,15 @@ async function calculateDelivery() {
       deliveryDistanceKm = 0;
       deliveryFee = 20;
     } else {
-      const query = encodeURIComponent(address + ', ' + village + ', Amreli, Gujarat, India');
-      const geoResponse = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + query, {
-        headers: { 'Accept':'application/json' }
-      });
-      if (!geoResponse.ok) throw new Error('Address lookup is unavailable. Please try again.');
-      const places = await geoResponse.json();
-      if (!places.length) throw new Error('Could not find this delivery address. Add a nearby landmark or village name.');
-
-      const destination = [Number(places[0].lon), Number(places[0].lat)];
+      let destination = selectedDeliveryCoords;
+      if (!destination) {
+        const query = encodeURIComponent(address + ', ' + village + ', Amreli, Gujarat, India');
+        const geoResponse = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + query, { headers: { 'Accept':'application/json' } });
+        if (!geoResponse.ok) throw new Error('Address lookup is unavailable. Please try again.');
+        const places = await geoResponse.json();
+        if (!places.length) throw new Error('Could not find this delivery address. Add a nearby landmark or village name.');
+        destination = [Number(places[0].lon), Number(places[0].lat)];
+      }
       const routeUrl = 'https://router.project-osrm.org/route/v1/driving/' +
         LILIYA_ORIGIN.join(',') + ';' + destination.join(',') +
         '?overview=false&alternatives=false&steps=false';
@@ -582,6 +574,64 @@ function setLanguage(next) {
   renderCart();
 }
 
+
+// ==========================================
+// DELIVERY MAP AND LOCATION PICKER
+// ==========================================
+async function reverseGeocode(lat, lon) {
+  const response = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + lat + '&lon=' + lon);
+  if (!response.ok) throw new Error('Could not read this map location. You can type the address manually.');
+  const data = await response.json();
+  const a = data.address || {};
+  $('deliveryAddress').value = [a.house_number, a.road, a.neighbourhood, a.suburb].filter(Boolean).join(', ') || data.display_name || '';
+  if (a.village || a.town || a.city) $('deliveryVillage').value = a.village || a.town || a.city;
+  $('deliveryQuoteStatus').textContent = 'Location selected. Check the address, then calculate delivery.';
+  deliveryQuoteReady = false;
+  deliveryFee = 0;
+  renderDeliveryTotals();
+}
+
+function initDeliveryMap() {
+  if (!window.L || !$('deliveryMap')) return;
+  if (!deliveryMap) {
+    deliveryMap = L.map('deliveryMap').setView([21.53551, 71.36569], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(deliveryMap);
+    deliveryMap.on('click', async event => {
+      selectedDeliveryCoords = [event.latlng.lng, event.latlng.lat];
+      if (deliveryMarker) deliveryMarker.setLatLng(event.latlng);
+      else deliveryMarker = L.marker(event.latlng).addTo(deliveryMap);
+      try { await reverseGeocode(event.latlng.lat, event.latlng.lng); }
+      catch (error) { $('deliveryQuoteStatus').textContent = error.message; }
+    });
+  }
+  setTimeout(() => deliveryMap.invalidateSize(), 150);
+}
+
+function useCurrentLocation() {
+  if (!navigator.geolocation) {
+    showNotice('Location unavailable', 'Your browser does not support location. Enter your address manually or choose on the map.');
+    return;
+  }
+  $('deliveryQuoteStatus').textContent = 'Finding your current location...';
+  navigator.geolocation.getCurrentPosition(async position => {
+    const lat = position.coords.latitude;
+    const lon = position.coords.longitude;
+    selectedDeliveryCoords = [lon, lat];
+    initDeliveryMap();
+    deliveryMap.setView([lat, lon], 16);
+    if (deliveryMarker) deliveryMarker.setLatLng([lat, lon]);
+    else deliveryMarker = L.marker([lat, lon]).addTo(deliveryMap);
+    try { await reverseGeocode(lat, lon); }
+    catch (error) { $('deliveryQuoteStatus').textContent = error.message; }
+  }, error => {
+    $('deliveryQuoteStatus').textContent = error.code === 1
+      ? 'Location permission was denied. Enter the address manually or choose on the map.'
+      : 'Could not get your location. Try again or enter the address manually.';
+  }, { enableHighAccuracy:true, timeout:15000, maximumAge:60000 });
+}
+
 // ==========================================
 // CHECKOUT AND MANUAL UPI PAYMENT
 // ==========================================
@@ -591,13 +641,8 @@ function openCheckout() {
     showNotice('Empty cart', 'Add products before checkout.');
     return;
   }
-
-  if (!user) {
+  if (!customerDetails) {
     openAuth();
-    showNotice(
-      'Sign in required',
-      'Please sign in before placing an order.'
-    );
     return;
   }
 
@@ -608,11 +653,10 @@ function openCheckout() {
   if ($('deliveryQuoteStatus')) $('deliveryQuoteStatus').textContent = 'Enter address and calculate delivery.';
   renderDeliveryTotals();
 
-  $('deliveryName').value =
-    profile?.full_name || user.user_metadata?.full_name || '';
-
-  $('deliveryPhone').value =
-    profile?.phone || user.user_metadata?.phone || '';
+  $('deliveryName').value = customerDetails?.name || '';
+  $('deliveryPhone').value = customerDetails?.phone || '';
+  selectedDeliveryCoords = null;
+  setTimeout(initDeliveryMap, 250);
 
   $('payButton').textContent = 'Continue to payment';
 
@@ -662,8 +706,8 @@ function startManualPayment() {
 async function submitManualOrder(e) {
   e.preventDefault();
 
-  if (!cart.length || !user) {
-    if (!user) showNotice('Sign in required', 'Please sign in before placing your order.');
+  if (!cart.length || !customerDetails) {
+    openAuth();
     return;
   }
   if (!deliveryQuoteReady) {
@@ -676,6 +720,14 @@ async function submitManualOrder(e) {
   button.textContent = 'Placing order...';
 
   try {
+    if (!user) {
+      const guestSession = await db.auth.signInAnonymously({
+        options: { data: { full_name: customerDetails.name, phone: customerDetails.phone } }
+      });
+      if (guestSession.error) throw new Error('Guest checkout is not enabled in Supabase yet. Enable Anonymous Sign-ins in Supabase Authentication settings, then try again.');
+      await refreshSession();
+    }
+
     const orderItems = cart.map(item => ({
       product_id: item.id,
       quantity: item.quantity
@@ -701,6 +753,7 @@ async function submitManualOrder(e) {
           (deliveryDistanceKm > 0
             ? ' (' + deliveryDistanceKm.toFixed(1) + ' km one-way)'
             : ' (within Liliya Mota)') +
+          (selectedDeliveryCoords ? ' | Map location: ' + selectedDeliveryCoords[1] + ',' + selectedDeliveryCoords[0] : '') +
           ' | Payment: Pay after availability confirmation'
       })
       .select()
@@ -1004,18 +1057,20 @@ function bindEvents() {
   $('checkoutForm').addEventListener('submit', submitManualOrder);
   $('editForm').addEventListener('submit', saveEditor);
   $('authSwitch').addEventListener('click', () => {
-    authMode = authMode === 'signin' ? 'signup' : 'signin';
-    $('authTitle').textContent = authMode === 'signup' ? 'Create account' : 'Sign in';
-    $('authSubmit').textContent = authMode === 'signup' ? 'Create account' : 'Sign in';
-    $('signupFields').classList.toggle('hidden', authMode !== 'signup');
-    $('authSwitch').textContent = authMode === 'signup' ? 'Already have an account? Sign in' : 'Create a new account';
+    adminLoginMode = !adminLoginMode;
+    $('customerFields').classList.toggle('hidden', adminLoginMode);
+    $('adminFields').classList.toggle('hidden', !adminLoginMode);
+    $('authTitle').textContent = adminLoginMode ? 'Admin sign in' : 'Customer details';
+    $('authSubmit').textContent = adminLoginMode ? 'Sign in' : 'Continue';
+    $('authSwitch').textContent = adminLoginMode ? 'Back to customer details' : 'Admin sign in';
     $('authMessage').textContent = '';
   });
   $('accountButton').addEventListener('click', handleAccount);
   $('checkoutButton').addEventListener('click', openCheckout);
   $('calculateDelivery').addEventListener('click', calculateDelivery);
+  $('useCurrentLocation').addEventListener('click', useCurrentLocation);
   $('deliveryVillage').addEventListener('change', () => { deliveryQuoteReady = false; deliveryFee = 0; renderDeliveryTotals(); });
-  $('deliveryAddress').addEventListener('input', () => { deliveryQuoteReady = false; deliveryFee = 0; renderDeliveryTotals(); });
+  $('deliveryAddress').addEventListener('input', () => { selectedDeliveryCoords = null; deliveryQuoteReady = false; deliveryFee = 0; renderDeliveryTotals(); });
   $('languageToggle').addEventListener('click', () => setLanguage(language === 'en' ? 'gu' : 'en'));
   $('searchInput').addEventListener('input', renderProducts);
   $('homeNav').addEventListener('click', () => {
