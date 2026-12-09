@@ -5,5 +5,5 @@
   "display": "standalone",
   "background_color": "#fffaf0",
   "theme_color": "#efb91c",
-  "icons": [{"src":"/assets/liliya-mart-logo.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+  "icons": [{"src":"/assets/liliya-mart-logo.webp","sizes":"any","type":"image/webp","purpose":"any maskable"}]
 }

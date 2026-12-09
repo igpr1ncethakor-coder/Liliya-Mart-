@@ -1,5 +1,5 @@
 /* Liliya Mart customer/admin app. The Supabase publishable key is safe for browser use. */
-const SUPABASE_URL = 'https://gndcxryibnhjhqtjwbim.supabase.co';
+const SUPABASE_URL = 'https://qndcxryibnhjhqtjwbim.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_pTEBJxCwnhgB3aphAOplDg_rBkyVDpo';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const $ = id => document.getElementById(id);
@@ -31,9 +31,9 @@ async function loadStore(){
     db.from('products').select('*').eq('active',true).eq('is_available',true).order('created_at',{ascending:false})
   ]);
   if(catRes.error) console.error(catRes.error); if(prodRes.error) console.error(prodRes.error);
-  categories=(catRes.data||[]).filter(c=>String(c.name||'').trim().toLowerCase()!=='all' && String(c.name_gu||'').trim()!=='બધી');products=prodRes.data||[];
+  categories=catRes.data||[];products=prodRes.data||[];
   if(!categories.length) categories=[{id:'all',name:'All',name_gu:'બધી',icon:'🛍️',is_active:true}];
-  $('loadStatus').textContent=catRes.error?'Category error: '+catRes.error.message:prodRes.error?'Product error: '+prodRes.error.message:'Live products';
+  $('loadStatus').textContent=catRes.error||prodRes.error?'Store connection issue':'Live products';
   if(selectedCategory!=='all'&&!categories.some(c=>c.id===selectedCategory))selectedCategory='all';
   renderCategories();renderProducts();applyTheme();
 }
