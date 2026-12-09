@@ -733,7 +733,11 @@ async function submitManualOrder(e) {
         total_amount: cartTotal(),
         status: 'payment_pending',
         shipping_address:
-          address + ' | UPI reference: ' + reference.trim()
+          address + ' | Delivery: ' + money(deliveryFee) +
+          (deliveryDistanceKm > 0
+            ? ' (' + deliveryDistanceKm.toFixed(1) + ' km one-way)'
+            : ' (within Liliya Mota)') +
+          ' | UPI reference: ' + reference.trim()
       })
       .select()
       .single();
