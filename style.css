@@ -281,10 +281,18 @@ main {
   border-color: var(--theme);
 }
 
+.category-card {
+  border-color: color-mix(in srgb, var(--cat-color, #258348) 35%, white);
+  background: var(--cat-soft, white);
+  color: var(--cat-dark, var(--ink));
+}
+.category-card:hover {
+  border-color: var(--cat-color, var(--theme));
+}
 .category-card.selected {
-  background: var(--theme-soft);
-  border: 2px solid var(--theme);
-  color: var(--theme-dark);
+  background: var(--cat-soft, var(--theme-soft));
+  border: 2px solid var(--cat-color, var(--theme));
+  color: var(--cat-dark, var(--theme-dark));
 }
 
 .category-card .emoji {
