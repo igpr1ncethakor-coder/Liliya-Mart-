@@ -1,108 +1,324 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f2b91c">
-  <meta name="description" content="Liliya Mart - local shopping and delivery around Liliya Mota.">
-  <title>Liliya Mart | Local shopping</title>
+  <meta name="description" content="Liliya Mart - Your local online shopping store in Liliya Mota, Gujarat.">
+
+  <title>Liliya Mart | Online Shopping</title>
+
   <link rel="manifest" href="/manifest.json">
-  <link rel="icon" href="/assets/liliya-mart-logo.webp">
   <link rel="stylesheet" href="/style.css">
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </head>
+
 <body>
+
 <header class="topbar">
-  <a class="brand" href="#home" aria-label="Liliya Mart home">
-    <img class="brand-logo" src="/assets/liliya-mart-logo.webp" alt="Liliya Mart logo">
-    <span><strong>Liliya Mart</strong><small data-en="Delivering around Liliya Mota" data-gu="લિલિયા મોટા અને આસપાસ ડિલિવરી">Delivering around Liliya Mota</small></span>
+  <a class="brand" href="#home">
+    <span class="brand-logo">🛍️</span>
+    <span>
+      <strong>Liliya Mart</strong>
+      <small>Delivering around Liliya Mota</small>
+    </span>
   </a>
+
   <div class="top-actions">
-    <button class="lang-button" id="languageToggle" type="button">ગુજરાતી</button>
-    <button class="account-button" id="accountButton" type="button">Sign in</button>
+    <button id="languageToggle" class="lang-button">ગુજરાતી</button>
+    <button id="accountButton" class="account-button">Sign in</button>
   </div>
 </header>
+
 <main id="home">
+
   <section class="welcome">
-    <p class="eyebrow" data-en="YOUR LOCAL SHOPPING PARTNER" data-gu="તમારું સ્થાનિક શોપિંગ સાથી">YOUR LOCAL SHOPPING PARTNER</p>
-    <h1 data-en="What do you need today?" data-gu="આજે તમને શું જોઈએ છે?">What do you need today?</h1>
-    <p class="subtext" data-en="Shop local essentials from home. We deliver around Liliya Mota." data-gu="ઘરેથી સ્થાનિક જરૂરી વસ્તુઓ ખરીદો. અમે લિલિયા મોટા અને આસપાસ ડિલિવરી કરીએ છીએ.">Shop local essentials from home. We deliver around Liliya Mota.</p>
-    <label class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Search products..." data-placeholder-en="Search products..." data-placeholder-gu="વસ્તુઓ શોધો..."></label>
+    <p class="eyebrow">YOUR LOCAL SHOPPING PARTNER</p>
+
+    <h1 data-en="What do you need today?"
+        data-gu="આજે તમને શું જોઈએ છે?">
+      What do you need today?
+    </h1>
+
+    <p class="subtext"
+       data-en="Shop local essentials from home. We deliver around Liliya Mota."
+       data-gu="ઘરેથી ખરીદી કરો. અમે લિલિયા મોટા અને આસપાસ ડિલિવરી કરીએ છીએ.">
+      Shop local essentials from home. We deliver around Liliya Mota.
+    </p>
+
+    <label class="search-wrap">
+      <span>⌕</span>
+      <input
+        id="searchInput"
+        type="search"
+        placeholder="Search products..."
+        data-placeholder-en="Search products..."
+        data-placeholder-gu="વસ્તુઓ શોધો..."
+      >
+    </label>
   </section>
+
   <section class="section">
-    <div class="section-heading"><h2 data-en="Shop by category" data-gu="કેટેગરી પ્રમાણે ખરીદી">Shop by category</h2><span id="loadStatus" class="small-note">Loading store…</span></div>
-    <div class="category-grid" id="categoryGrid"></div>
+    <div class="section-heading">
+      <h2 data-en="Shop by category" data-gu="કેટેગરી પ્રમાણે ખરીદી">
+        Shop by category
+      </h2>
+      <span id="loadStatus" class="small-note">Loading store...</span>
+    </div>
+
+    <div id="categoryGrid" class="category-grid"></div>
   </section>
+
   <section class="section products-section">
-    <div class="section-heading"><h2 data-en="Products" data-gu="વસ્તુઓ">Products</h2><span class="small-note" id="productCount"></span></div>
-    <div class="product-grid" id="productGrid"></div>
-    <p class="empty-state hidden" id="emptyState" data-en="No products found. Try another search." data-gu="વસ્તુ મળી નથી. બીજી રીતે શોધો.">No products found. Try another search.</p>
+    <div class="section-heading">
+      <h2 data-en="Products" data-gu="વસ્તુઓ">Products</h2>
+      <span id="productCount" class="small-note"></span>
+    </div>
+
+    <div id="productGrid" class="product-grid"></div>
+
+    <p id="emptyState" class="empty-state hidden"
+       data-en="No products found. Try another search."
+       data-gu="વસ્તુ મળી નથી. બીજી રીતે શોધો.">
+      No products found. Try another search.
+    </p>
   </section>
+
   <section class="cart-section" id="cartSection">
-    <div class="section-heading"><h2 data-en="Your cart" data-gu="તમારી ટોપલી">Your cart</h2><span class="cart-count" id="cartCount">0</span></div>
-    <div id="cartItems"><p class="cart-empty" data-en="Your cart is empty." data-gu="તમારી ટોપલી ખાલી છે.">Your cart is empty.</p></div>
-    <div class="cart-total"><span data-en="Subtotal" data-gu="કુલ">Subtotal</span><strong id="cartTotal">₹0</strong></div>
-    <button class="primary-button full-width" id="checkoutButton" type="button" data-en="Proceed to checkout" data-gu="ચેકઆઉટ માટે આગળ વધો">Proceed to checkout</button>
-    <p class="fine-print" data-en="Online payment is processed securely by Razorpay. Orders are confirmed after payment verification." data-gu="ઓનલાઇન ચુકવણી Razorpay દ્વારા સુરક્ષિત રીતે થાય છે. ચુકવણીની ચકાસણી પછી ઓર્ડર કન્ફર્મ થશે.">Online payment is processed securely by Razorpay. Orders are confirmed after payment verification.</p>
+    <div class="section-heading">
+      <h2 data-en="Your cart" data-gu="તમારી ટોપલી">Your cart</h2>
+      <span id="cartCount" class="cart-count">0</span>
+    </div>
+
+    <div id="cartItems">
+      <p class="cart-empty">Your cart is empty.</p>
+    </div>
+
+    <div class="cart-total">
+      <span>Subtotal</span>
+      <strong id="cartTotal">₹0</strong>
+    </div>
+
+    <button id="checkoutButton" class="primary-button full-width">
+      Proceed to checkout
+    </button>
   </section>
-  <section class="account-panel hidden" id="ordersPanel">
-    <div class="section-heading"><h2 data-en="My orders" data-gu="મારા ઓર્ડર">My orders</h2><button class="text-button" id="closeOrders">Close</button></div>
+
+  <section id="ordersPanel" class="account-panel hidden">
+    <div class="section-heading">
+      <h2>My orders</h2>
+      <button id="closeOrders" class="text-button">Close</button>
+    </div>
     <div id="myOrders"></div>
   </section>
-  <section class="admin-panel hidden" id="adminPanel">
-    <div class="section-heading"><h2>Admin dashboard</h2><button class="text-button" id="closeAdmin">Close</button></div>
-    <div class="admin-tabs"><button class="tab-button active" data-tab="adminProducts">Products</button><button class="tab-button" data-tab="adminCategories">Categories</button><button class="tab-button" data-tab="adminOrders">Orders</button></div>
-    <div id="adminProducts" class="admin-tab"><div class="admin-toolbar"><strong>Products</strong><button class="primary-button" id="addProduct">+ Add product</button></div><div id="adminProductList"></div></div>
-    <div id="adminCategories" class="admin-tab hidden"><div class="admin-toolbar"><strong>Categories</strong><button class="primary-button" id="addCategory">+ Add category</button></div><div id="adminCategoryList"></div></div>
-    <div id="adminOrders" class="admin-tab hidden"><div id="adminOrderList"></div></div>
+
+  <section id="adminPanel" class="admin-panel hidden">
+    <div class="section-heading">
+      <h2>Admin dashboard</h2>
+      <button id="closeAdmin" class="text-button">Close</button>
+    </div>
+
+    <div class="admin-tabs">
+      <button class="tab-button active" data-tab="adminProducts">Products</button>
+      <button class="tab-button" data-tab="adminCategories">Categories</button>
+      <button class="tab-button" data-tab="adminOrders">Orders</button>
+    </div>
+
+    <div id="adminProducts" class="admin-tab">
+      <div class="admin-toolbar">
+        <strong>Products</strong>
+        <button id="addProduct" class="primary-button">+ Add product</button>
+      </div>
+      <div id="adminProductList"></div>
+    </div>
+
+    <div id="adminCategories" class="admin-tab hidden">
+      <div class="admin-toolbar">
+        <strong>Categories</strong>
+        <button id="addCategory" class="primary-button">+ Add category</button>
+      </div>
+      <div id="adminCategoryList"></div>
+    </div>
+
+    <div id="adminOrders" class="admin-tab hidden">
+      <div id="adminOrderList"></div>
+    </div>
   </section>
+
 </main>
-<nav class="bottom-nav" aria-label="Main navigation">
-  <button class="nav-item active" id="homeNav" type="button"><span>⌂</span><small data-en="Home" data-gu="હોમ">Home</small></button>
-  <button class="nav-item" id="cartNav" type="button"><span>🛒</span><small data-en="Cart" data-gu="ટોપલી">Cart</small></button>
-  <button class="nav-item" id="ordersNav" type="button"><span>▤</span><small data-en="Orders" data-gu="ઓર્ડર">Orders</small></button>
-  <button class="nav-item hidden" id="adminNav" type="button"><span>⚙</span><small>Admin</small></button>
+
+<nav class="bottom-nav">
+  <button id="homeNav" class="nav-item active">
+    <span>⌂</span><small>Home</small>
+  </button>
+
+  <button id="cartNav" class="nav-item">
+    <span>🛒</span><small>Cart</small>
+  </button>
+
+  <button id="ordersNav" class="nav-item">
+    <span>▤</span><small>Orders</small>
+  </button>
+
+  <button id="adminNav" class="nav-item hidden">
+    <span>⚙</span><small>Admin</small>
+  </button>
 </nav>
-<dialog id="authDialog" class="modal"><form class="modal-card" id="authForm">
-  <button class="close-button" type="button" data-close="authDialog">×</button><p class="eyebrow">LILIYA MART ACCOUNT</p><h2 id="authTitle">Sign in</h2>
-  <label class="field-label" for="authEmail">Email</label><input id="authEmail" type="email" required autocomplete="email">
-  <label class="field-label" for="authPassword">Password</label><input id="authPassword" type="password" required minlength="6" autocomplete="current-password">
-  <div id="signupFields" class="hidden"><label class="field-label" for="authName">Full name</label><input id="authName" autocomplete="name"><label class="field-label" for="authPhone">Phone</label><input id="authPhone" inputmode="tel" autocomplete="tel"></div>
-  <button class="primary-button full-width" id="authSubmit" type="submit">Sign in</button>
-  <button class="text-button full-width" id="authSwitch" type="button">Create a new account</button>
-  <p class="fine-print" id="authMessage"></p>
-</form></dialog>
-<dialog id="checkoutDialog" class="modal"><form class="modal-card" id="checkoutForm">
-  <button class="close-button" type="button" data-close="checkoutDialog">×</button><p class="eyebrow">DELIVERY DETAILS</p><h2 data-en="Where should we deliver?" data-gu="ડિલિવરી ક્યાં કરવી છે?">Where should we deliver?</h2>
-  <label class="field-label" for="deliveryName">Full name / પૂરું નામ</label><input id="deliveryName" required maxlength="100">
-  <label class="field-label" for="deliveryPhone">Phone / મોબાઇલ નંબર</label><input id="deliveryPhone" required inputmode="tel" pattern="[0-9+() -]{10,16}" maxlength="16">
-  <label class="field-label" for="deliveryAddress">Full address / સરનામું</label><textarea id="deliveryAddress" required rows="2" maxlength="300"></textarea>
-  <label class="field-label" for="deliveryVillage">Village / ગામ</label><input id="deliveryVillage" required value="Liliya Mota" maxlength="100">
-  <label class="field-label" for="deliveryLandmark">Landmark (optional) / ઓળખાણ</label><input id="deliveryLandmark" maxlength="150">
-  <div class="cart-total"><span>Pay online</span><strong id="checkoutTotal">₹0</strong></div>
-  <button class="primary-button full-width" id="payButton" type="submit">Pay securely with Razorpay</button><p class="fine-print">Do not close this page until payment is complete.</p>
-</form></dialog>
-<dialog id="editDialog" class="modal"><form class="modal-card" id="editForm">
-  <button class="close-button" type="button" data-close="editDialog">×</button><h2 id="editTitle">Add product</h2><input id="editId" type="hidden"><div id="editProductFields">
-    <label class="field-label">Product name (English)</label><input id="pName" maxlength="120">
-    <label class="field-label">Product name (Gujarati)</label><input id="pNameGu" maxlength="120">
-    <label class="field-label">Category</label><select id="pCategory"></select>
-    <label class="field-label">Price (₹)</label><input id="pPrice" type="number" min="0" step="1">
-    <label class="field-label">Unit (e.g. 1 kg)</label><input id="pUnit" maxlength="40" value="1 piece">
-    <label class="field-label">Stock quantity</label><input id="pStock" type="number" min="0" step="1" value="0">
-    <label class="field-label">Image URL (optional)</label><input id="pImage" type="url" placeholder="https://...">
-    <label class="field-label">Description</label><textarea id="pDescription" rows="2" maxlength="500"></textarea>
-    <label class="check-line"><input id="pActive" type="checkbox" checked> Active and available</label>
-  </div><div id="editCategoryFields" class="hidden">
-    <label class="field-label">Category name (English)</label><input id="cName" maxlength="100">
-    <label class="field-label">Category name (Gujarati)</label><input id="cNameGu" maxlength="100">
-    <label class="field-label">Icon (emoji)</label><input id="cIcon" maxlength="8" value="🛍️">
-    <label class="field-label">Theme colour (hex)</label><input id="cColor" type="color" value="#e6aa16">
-    <label class="check-line"><input id="cActive" type="checkbox" checked> Active</label>
-  </div><button class="primary-button full-width" type="submit">Save</button>
-</form></dialog>
-<dialog id="noticeDialog" class="modal"><div class="modal-card"><button class="close-button" type="button" data-close="noticeDialog">×</button><h2 id="noticeTitle">Notice</h2><p id="noticeText"></p><button class="primary-button full-width" type="button" data-close="noticeDialog">OK</button></div></dialog>
-<footer><p>© <span id="year"></span> Liliya Mart</p><p data-en="Local shopping • Liliya Mota and nearby villages" data-gu="સ્થાનિક ખરીદી • લિલિયા મોટા અને નજીકનાં ગામો">Local shopping • Liliya Mota and nearby villages</p></footer>
+
+<!-- LOGIN AND REGISTRATION -->
+
+<dialog id="authDialog" class="modal">
+  <form class="modal-card" id="authForm">
+    <button class="close-button" type="button" data-close="authDialog">×</button>
+
+    <p class="eyebrow">LILIYA MART ACCOUNT</p>
+    <h2 id="authTitle">Sign in</h2>
+
+    <label class="field-label" for="authEmail">Email</label>
+    <input id="authEmail" type="email" required autocomplete="email">
+
+    <label class="field-label" for="authPassword">Password</label>
+    <input id="authPassword" type="password" required minlength="6">
+
+    <div id="signupFields" class="hidden">
+      <label class="field-label" for="authName">Full name</label>
+      <input id="authName" autocomplete="name">
+
+      <label class="field-label" for="authPhone">Phone</label>
+      <input id="authPhone" inputmode="tel">
+    </div>
+
+    <button id="authSubmit" class="primary-button full-width" type="submit">
+      Sign in
+    </button>
+
+    <button id="authSwitch" class="text-button full-width" type="button">
+      Create a new account
+    </button>
+
+    <p id="authMessage" class="fine-print"></p>
+  </form>
+</dialog>
+
+<!-- CHECKOUT -->
+
+<dialog id="checkoutDialog" class="modal">
+  <form class="modal-card" id="checkoutForm">
+    <button class="close-button" type="button" data-close="checkoutDialog">×</button>
+
+    <p class="eyebrow">DELIVERY DETAILS</p>
+    <h2>Where should we deliver?</h2>
+
+    <label class="field-label" for="deliveryName">Full name</label>
+    <input id="deliveryName" required maxlength="100">
+
+    <label class="field-label" for="deliveryPhone">Phone number</label>
+    <input id="deliveryPhone" required inputmode="tel"
+           pattern="[0-9+() -]{10,16}" maxlength="16">
+
+    <label class="field-label" for="deliveryAddress">Full address</label>
+    <textarea id="deliveryAddress" required rows="2"></textarea>
+
+    <label class="field-label" for="deliveryVillage">Village</label>
+    <input id="deliveryVillage" required value="Liliya Mota">
+
+    <label class="field-label" for="deliveryLandmark">Landmark (optional)</label>
+    <input id="deliveryLandmark">
+
+    <div class="cart-total">
+      <span>Total</span>
+      <strong id="checkoutTotal">₹0</strong>
+    </div>
+
+    <button id="payButton" class="primary-button full-width" type="submit">
+      Continue to payment
+    </button>
+  </form>
+</dialog>
+
+<!-- PRODUCT AND CATEGORY EDITOR -->
+
+<dialog id="editDialog" class="modal">
+  <form class="modal-card" id="editForm">
+    <button class="close-button" type="button" data-close="editDialog">×</button>
+
+    <h2 id="editTitle">Add product</h2>
+    <input id="editId" type="hidden">
+
+    <div id="editProductFields">
+      <label class="field-label">Product name (English)</label>
+      <input id="pName" maxlength="120">
+
+      <label class="field-label">Product name (Gujarati)</label>
+      <input id="pNameGu" maxlength="120">
+
+      <label class="field-label">Category</label>
+      <select id="pCategory"></select>
+
+      <label class="field-label">Price (₹)</label>
+      <input id="pPrice" type="number" min="0">
+
+      <label class="field-label">Unit</label>
+      <input id="pUnit" value="1 piece">
+
+      <label class="field-label">Stock quantity</label>
+      <input id="pStock" type="number" min="0" value="0">
+
+      <label class="field-label">Image URL</label>
+      <input id="pImage" type="url">
+
+      <label class="field-label">Description</label>
+      <textarea id="pDescription"></textarea>
+
+      <label class="check-line">
+        <input id="pActive" type="checkbox" checked>
+        Active and available
+      </label>
+    </div>
+
+    <div id="editCategoryFields" class="hidden">
+      <label class="field-label">Category name (English)</label>
+      <input id="cName">
+
+      <label class="field-label">Category name (Gujarati)</label>
+      <input id="cNameGu">
+
+      <label class="field-label">Icon</label>
+      <input id="cIcon" value="🛍️">
+
+      <label class="field-label">Theme colour</label>
+      <input id="cColor" type="color" value="#258348">
+
+      <label class="check-line">
+        <input id="cActive" type="checkbox" checked>
+        Active
+      </label>
+    </div>
+
+    <button class="primary-button full-width" type="submit">Save</button>
+  </form>
+</dialog>
+
+<!-- NOTIFICATION -->
+
+<dialog id="noticeDialog" class="modal">
+  <div class="modal-card">
+    <button class="close-button" type="button" data-close="noticeDialog">×</button>
+    <h2 id="noticeTitle">Notice</h2>
+    <p id="noticeText"></p>
+    <button class="primary-button full-width" type="button"
+            data-close="noticeDialog">OK</button>
+  </div>
+</dialog>
+
+<footer>
+  <p>© <span id="year"></span> Liliya Mart</p>
+  <p>Local shopping • Liliya Mota, Gujarat</p>
+</footer>
+
 <script src="/app.js"></script>
-</body></html>
+
+</body>
+</html>
