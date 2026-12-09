@@ -41,72 +41,41 @@ let pendingPayment = false;
 
 function themeFor(category) {
   const name = (category?.name || '').toLowerCase();
-
-  if (/medicine|દવા|pharma|medical/.test(name)) {
-    return {
-      main:'#ffffff',
-      dark:'#376f82',
-      soft:'#f2f8fa',
-      bg:'#ffffff',
-      ink:'#24343a',
-      top:'#263b43'
-    };
-  }
-
-  if (/vegetable|શાક/.test(name)) {
-    return {
-      main:'#258348',
-      dark:'#155c32',
-      soft:'#e5f5e9',
-      bg:'#f5fbf6',
-      ink:'#1c3525',
-      top:'#ffffff'
-    };
-  }
-
-  if (/grocery|કરિયાણું|kirana/.test(name)) {
-    return {
-      main:'#efb91c',
-      dark:'#805d00',
-      soft:'#fff3cf',
-      bg:'#fffaf0',
-      ink:'#342a13',
-      top:'#33270a'
-    };
-  }
-
-  const color = category?.theme_color;
-
-  if (color && /^#[0-9a-f]{6}$/i.test(color)) {
-    return {
-      main:color,
-      dark:color,
-      soft:color + '20',
-      bg:'#fbfcfb',
-      ink:'#26332b',
-      top:'#ffffff'
-    };
-  }
-
-  return {
-    main:'#258348',
-    dark:'#155c32',
-    soft:'#e5f5e9',
-    bg:'#f5fbf6',
-    ink:'#1c3525',
-    top:'#ffffff'
+  if (/medicine|દવા|pharma|medical/.test(name)) return {
+    main:'#e879a7', dark:'#a83265', soft:'#fde8f0', bg:'#fff5f8', ink:'#54243a', top:'#ffffff'
   };
+  if (/vegetable|શાક/.test(name)) return {
+    main:'#258348', dark:'#155c32', soft:'#e5f5e9', bg:'#f5fbf6', ink:'#1c3525', top:'#ffffff'
+  };
+  if (/grocery|કરિયાણું|kirana/.test(name)) return {
+    main:'#d6a514', dark:'#805d00', soft:'#fff3cf', bg:'#fffaf0', ink:'#342a13', top:'#ffffff'
+  };
+  if (/fruit|ફળ/.test(name)) return {
+    main:'#3987d7', dark:'#205b9b', soft:'#e8f2ff', bg:'#f4f8ff', ink:'#20344d', top:'#ffffff'
+  };
+  if (/dairy|દૂધ/.test(name)) return {
+    main:'#8965c7', dark:'#56378e', soft:'#f0eaff', bg:'#f8f5ff', ink:'#33264b', top:'#ffffff'
+  };
+  if (/household|ઘર|home/.test(name)) return {
+    main:'#7b8794', dark:'#46515d', soft:'#edf0f3', bg:'#f6f7f8', ink:'#303942', top:'#ffffff'
+  };
+  const color = category?.theme_color;
+  if (color && /^#[0-9a-f]{6}$/i.test(color)) return {
+    main:color, dark:color, soft:color+'20', bg:'#fbfcfb', ink:'#26332b', top:'#ffffff'
+  };
+  return {main:'#258348',dark:'#155c32',soft:'#e5f5e9',bg:'#f5fbf6',ink:'#1c3525',top:'#ffffff'};
 }
 
 function applyTheme() {
-  const theme = {main:'#258348',dark:'#155c32',soft:'#e5f5e9',bg:'#f5fbf6',ink:'#1c3525',top:'#ffffff'};
+  const category = categories.find(c => c.id === selectedCategory);
+  const theme = selectedCategory === 'all' ? themeFor(null) : themeFor(category);
   const root = document.documentElement.style;
-  root.setProperty('--theme',theme.main);
-  root.setProperty('--theme-dark',theme.dark);
-  root.setProperty('--theme-soft',theme.soft);
-  root.setProperty('--theme-bg',theme.bg);
-  root.setProperty('--ink',theme.ink);
-  root.setProperty('--top-ink',theme.top);
+  root.setProperty('--theme', theme.main);
+  root.setProperty('--theme-dark', theme.dark);
+  root.setProperty('--theme-soft', theme.soft);
+  root.setProperty('--theme-bg', theme.bg);
+  root.setProperty('--ink', theme.ink);
+  root.setProperty('--top-ink', theme.top);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = theme.main;
 }
