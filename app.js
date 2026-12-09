@@ -34,6 +34,11 @@ let profile = null;
 let authMode = 'signin';
 let editingType = 'product';
 let pendingPayment = false;
+let deliveryFee = 0;
+let deliveryDistanceKm = 0;
+let deliveryQuoteReady = false;
+let deliveryQuoteBusy = false;
+const LILIYA_ORIGIN = [71.36569, 21.53551]; // Liliya Mota village centre
 
 // ==========================================
 // CATEGORY THEMES
@@ -448,12 +453,83 @@ function changeQty(id, delta) {
   renderCart();
 }
 
-function cartTotal() {
+function cartSubtotal() {
   return cart.reduce((total, item) => {
     const product = products.find(p => p.id === item.id);
-
     return total + Number(product?.price || 0) * item.quantity;
   }, 0);
+}
+
+function cartTotal() {
+  return cartSubtotal() + deliveryFee;
+}
+
+function renderDeliveryTotals() {
+  const subtotal = cartSubtotal();
+  if ($('cartTotal')) $('cartTotal').textContent = money(subtotal);
+  if ($('checkoutSubtotal')) $('checkoutSubtotal').textContent = money(subtotal);
+  if ($('deliveryFee')) $('deliveryFee').textContent =
+    deliveryQuoteReady ? money(deliveryFee) : 'Calculate address';
+  if ($('checkoutTotal')) $('checkoutTotal').textContent =
+    deliveryQuoteReady ? money(cartTotal()) : money(subtotal);
+}
+
+async function calculateDelivery() {
+  if (deliveryQuoteBusy) return;
+  const village = $('deliveryVillage')?.value.trim() || '';
+  const address = $('deliveryAddress')?.value.trim() || '';
+  if (!village || !address) {
+    showNotice('Delivery address required', 'Enter the full address and village first.');
+    return;
+  }
+
+  deliveryQuoteBusy = true;
+  deliveryQuoteReady = false;
+  if ($('deliveryQuoteStatus')) $('deliveryQuoteStatus').textContent = 'Calculating road distance...';
+  renderDeliveryTotals();
+
+  try {
+    if (/^liliya\s*mota$/i.test(village) || /liliya\s*mota/i.test(address)) {
+      deliveryDistanceKm = 0;
+      deliveryFee = 20;
+    } else {
+      const query = encodeURIComponent(address + ', ' + village + ', Amreli, Gujarat, India');
+      const geoResponse = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + query, {
+        headers: { 'Accept':'application/json' }
+      });
+      if (!geoResponse.ok) throw new Error('Address lookup is unavailable. Please try again.');
+      const places = await geoResponse.json();
+      if (!places.length) throw new Error('Could not find this delivery address. Add a nearby landmark or village name.');
+
+      const destination = [Number(places[0].lon), Number(places[0].lat)];
+      const routeUrl = 'https://router.project-osrm.org/route/v1/driving/' +
+        LILIYA_ORIGIN.join(',') + ';' + destination.join(',') +
+        '?overview=false&alternatives=false&steps=false';
+      const routeResponse = await fetch(routeUrl);
+      if (!routeResponse.ok) throw new Error('Road distance service is unavailable. Please try again.');
+      const route = await routeResponse.json();
+      if (route.code !== 'Ok' || !route.routes?.length) throw new Error('No driving route found for this address.');
+      deliveryDistanceKm = route.routes[0].distance / 1000;
+      deliveryFee = Math.ceil(deliveryDistanceKm) * 20;
+    }
+
+    deliveryQuoteReady = true;
+    if ($('deliveryQuoteStatus')) {
+      $('deliveryQuoteStatus').textContent = deliveryDistanceKm === 0
+        ? 'Within Liliya Mota: flat ₹20 delivery'
+        : 'One-way road distance: ' + deliveryDistanceKm.toFixed(1) +
+          ' km. Delivery: ' + Math.ceil(deliveryDistanceKm) + ' × ₹20 = ' + money(deliveryFee);
+    }
+    renderDeliveryTotals();
+  } catch (error) {
+    deliveryQuoteReady = false;
+    deliveryFee = 0;
+    deliveryDistanceKm = 0;
+    if ($('deliveryQuoteStatus')) $('deliveryQuoteStatus').textContent = error.message;
+    renderDeliveryTotals();
+  } finally {
+    deliveryQuoteBusy = false;
+  }
 }
 
 function renderCart() {
@@ -464,7 +540,7 @@ function renderCart() {
 
   $('cartCount').textContent = count;
   $('cartTotal').textContent = money(cartTotal());
-  $('checkoutTotal').textContent = money(cartTotal());
+  renderDeliveryTotals();
 
   if (!cart.length) {
     $('cartItems').innerHTML =
@@ -569,7 +645,7 @@ function startManualPayment() {
     return;
   }
 
-  const amount = cartTotal();
+  if (!deliveryQuoteReady) {\n    showNotice('Calculate delivery first', 'Enter your address and tap Calculate delivery before payment.');\n    return;\n  }\n\n  const amount = cartTotal();
 
   const params = new URLSearchParams({
     pa: UPI_ID,
@@ -598,7 +674,7 @@ function startManualPayment() {
 async function submitManualOrder(e) {
   e.preventDefault();
 
-  if (!cart.length || !user) return;
+  if (!cart.length || !user) return;\n  if (!deliveryQuoteReady) {\n    showNotice('Calculate delivery first', 'Enter your address and tap Calculate delivery before payment.');\n    return;\n  }
 
   if (!pendingPayment) {
     startManualPayment();
@@ -941,7 +1017,7 @@ function bindEvents() {
     $('authMessage').textContent = '';
   });
   $('accountButton').addEventListener('click', handleAccount);
-  $('checkoutButton').addEventListener('click', openCheckout);
+  $('checkoutButton').addEventListener('click', openCheckout);\n  $('calculateDelivery').addEventListener('click', calculateDelivery);\n  $('deliveryVillage').addEventListener('change', () => { deliveryQuoteReady = false; deliveryFee = 0; renderDeliveryTotals(); });\n  $('deliveryAddress').addEventListener('input', () => { deliveryQuoteReady = false; deliveryFee = 0; renderDeliveryTotals(); });
   $('languageToggle').addEventListener('click', () => setLanguage(language === 'en' ? 'gu' : 'en'));
   $('searchInput').addEventListener('input', renderProducts);
   $('homeNav').addEventListener('click', () => {
