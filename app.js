@@ -111,7 +111,13 @@ function showNotice(title, message) {
 }
 
 function closeDialog(id) {
-  $(id).close();
+  const dialog = $(id);
+  if (!dialog) return;
+  if (typeof dialog.close === 'function' && dialog.open) {
+    dialog.close();
+  }
+  dialog.removeAttribute('open');
+  dialog.classList.remove('open');
 }
 
 function label(en, gu) {
@@ -953,7 +959,15 @@ function bindEvents() {
   $('closeAdmin').addEventListener('click', () => $('adminPanel').classList.add('hidden'));
   $('addProduct').addEventListener('click', () => editProduct(null));
   $('addCategory').addEventListener('click', () => editCategory(null));
-  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeDialog(b.dataset.close)));
+  // Delegate close-button clicks so dialogs opened later are always closable.
+  document.addEventListener('click', event => {
+    const closeButton = event.target.closest('[data-close]');
+    if (closeButton) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeDialog(closeButton.dataset.close);
+    }
+  });
   document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('[data-tab]').forEach(x => x.classList.remove('active'));
     b.classList.add('active');
