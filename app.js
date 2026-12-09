@@ -1,69 +1,849 @@
-/* Liliya Mart customer/admin app. The Supabase publishable key is safe for browser use. */
-const SUPABASE_URL = 'https://qndcxryibnhjhqtjwbim.supabase.co';
+/* ==========================================
+   LILIYA MART - COMPLETE STORE APPLICATION
+   Supabase + Manual UPI Payment
+   ========================================== */
+
+const SUPABASE_URL = 'https://gndcxryibnhjhqtjwbim.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_pTEBJxCwnhgB3aphAOplDg_rBkyVDpo';
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+// IMPORTANT: Enter your real UPI ID before accepting payments.
+const UPI_ID = 'igpr1ncethakor@okhdfcbank';
+const STORE_NAME = 'Liliya Mart';
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
 const $ = id => document.getElementById(id);
+
 const money = n => '₹' + Number(n || 0).toLocaleString('en-IN');
-const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let language='en', categories=[], products=[], selectedCategory='all', cart=[], user=null, profile=null, authMode='signin', editingType='product';
-const emojiFor = category => /vegetable|શાક/i.test(category||'')?'🥦':/fruit|ફળ/i.test(category||'')?'🍎':/medicine|દવા|pharma/i.test(category||'')?'💊':/dairy|દૂધ/i.test(category||'')?'🥛':'🛒';
-function themeFor(category){
-  const name=(category?.name||'').toLowerCase();
-  if(/medicine|દવા|pharma|medical/.test(name)) return {main:'#ffffff',dark:'#376f82',soft:'#f2f8fa',bg:'#ffffff',ink:'#24343a',top:'#263b43'};
-  if(/vegetable|શાક/.test(name)) return {main:'#258348',dark:'#155c32',soft:'#e5f5e9',bg:'#f5fbf6',ink:'#1c3525',top:'#ffffff'};
-  if(/grocery|કરિયાણું|kirana/.test(name)) return {main:'#efb91c',dark:'#805d00',soft:'#fff3cf',bg:'#fffaf0',ink:'#342a13',top:'#33270a'};
-  const c=category?.theme_color;
-  if(c && /^#[0-9a-f]{6}$/i.test(c)) return {main:c,dark:c,soft:c+'20',bg:'#fbfcfb',ink:'#26332b',top:'#ffffff'};
-  return {main:'#258348',dark:'#155c32',soft:'#e5f5e9',bg:'#f5fbf6',ink:'#1c3525',top:'#ffffff'};
+
+const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;',
+  '"':'&quot;', "'":'&#39;'
+}[c]));
+
+let language = 'en';
+let categories = [];
+let products = [];
+let selectedCategory = 'all';
+let cart = [];
+let user = null;
+let profile = null;
+let authMode = 'signin';
+let editingType = 'product';
+let pendingPayment = false;
+
+// ==========================================
+// CATEGORY THEMES
+// ==========================================
+
+function themeFor(category) {
+  const name = (category?.name || '').toLowerCase();
+
+  if (/medicine|દવા|pharma|medical/.test(name)) {
+    return {
+      main:'#ffffff',
+      dark:'#376f82',
+      soft:'#f2f8fa',
+      bg:'#ffffff',
+      ink:'#24343a',
+      top:'#263b43'
+    };
+  }
+
+  if (/vegetable|શાક/.test(name)) {
+    return {
+      main:'#258348',
+      dark:'#155c32',
+      soft:'#e5f5e9',
+      bg:'#f5fbf6',
+      ink:'#1c3525',
+      top:'#ffffff'
+    };
+  }
+
+  if (/grocery|કરિયાણું|kirana/.test(name)) {
+    return {
+      main:'#efb91c',
+      dark:'#805d00',
+      soft:'#fff3cf',
+      bg:'#fffaf0',
+      ink:'#342a13',
+      top:'#33270a'
+    };
+  }
+
+  const color = category?.theme_color;
+
+  if (color && /^#[0-9a-f]{6}$/i.test(color)) {
+    return {
+      main:color,
+      dark:color,
+      soft:color + '20',
+      bg:'#fbfcfb',
+      ink:'#26332b',
+      top:'#ffffff'
+    };
+  }
+
+  return {
+    main:'#258348',
+    dark:'#155c32',
+    soft:'#e5f5e9',
+    bg:'#f5fbf6',
+    ink:'#1c3525',
+    top:'#ffffff'
+  };
 }
-function applyTheme(){let cat=categories.find(c=>c.id===selectedCategory);let p=themeFor(cat);let r=document.documentElement.style;r.setProperty('--theme',p.main);r.setProperty('--theme-dark',p.dark);r.setProperty('--theme-soft',p.soft);r.setProperty('--theme-bg',p.bg);r.setProperty('--ink',p.ink);r.setProperty('--top-ink',p.top);document.querySelector('meta[name="theme-color"]').content=p.main;}
-function label(en,gu){return language==='gu'?(gu||en):en;}
-function showNotice(title,message){$('noticeTitle').textContent=title;$('noticeText').textContent=message;$('noticeDialog').showModal();}
-function closeDialog(id){$(id).close();}
-function openAuth(){authMode='signin';$('authTitle').textContent='Sign in';$('authSubmit').textContent='Sign in';$('signupFields').classList.add('hidden');$('authSwitch').textContent='Create a new account';$('authMessage').textContent='';$('authDialog').showModal();}
-async function loadProfile(){if(!user){profile=null;return;}const {data,error}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();if(error)console.warn('Profile load:',error.message);profile=data||null;}
-async function refreshSession(){const {data}=await db.auth.getSession();user=data.session?.user||null;await loadProfile();renderAccountButton();$('adminNav').classList.toggle('hidden',!profile?.is_admin);}
-function renderAccountButton(){$('accountButton').textContent=user?(profile?.full_name||user.email.split('@')[0]):'Sign in';}
-async function loadStore(){
-  $('loadStatus').textContent='Loading…';
-  const [catRes,prodRes]=await Promise.all([
-    db.from('categories').select('*').eq('is_active',true).order('created_at',{ascending:true}),
-    db.from('products').select('*').eq('active',true).eq('is_available',true).order('created_at',{ascending:false})
+
+function applyTheme() {
+  const category = categories.find(c => c.id === selectedCategory);
+  const theme = themeFor(category);
+  const root = document.documentElement.style;
+
+  root.setProperty('--theme', theme.main);
+  root.setProperty('--theme-dark', theme.dark);
+  root.setProperty('--theme-soft', theme.soft);
+  root.setProperty('--theme-bg', theme.bg);
+  root.setProperty('--ink', theme.ink);
+  root.setProperty('--top-ink', theme.top);
+
+  document.querySelector('meta[name="theme-color"]').content =
+    theme.main;
+}
+
+function emojiFor(category) {
+  if (/vegetable|શાક/i.test(category || '')) return '🥦';
+  if (/fruit|ફળ/i.test(category || '')) return '🍎';
+  if (/medicine|દવા|pharma/i.test(category || '')) return '💊';
+  if (/dairy|દૂધ/i.test(category || '')) return '🥛';
+  return '🛒';
+}
+
+// ==========================================
+// NOTIFICATIONS
+// ==========================================
+
+function showNotice(title, message) {
+  $('noticeTitle').textContent = title;
+  $('noticeText').textContent = message;
+  $('noticeDialog').showModal();
+}
+
+function closeDialog(id) {
+  $(id).close();
+}
+
+function label(en, gu) {
+  return language === 'gu' ? gu || en : en;
+}
+
+// ==========================================
+// AUTHENTICATION
+// ==========================================
+
+function openAuth() {
+  authMode = 'signin';
+
+  $('authTitle').textContent = 'Sign in';
+  $('authSubmit').textContent = 'Sign in';
+  $('signupFields').classList.add('hidden');
+  $('authSwitch').textContent = 'Create a new account';
+  $('authMessage').textContent = '';
+
+  $('authDialog').showModal();
+}
+
+async function loadProfile() {
+  if (!user) {
+    profile = null;
+    return;
+  }
+
+  const { data, error } = await db
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (error) console.error(error);
+
+  profile = data || null;
+}
+
+function renderAccountButton() {
+  $('accountButton').textContent = user
+    ? profile?.full_name || user.email.split('@')[0]
+    : 'Sign in';
+
+  $('adminNav').classList.toggle('hidden', !profile?.is_admin);
+}
+
+async function refreshSession() {
+  const { data } = await db.auth.getSession();
+
+  user = data.session?.user || null;
+
+  await loadProfile();
+  renderAccountButton();
+}
+
+async function authSubmit(e) {
+  e.preventDefault();
+
+  const email = $('authEmail').value.trim();
+  const password = $('authPassword').value;
+
+  $('authMessage').textContent = 'Please wait...';
+
+  let result;
+
+  if (authMode === 'signup') {
+    result = await db.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: $('authName').value.trim(),
+          phone: $('authPhone').value.trim()
+        }
+      }
+    });
+  } else {
+    result = await db.auth.signInWithPassword({
+      email,
+      password
+    });
+  }
+
+  if (result.error) {
+    $('authMessage').textContent = result.error.message;
+    return;
+  }
+
+  if (authMode === 'signup' && !result.data.session) {
+    $('authMessage').textContent =
+      'Account created. Confirm your email, then sign in.';
+    return;
+  }
+
+  await refreshSession();
+
+  $('authDialog').close();
+
+  showNotice('Welcome', 'You are signed in successfully.');
+}
+
+async function handleAccount() {
+  if (!user) {
+    openAuth();
+    return;
+  }
+
+  const choice = confirm(
+    'Press OK to view your orders. Press Cancel to sign out.'
+  );
+
+  if (choice) {
+    await loadMyOrders();
+    $('ordersPanel').classList.remove('hidden');
+    $('ordersPanel').scrollIntoView({ behavior:'smooth' });
+  } else {
+    await db.auth.signOut();
+    await refreshSession();
+    showNotice('Signed out', 'You have been signed out.');
+  }
+}
+
+// ==========================================
+// LOAD STORE
+// ==========================================
+
+async function loadStore() {
+  $('loadStatus').textContent = 'Loading store...';
+
+  const [catRes, prodRes] = await Promise.all([
+    db.from('categories')
+      .select('*')
+      .eq('is_active', true)
+      .order('created_at'),
+
+    db.from('products')
+      .select('*')
+      .eq('active', true)
+      .eq('is_available', true)
+      .order('created_at', { ascending:false })
   ]);
-  if(catRes.error) console.error(catRes.error); if(prodRes.error) console.error(prodRes.error);
-  categories=catRes.data||[];products=prodRes.data||[];
-  if(!categories.length) categories=[{id:'all',name:'All',name_gu:'બધી',icon:'🛍️',is_active:true}];
-  $('loadStatus').textContent=catRes.error||prodRes.error?'Store connection issue':'Live products';
-  if(selectedCategory!=='all'&&!categories.some(c=>c.id===selectedCategory))selectedCategory='all';
-  renderCategories();renderProducts();applyTheme();
+
+  categories = catRes.data || [];
+  products = prodRes.data || [];
+
+  if (!categories.length) {
+    categories = [{
+      id:'all',
+      name:'All',
+      name_gu:'બધી',
+      icon:'🛍️'
+    }];
+  }
+
+  $('loadStatus').textContent =
+    catRes.error || prodRes.error
+      ? 'Store connection issue'
+      : 'Live products';
+
+  if (catRes.error) console.error(catRes.error);
+  if (prodRes.error) console.error(prodRes.error);
+
+  if (
+    selectedCategory !== 'all' &&
+    !categories.some(c => c.id === selectedCategory)
+  ) {
+    selectedCategory = 'all';
+  }
+
+  renderCategories();
+  renderProducts();
+  applyTheme();
 }
-function renderCategories(){let all={id:'all',name:'All',name_gu:'બધી',icon:'🛍️'};let list=[all,...categories];$('categoryGrid').innerHTML=list.map(c=>`<button class="category-card ${selectedCategory===c.id?'selected':''}" data-cat="${safe(c.id)}"><span class="emoji">${safe(c.icon||emojiFor(c.name))}</span><span>${safe(language==='gu'?(c.name_gu||c.name):c.name)}</span></button>`).join('');document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{selectedCategory=b.dataset.cat;applyTheme();renderCategories();renderProducts();}));}
-function productMatches(p,q){return !q||[p.name,p.name_gu,p.category,p.description].some(x=>String(x||'').toLowerCase().includes(q));}
-function renderProducts(){let q=$('searchInput').value.trim().toLowerCase();let list=products.filter(p=>(selectedCategory==='all'||p.category_id===selectedCategory||p.category===categories.find(c=>c.id===selectedCategory)?.name)&&productMatches(p,q));$('productCount').textContent=`${list.length} items`;$('productGrid').innerHTML=list.map(p=>{let stock=Number(p.stock_quantity??p.stock??0);let image=p.image_url?`<img src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.remove()">`:'';return `<article class="product-card"><div class="product-visual">${image||emojiFor(p.category)}</div><h3>${safe(language==='gu'?(p.name_gu||p.name):p.name)}</h3><div class="product-unit">${safe(p.unit||'1 piece')}</div><div class="product-bottom"><span class="product-price">${money(p.price)}</span><button class="add-button" data-add="${safe(p.id)}" ${stock<=0?'disabled':''}>${stock<=0?'Out of stock':(language==='gu'?'ઉમેરો +':'Add +')}</button></div></article>`;}).join('');$('emptyState').classList.toggle('hidden',list.length>0);document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>addToCart(b.dataset.add)));}
-function addToCart(id){let p=products.find(x=>x.id===id);if(!p)return;let item=cart.find(x=>x.id===id);let stock=Number(p.stock_quantity??p.stock??0);if(item&&item.quantity>=stock){showNotice('Stock limit','Only '+stock+' available.');return;}if(!item)cart.push({id,quantity:1});else item.quantity++;renderCart();}
-function changeQty(id,delta){let item=cart.find(x=>x.id===id),p=products.find(x=>x.id===id);if(!item||!p)return;let max=Number(p.stock_quantity??p.stock??0);item.quantity+=delta;if(item.quantity>max)item.quantity=max;cart=cart.filter(x=>x.quantity>0);renderCart();}
-function cartTotal(){return cart.reduce((s,i)=>s+Number(products.find(p=>p.id===i.id)?.price||0)*i.quantity,0);}
-function renderCart(){let count=cart.reduce((s,x)=>s+x.quantity,0);$('cartCount').textContent=count;$('cartTotal').textContent=money(cartTotal());$('checkoutTotal').textContent=money(cartTotal());if(!cart.length){$('cartItems').innerHTML=`<p class="cart-empty">${label('Your cart is empty.','તમારી ટોપલી ખાલી છે.')}</p>`;return;}$('cartItems').innerHTML=cart.map(i=>{let p=products.find(x=>x.id===i.id);return `<div class="cart-row"><span class="cart-row-name"><strong>${safe(language==='gu'?(p.name_gu||p.name):p.name)}</strong><br><small>${money(p.price)} × ${i.quantity}</small></span><div class="quantity-controls"><button data-minus="${safe(i.id)}">−</button><strong>${i.quantity}</strong><button data-plus="${safe(i.id)}">+</button></div></div>`;}).join('');document.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>changeQty(b.dataset.minus,-1));document.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>changeQty(b.dataset.plus,1));}
-function setLanguage(next){language=next;document.documentElement.lang=language;document.querySelectorAll('[data-en][data-gu]').forEach(el=>el.textContent=language==='en'?el.dataset.en:el.dataset.gu);$('searchInput').placeholder=language==='en'?'Search products...':'વસ્તુઓ શોધો...';$('languageToggle').textContent=language==='en'?'ગુજરાતી':'English';renderCategories();renderProducts();renderCart();}
-async function authSubmit(e){e.preventDefault();$('authMessage').textContent='Please wait…';let email=$('authEmail').value.trim(),password=$('authPassword').value;let result;if(authMode==='signup'){result=await db.auth.signUp({email,password,options:{data:{full_name:$('authName').value.trim(),phone:$('authPhone').value.trim()}}});}else{result=await db.auth.signInWithPassword({email,password});}if(result.error){$('authMessage').textContent=result.error.message;return;}if(authMode==='signup'&&!result.data.session){$('authMessage').textContent='Account created. Check your email to confirm, then sign in.';return;}await refreshSession();$('authDialog').close();showNotice('Welcome',user?'You are signed in.':'Account created.');}
-async function handleAccount(){if(!user){openAuth();return;}let choice=confirm('Press OK to view your orders. Press Cancel to sign out.');if(choice){await loadMyOrders();$('ordersPanel').classList.remove('hidden');$('ordersPanel').scrollIntoView({behavior:'smooth'});}else{await db.auth.signOut();await refreshSession();showNotice('Signed out','You have been signed out.');}}
-async function loadMyOrders(){if(!user)return;const {data,error}=await db.from('orders').select('id,total_amount,status,created_at,razorpay_payment_id').eq('user_id',user.id).order('created_at',{ascending:false}).limit(30);$('myOrders').innerHTML=error?`<p>${safe(error.message)}</p>`:(data||[]).length?(data||[]).map(o=>`<div class="order-card"><div><strong>Order ${safe(o.id.slice(0,8))}</strong><small>${new Date(o.created_at).toLocaleString()} • ${money(o.total_amount)}</small></div><span class="status-pill">${safe(o.status)}</span></div>`).join(''):'<p class="fine-print">No orders yet.</p>';}
-async function startCheckout(e){e.preventDefault();if(!cart.length)return;let btn=$('payButton');btn.disabled=true;btn.textContent='Creating secure payment…';try{const {data:{session}}=await db.auth.getSession();if(!session)throw new Error('Please sign in again before checkout.');const payload={items:cart.map(i=>({product_id:i.id,quantity:i.quantity})),address:{full_name:$('deliveryName').value.trim(),phone:$('deliveryPhone').value.trim(),address:$('deliveryAddress').value.trim(),village:$('deliveryVillage').value.trim(),landmark:$('deliveryLandmark').value.trim()}};const res=await fetch('/.netlify/functions/create-order',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${session.access_token}`},body:JSON.stringify(payload)});const data=await res.json();if(!res.ok)throw new Error(data.error||'Could not create order.');if(!window.Razorpay)throw new Error('Razorpay checkout did not load. Refresh and try again.');const options={key:data.keyId,amount:data.amount,currency:'INR',name:'Liliya Mart',description:'Order payment',order_id:data.razorpayOrderId,prefill:{name:payload.address.full_name,email:user.email,contact:payload.address.phone},theme:{color:'#258348'},handler:async response=>{try{const verify=await fetch('/.netlify/functions/verify-payment',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${session.access_token}`},body:JSON.stringify({...response,dbOrderId:data.dbOrderId})});const result=await verify.json();if(!verify.ok)throw new Error(result.error||'Payment verification failed.');$('checkoutDialog').close();cart=[];renderCart();await loadStore();showNotice('Payment successful','Your order '+data.dbOrderId.slice(0,8)+' has been confirmed.');}catch(err){showNotice('Payment received, verification pending',err.message+' Contact Liliya Mart with order ID '+data.dbOrderId+'.');}} ,modal:{ondismiss:()=>{btn.disabled=false;btn.textContent='Pay securely with Razorpay';}}};const rz=new Razorpay(options);rz.on('payment.failed',r=>showNotice('Payment failed',r.error?.description||'Please try again.'));rz.open();$('checkoutDialog').close();}catch(err){showNotice('Checkout error',err.message);btn.disabled=false;btn.textContent='Pay securely with Razorpay';}}
-function openCheckout(){if(!cart.length){showNotice('Cart is empty','Add products before checkout.');return;}if(!user){openAuth();showNotice('Sign in required','Please sign in or create an account before checkout.');return;}$('deliveryName').value=profile?.full_name||user.user_metadata?.full_name||'';$('deliveryPhone').value=profile?.phone||user.user_metadata?.phone||'';$('checkoutTotal').textContent=money(cartTotal());$('checkoutDialog').showModal();}
-async function adminCheck(){if(!profile?.is_admin){showNotice('Admin access','This account does not have admin access.');return;}await loadAdmin();$('adminPanel').classList.remove('hidden');$('adminPanel').scrollIntoView({behavior:'smooth'});}
-async function loadAdmin(){await Promise.all([loadAdminProducts(),loadAdminCategories(),loadAdminOrders()]);}
-async function loadAdminProducts(){const {data,error}=await db.from('products').select('*').order('created_at',{ascending:false});$('adminProductList').innerHTML=error?`<p>${safe(error.message)}</p>`:(data||[]).map(p=>`<div class="admin-row"><div><strong>${safe(p.name)}</strong><small>${money(p.price)} • ${safe(p.unit||'')} • Stock ${p.stock_quantity??p.stock??0} • ${p.active?'Active':'Hidden'}</small></div><div class="admin-actions"><button data-edit-product="${safe(p.id)}">Edit</button><button data-delete-product="${safe(p.id)}">Delete</button></div></div>`).join('')||'<p>No products yet.</p>';document.querySelectorAll('[data-edit-product]').forEach(b=>b.onclick=()=>editProduct(b.dataset.editProduct));document.querySelectorAll('[data-delete-product]').forEach(b=>b.onclick=()=>deleteProduct(b.dataset.deleteProduct));}
-async function loadAdminCategories(){const {data,error}=await db.from('categories').select('*').order('created_at');$('adminCategoryList').innerHTML=error?`<p>${safe(error.message)}</p>`:(data||[]).map(c=>`<div class="admin-row"><div><strong>${safe(c.icon||'🛍️')} ${safe(c.name)}</strong><small>${safe(c.name_gu||'')} • ${safe(c.theme_color||'')} • ${c.is_active?'Active':'Hidden'}</small></div><div class="admin-actions"><button data-edit-category="${safe(c.id)}">Edit</button><button data-delete-category="${safe(c.id)}">Delete</button></div></div>`).join('')||'<p>No categories yet.</p>';document.querySelectorAll('[data-edit-category]').forEach(b=>b.onclick=()=>editCategory(b.dataset.editCategory));document.querySelectorAll('[data-delete-category]').forEach(b=>b.onclick=()=>deleteCategory(b.dataset.deleteCategory));}
-async function loadAdminOrders(){const {data,error}=await db.from('orders').select('*').order('created_at',{ascending:false}).limit(100);$('adminOrderList').innerHTML=error?`<p>${safe(error.message)}</p>`:(data||[]).map(o=>`<div class="order-card"><div><strong>${safe(o.shipping_address||'Order')} </strong><small>${new Date(o.created_at).toLocaleString()} • ${money(o.total_amount)} • ${safe(o.razorpay_payment_id||'No payment ID')}</small><small>Order ${safe(o.id)}</small></div><div class="admin-actions"><span class="status-pill">${safe(o.status)}</span><button data-status-order="${safe(o.id)}">Update status</button></div></div>`).join('')||'<p>No orders yet.</p>';document.querySelectorAll('[data-status-order]').forEach(b=>b.onclick=()=>updateOrderStatus(b.dataset.statusOrder));}
-function showProductEditor(p=null){editingType='product';$('editTitle').textContent=p?'Edit product':'Add product';$('editId').value=p?.id||'';$('editProductFields').classList.remove('hidden');$('editCategoryFields').classList.add('hidden');$('pCategory').innerHTML=categories.map(c=>`<option value="${safe(c.id)}">${safe(c.name)}</option>`).join('');$('pName').value=p?.name||'';$('pNameGu').value=p?.name_gu||'';$('pCategory').value=p?.category_id||categories[0]?.id||'';$('pPrice').value=p?.price??'';$('pUnit').value=p?.unit||'1 piece';$('pStock').value=p?.stock_quantity??p?.stock??0;$('pImage').value=p?.image_url||'';$('pDescription').value=p?.description||'';$('pActive').checked=p?p.active!==false:true;$('editDialog').showModal();}
-async function editProduct(id){let {data,error}=await db.from('products').select('*').eq('id',id).single();if(error)return showNotice('Error',error.message);showProductEditor(data);}
-function showCategoryEditor(c=null){editingType='category';$('editTitle').textContent=c?'Edit category':'Add category';$('editId').value=c?.id||'';$('editProductFields').classList.add('hidden');$('editCategoryFields').classList.remove('hidden');$('cName').value=c?.name||'';$('cNameGu').value=c?.name_gu||'';$('cIcon').value=c?.icon||'🛍️';$('cColor').value=c?.theme_color||'#258348';$('cActive').checked=c?c.is_active!==false:true;$('editDialog').showModal();}
-async function editCategory(id){let {data,error}=await db.from('categories').select('*').eq('id',id).single();if(error)return showNotice('Error',error.message);showCategoryEditor(data);}
-async function saveEditor(e){e.preventDefault();let id=$('editId').value;if(editingType==='product'){let cat=categories.find(c=>c.id===$('pCategory').value);if(!$('pName').value.trim()||!cat||$('pPrice').value===''||Number($('pPrice').value)<0)return showNotice('Missing details','Enter a product name, category and valid price.');let stock=Number($('pStock').value||0);let obj={name:$('pName').value.trim(),name_gu:$('pNameGu').value.trim()||null,category:cat?.name||'',category_id:cat?.id||null,price:Number($('pPrice').value),unit:$('pUnit').value.trim()||'1 piece',stock,stock_quantity:stock,image_url:$('pImage').value.trim()||null,description:$('pDescription').value.trim()||null,active:$('pActive').checked,is_available:$('pActive').checked&&stock>0};let q=id?db.from('products').update(obj).eq('id',id):db.from('products').insert(obj);let {error}=await q;if(error)return showNotice('Save failed',error.message);}else{let obj={name:$('cName').value.trim(),name_gu:$('cNameGu').value.trim()||null,icon:$('cIcon').value.trim()||'🛍️',theme_color:$('cColor').value,is_active:$('cActive').checked};let q=id?db.from('categories').update(obj).eq('id',id):db.from('categories').insert(obj);let {error}=await q;if(error)return showNotice('Save failed',error.message);} $('editDialog').close();await loadStore();await loadAdmin();showNotice('Saved','Your changes have been saved.');}
-async function deleteProduct(id){if(!confirm('Delete this product?'))return;let {error}=await db.from('products').delete().eq('id',id);if(error)return showNotice('Delete failed',error.message);await loadStore();await loadAdmin();}
-async function deleteCategory(id){if(!confirm('Delete this category? Products may still refer to it.'))return;let {error}=await db.from('categories').delete().eq('id',id);if(error)return showNotice('Delete failed',error.message);await loadStore();await loadAdmin();}
-async function updateOrderStatus(id){let s=prompt('Enter status: confirmed, preparing, out_for_delivery, delivered, cancelled');if(!s)return;let allowed=['confirmed','preparing','out_for_delivery','delivered','cancelled','payment_pending','paid_stock_review'];if(!allowed.includes(s))return showNotice('Invalid status','Use one of: '+allowed.join(', '));let {error}=await db.from('orders').update({status:s}).eq('id',id);if(error)return showNotice('Update failed',error.message);await loadAdminOrders();}
-function switchAdminTab(id){document.querySelectorAll('.admin-tab').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.tab-button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));}
-$('languageToggle').onclick=()=>setLanguage(language==='en'?'gu':'en');$('searchInput').oninput=renderProducts;$('accountButton').onclick=handleAccount;$('checkoutButton').onclick=openCheckout;$('checkoutForm').onsubmit=startCheckout;$('authForm').onsubmit=authSubmit;$('authSwitch').onclick=()=>{authMode=authMode==='signin'?'signup':'signin';$('authTitle').textContent=authMode==='signin'?'Sign in':'Create account';$('authSubmit').textContent=authMode==='signin'?'Sign in':'Create account';$('signupFields').classList.toggle('hidden',authMode==='signin');$('authSwitch').textContent=authMode==='signin'?'Create a new account':'Already have an account? Sign in';$('authMessage').textContent='';};$('homeNav').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});$('cartNav').onclick=()=>$('cartSection').scrollIntoView({behavior:'smooth'});$('ordersNav').onclick=async()=>{if(!user)return openAuth();await loadMyOrders();$('ordersPanel').classList.remove('hidden');$('ordersPanel').scrollIntoView({behavior:'smooth'});};$('adminNav').onclick=adminCheck;$('closeOrders').onclick=()=>$('ordersPanel').classList.add('hidden');$('closeAdmin').onclick=()=>$('adminPanel').classList.add('hidden');$('addProduct').onclick=()=>showProductEditor();$('addCategory').onclick=()=>showCategoryEditor();$('editForm').onsubmit=saveEditor;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeDialog(b.dataset.close));document.querySelectorAll('.tab-button').forEach(b=>b.onclick=()=>switchAdminTab(b.dataset.tab));$('year').textContent=new Date().getFullYear();
-(async()=>{await refreshSession();await loadStore();db.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;setTimeout(()=>refreshSession(),0);});})();
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+
+// ==========================================
+// CATEGORIES
+// ==========================================
+
+function renderCategories() {
+  const all = {
+    id:'all',
+    name:'All',
+    name_gu:'બધી',
+    icon:'🛍️'
+  };
+
+  const list = [all, ...categories.filter(c => c.id !== 'all')];
+
+  $('categoryGrid').innerHTML = list.map(c => `
+    <button class="category-card ${
+      selectedCategory === c.id ? 'selected' : ''
+    }" data-cat="${safe(c.id)}">
+      <span class="emoji">${safe(c.icon || emojiFor(c.name))}</span>
+      <span>${safe(language === 'gu'
+        ? c.name_gu || c.name
+        : c.name)}</span>
+    </button>
+  `).join('');
+
+  document.querySelectorAll('[data-cat]').forEach(button => {
+    button.onclick = () => {
+      selectedCategory = button.dataset.cat;
+
+      applyTheme();
+      renderCategories();
+      renderProducts();
+    };
+  });
+}
+
+// ==========================================
+// PRODUCTS
+// ==========================================
+
+function productMatches(product, query) {
+  return !query || [
+    product.name,
+    product.name_gu,
+    product.category,
+    product.description
+  ].some(value =>
+    String(value || '').toLowerCase().includes(query)
+  );
+}
+
+function renderProducts() {
+  const query = $('searchInput').value.trim().toLowerCase();
+
+  const category = categories.find(
+    c => c.id === selectedCategory
+  );
+
+  const list = products.filter(p =>
+    (
+      selectedCategory === 'all' ||
+      p.category_id === selectedCategory ||
+      p.category === category?.name
+    ) && productMatches(p, query)
+  );
+
+  $('productCount').textContent = `${list.length} items`;
+
+  $('productGrid').innerHTML = list.map(p => {
+    const stock = Number(p.stock_quantity ?? p.stock ?? 0);
+
+    const image = p.image_url
+      ? `<img src="${safe(p.image_url)}"
+          alt="${safe(p.name)}"
+          loading="lazy"
+          onerror="this.remove()">`
+      : emojiFor(p.category);
+
+    return `
+      <article class="product-card">
+        <div class="product-visual">${image}</div>
+
+        <h3>${safe(language === 'gu'
+          ? p.name_gu || p.name
+          : p.name)}</h3>
+
+        <div class="product-unit">
+          ${safe(p.unit || '1 piece')}
+        </div>
+
+        <div class="product-bottom">
+          <span class="product-price">${money(p.price)}</span>
+
+          <button class="add-button"
+            data-add="${safe(p.id)}"
+            ${stock <= 0 ? 'disabled' : ''}>
+            ${stock <= 0 ? 'Out of stock' : 'Add +'}
+          </button>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  $('emptyState').classList.toggle('hidden', list.length > 0);
+
+  document.querySelectorAll('[data-add]').forEach(button => {
+    button.onclick = () => addToCart(button.dataset.add);
+  });
+}
+
+// ==========================================
+// SHOPPING CART
+// ==========================================
+
+function addToCart(id) {
+  const product = products.find(p => p.id === id);
+
+  if (!product) return;
+
+  const item = cart.find(i => i.id === id);
+  const stock = Number(
+    product.stock_quantity ?? product.stock ?? 0
+  );
+
+  if (item && item.quantity >= stock) {
+    showNotice('Stock limit', `Only ${stock} available.`);
+    return;
+  }
+
+  if (!item) {
+    cart.push({ id, quantity:1 });
+  } else {
+    item.quantity++;
+  }
+
+  renderCart();
+}
+
+function changeQty(id, delta) {
+  const item = cart.find(i => i.id === id);
+  const product = products.find(p => p.id === id);
+
+  if (!item || !product) return;
+
+  const stock = Number(
+    product.stock_quantity ?? product.stock ?? 0
+  );
+
+  item.quantity += delta;
+
+  if (item.quantity > stock) item.quantity = stock;
+
+  cart = cart.filter(i => i.quantity > 0);
+
+  renderCart();
+}
+
+function cartTotal() {
+  return cart.reduce((total, item) => {
+    const product = products.find(p => p.id === item.id);
+
+    return total + Number(product?.price || 0) * item.quantity;
+  }, 0);
+}
+
+function renderCart() {
+  const count = cart.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
+
+  $('cartCount').textContent = count;
+  $('cartTotal').textContent = money(cartTotal());
+  $('checkoutTotal').textContent = money(cartTotal());
+
+  if (!cart.length) {
+    $('cartItems').innerHTML =
+      '<p class="cart-empty">Your cart is empty.</p>';
+    return;
+  }
+
+  $('cartItems').innerHTML = cart.map(item => {
+    const product = products.find(p => p.id === item.id);
+
+    return `
+      <div class="cart-row">
+        <span class="cart-row-name">
+          <strong>${safe(product?.name)}</strong>
+          <br>
+          <small>${money(product?.price)} × ${item.quantity}</small>
+        </span>
+
+        <div class="quantity-controls">
+          <button data-minus="${safe(item.id)}">−</button>
+          <strong>${item.quantity}</strong>
+          <button data-plus="${safe(item.id)}">+</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.querySelectorAll('[data-minus]').forEach(b => {
+    b.onclick = () => changeQty(b.dataset.minus, -1);
+  });
+
+  document.querySelectorAll('[data-plus]').forEach(b => {
+    b.onclick = () => changeQty(b.dataset.plus, 1);
+  });
+}
+
+// ==========================================
+// LANGUAGE
+// ==========================================
+
+function setLanguage(next) {
+  language = next;
+
+  document.documentElement.lang = language;
+
+  document.querySelectorAll('[data-en][data-gu]').forEach(el => {
+    el.textContent = language === 'en'
+      ? el.dataset.en
+      : el.dataset.gu;
+  });
+
+  $('searchInput').placeholder = language === 'en'
+    ? 'Search products...'
+    : 'વસ્તુઓ શોધો...';
+
+  $('languageToggle').textContent =
+    language === 'en' ? 'ગુજરાતી' : 'English';
+
+  renderCategories();
+  renderProducts();
+  renderCart();
+}
+
+// ==========================================
+// CHECKOUT AND MANUAL UPI PAYMENT
+// ==========================================
+
+function openCheckout() {
+  if (!cart.length) {
+    showNotice('Empty cart', 'Add products before checkout.');
+    return;
+  }
+
+  if (!user) {
+    openAuth();
+    showNotice(
+      'Sign in required',
+      'Please sign in before placing an order.'
+    );
+    return;
+  }
+
+  pendingPayment = false;
+
+  $('deliveryName').value =
+    profile?.full_name || user.user_metadata?.full_name || '';
+
+  $('deliveryPhone').value =
+    profile?.phone || user.user_metadata?.phone || '';
+
+  $('payButton').textContent = 'Continue to payment';
+
+  $('checkoutDialog').showModal();
+}
+
+function startManualPayment() {
+  if (UPI_ID === 'igpr1ncethakor@okhdfcbank') {
+    showNotice(
+      'UPI not configured',
+      'The store owner must enter the real UPI ID in app.js before accepting payments.'
+    );
+    return;
+  }
+
+  const amount = cartTotal();
+
+  const params = new URLSearchParams({
+    pa: UPI_ID,
+    pn: STORE_NAME,
+    am: amount.toFixed(2),
+    cu: 'INR',
+    tn: 'Liliya Mart Order'
+  });
+
+  const upiLink = `upi://pay?${params.toString()}`;
+
+  const link = document.createElement('a');
+  link.href = upiLink;
+  link.click();
+
+  pendingPayment = true;
+
+  $('payButton').textContent = 'I have paid - Submit order';
+
+  showNotice(
+    'Complete your payment',
+    'Pay the exact amount using your UPI app. Return to Liliya Mart and tap I have paid - Submit order. Keep your UPI transaction reference ready.'
+  );
+}
+
+async function submitManualOrder(e) {
+  e.preventDefault();
+
+  if (!cart.length || !user) return;
+
+  if (!pendingPayment) {
+    startManualPayment();
+    return;
+  }
+
+  const reference = prompt(
+    'Enter your UPI transaction ID / UTR number after payment:'
+  );
+
+  if (!reference || !reference.trim()) {
+    showNotice(
+      'Payment reference required',
+      'Enter your UPI transaction reference to submit your order.'
+    );
+    return;
+  }
+
+  const button = $('payButton');
+
+  button.disabled = true;
+  button.textContent = 'Submitting order...';
+
+  try {
+    const orderItems = cart.map(item => ({
+      product_id: item.id,
+      quantity: item.quantity
+    }));
+
+    const address = [
+      $('deliveryName').value.trim(),
+      $('deliveryPhone').value.trim(),
+      $('deliveryAddress').value.trim(),
+      $('deliveryVillage').value.trim(),
+      $('deliveryLandmark').value.trim()
+    ].filter(Boolean).join(', ');
+
+    const { data: order, error: orderError } = await db
+      .from('orders')
+      .insert({
+        user_id: user.id,
+        total_amount: cartTotal(),
+        status: 'payment_pending',
+        shipping_address:
+          address + ' | UPI reference: ' + reference.trim()
+      })
+      .select()
+      .single();
+
+    if (orderError) throw orderError;
+
+    const rows = orderItems.map(item => ({
+      order_id: order.id,
+      product_id: item.product_id,
+      quantity: item.quantity
+    }));
+
+    const { error: itemsError } = await db
+      .from('order_items')
+      .insert(rows);
+
+    if (itemsError) throw itemsError;
+
+    cart = [];
+    pendingPayment = false;
+
+    renderCart();
+
+    $('checkoutDialog').close();
+
+    button.disabled = false;
+    button.textContent = 'Continue to payment';
+
+    await loadMyOrders();
+
+    showNotice(
+      'Order submitted',
+      'Your order has been submitted for manual payment verification. Order ID: ' + order.id
+    );
+
+  } catch (error) {
+    console.error(error);
+
+    button.disabled = false;
+    button.textContent = 'I have paid - Submit order';
+
+    showNotice(
+      'Order submission failed',
+      error.message
+    );
+  }
+}
+
+// ==========================================
+// CUSTOMER ORDERS
+// ==========================================
+
+async function loadMyOrders() {
+  if (!user) return;
+
+  const { data, error } = await db
+    .from('orders')
+    .select('*')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending:false })
+    .limit(30);
+
+  if (error) {
+    $('myOrders').textContent = error.message;
+    return;
+  }
+
+  $('myOrders').innerHTML = (data || []).map(order => `
+    <div class="order-card">
+      <div>
+        <strong>Order ${safe(order.id.slice(0, 8))}</strong>
+        <small>${new Date(order.created_at).toLocaleString()}</small>
+        <small>${money(order.total_amount)}</small>
+      </div>
+      <span class="status-pill">${safe(order.status)}</span>
+    </div>
+  `).join('') || '<p>No orders yet.</p>';
+}
+
+// ==========================================
+// ADMIN DASHBOARD
+// ==========================================
+
+async function adminCheck() {
+  if (!profile?.is_admin) {
+    showNotice('Access denied', 'Admin access is required.');
+    return;
+  }
+
+  await loadAdmin();
+
+  $('adminPanel').classList.remove('hidden');
+  $('adminPanel').scrollIntoView({ behavior:'smooth' });
+}
+
+async function loadAdmin() {
+  await Promise.all([
+    loadAdminProducts(),
+    loadAdminCategories(),
+    loadAdminOrders()
+  ]);
+}
+
+async function loadAdminProducts() {
+  const { data, error } = await db
+    .from('products')
+    .select('*')
+    .order('created_at', { ascending:false });
+
+  if (error) {
+    $('adminProductList').textContent = error.message;
+    return;
+  }
+
+  $('adminProductList').innerHTML = (data || []).map(p => `
+    <div class="admin-row">
+      <div>
+        <strong>${safe(p.name)}</strong>
+        <small>${money(p.price)} • Stock ${p.stock_quantity ?? p.stock ?? 0}</small>
+      </div>
+      <div class="admin-actions">
+        <button data-edit-product="${safe(p.id)}">Edit</button>
+        <button data-delete-product="${safe(p.id)}">Delete</button>
+      </div>
+    </div>
+  `).join('') || '<p>No products.</p>';
+
+  document.querySelectorAll('[data-edit-product]').forEach(b => {
+    b.onclick = () => editProduct(b.dataset.editProduct);
+  });
+
+  document.querySelectorAll('[data-delete-product]').forEach(b => {
+    b.onclick = () => deleteProduct(b.dataset.deleteProduct);
+  });
+}
+
+async function loadAdminCategories() {
+  const { data, error } = await db
+    .from('categories')
+    .select('*')
+    .order('created_at');
+
+  if (error) {
+    $('adminCategoryList').textContent = error.message;
+    return;
+  }
+
+  $('adminCategoryList').innerHTML = (data || []).map(c => `
+    <div class="admin-row">
+      <div>
+        <strong>${safe(c.icon)} ${safe(c.name)}</strong>
+        <small>${safe(c.name_gu || '')}</small>
+      </div>
+      <div class="admin-actions">
+        <button data-edit-category="${safe(c.id)}">Edit</button>
+        <button data-delete-category="${safe(c.id)}">Delete</button>
+      </div>
+    </div>
+  `).join('') || '<p>No categories.</p>';
+
+  document.querySelectorAll('[data-edit-category]').forEach(b => {
+    b.onclick = () => editCategory(b.dataset.editCategory);
+  });
+
+  document.querySelectorAll('[data-delete-category]').forEach(b => {
+    b.onclick = () => deleteCategory(b.dataset.deleteCategory);
+  });
+}
+
+async function loadAdminOrders() {
+  const { data, error } = await db
+    .from('orders')
+    .select('*')
+    .order('created_at', { ascending:false })
+    .limit(100);
+
+  if (error) {
+    $('adminOrderList').textContent = error.message;
+    return;
+  }
+
+  $('adminOrderList').innerHTML = (data || []).map(o => `
+    <div class="order-card">
+      <div>
+        <strong>Order ${safe(o.id.slice(0, 8))}</stro
