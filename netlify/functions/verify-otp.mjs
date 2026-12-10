@@ -15,8 +15,7 @@ function parseBody(event) {
   try { return JSON.parse(event.body || "{}"); } catch { return {}; }
 }
 function envReady() {
-  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.OTP_PEPPER &&
-    (process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY));
+  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.OTP_PEPPER);
 }
 function customerEmail(phone) {
   return "customer-" + phone + "@accounts.liliyamart.com";
@@ -38,7 +37,7 @@ export async function handler(event) {
 
   const url = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const publicKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
+  const publicKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || serviceKey;
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const auth = createClient(url, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
