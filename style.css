@@ -237,6 +237,12 @@ main {
   margin-bottom: 17px;
 }
 
+.orders-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .section-heading h2 {
   margin: 0;
   font-size: 21px;
