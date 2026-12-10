@@ -9,8 +9,8 @@ export async function onRequestPost({ request, env }) {
   if (!db) return json({ error: "Server setup is incomplete. Contact the store owner." }, 500);
   const { name, phone } = await readBody(request);
   const cleanName = String(name || "").trim().slice(0, 100);
-  const cleanPhone = String(phone || "").replace(/\\D/g, "");
-  if (cleanName.length < 2 || !/^\\d{10}$/.test(cleanPhone))
+  const cleanPhone = String(phone || "").replace(/\D/g, "");
+  if (cleanName.length < 2 || !/^\d{10}$/.test(cleanPhone))
     return json({ error: "Enter your name and a valid 10-digit mobile number." }, 400);
 
   const since = new Date(Date.now() - 60 * 1000).toISOString();
