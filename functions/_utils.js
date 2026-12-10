@@ -61,10 +61,15 @@ export async function requireAdmin(request, env) {
     if (!cfg) return { error: json({ error: "Server setup is incomplete. Check Cloudflare environment variables." }, 500) };
 
     const userResponse = await fetch(cfg.url + "/auth/v1/user", {
-      headers: { apikey: cfg.key, Authorization: "Bearer " + token }
+      headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || cfg.key, Authorization: "Bearer " + token }
     });
-    const user = userResponse.ok ? await userResponse.json() : null;
-    if (!user?.id) return { error: json({ error: "Admin session expired. Sign in again." }, 401) };
+    const userBody = await userResponse.text();
+    let user = null;
+    try { user = userBody ? JSON.parse(userBody) : null; } catch {}
+    if (!userResponse.ok || !user?.id) {
+      const detail = user?.msg || user?.message || user?.error_description || user?.error || ("HTTP " + userResponse.status);
+      return { error: json({ error: "Supabase rejected the admin session: " + detail }, 401) };
+    }
 
     const profiles = await dbRequest(env, "/rest/v1/profiles?select=is_admin&id=eq." + encodeURIComponent(user.id) + "&limit=1");
     if (!profiles?.[0]?.is_admin) return { error: json({ error: "Admin access required." }, 403) };
