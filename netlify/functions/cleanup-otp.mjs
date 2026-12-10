@@ -19,7 +19,7 @@ export async function handler(event) {
   }
 
   const token = String(event.headers.authorization || event.headers.Authorization || "")
-    .replace(/^Bearer\\s+/i, "");
+    .replace(/^Bearer\s+/i, "");
   if (!token) return reply(401, { error: "Admin sign-in required." });
 
   const admin = createClient(
