@@ -44,7 +44,8 @@
 </header>
 
 <main id="home">
-
+  <div id="viewTrack" class="view-track">
+    <div id="homeView" class="app-view">
   <section class="welcome">
     <p class="eyebrow">YOUR LOCAL SHOPPING PARTNER</p>
 
@@ -97,7 +98,8 @@
     </p>
   </section>
 
-  <section class="cart-section" id="cartSection">
+    </div>
+    <section class="cart-section app-view" id="cartSection">
     <div class="section-heading">
       <h2 data-en="Your cart" data-gu="તમારી ટોપલી">Your cart</h2>
       <span id="cartCount" class="cart-count">0</span>
@@ -117,7 +119,7 @@
     </button>
   </section>
 
-  <section id="ordersPanel" class="account-panel hidden">
+  <section id="ordersPanel" class="account-panel app-view">
     <div class="section-heading">
       <h2>My orders</h2>
       <button id="closeOrders" class="text-button">Close</button>
@@ -125,7 +127,7 @@
     <div id="myOrders"></div>
   </section>
 
-  <section id="adminPanel" class="admin-panel hidden">
+  <section id="adminPanel" class="admin-panel app-view">
     <div class="section-heading">
       <h2>Admin dashboard</h2>
       <button id="closeAdmin" class="text-button">Close</button>
@@ -146,6 +148,17 @@
       <h3>Last 7 days</h3>
       <div id="adminWeekChart" class="admin-week-chart"></div>
       <p class="fine-print">Order value is based on orders marked confirmed or delivered. It is not proof that payment was collected.</p>
+      <div class="admin-insight-grid">
+        <section class="admin-insight">
+          <h3>Top customers by orders</h3>
+          <div id="adminTopCustomers"></div>
+        </section>
+        <section class="admin-insight">
+          <h3>Customers with most cancellations</h3>
+          <div id="adminCancellationLeaders"></div>
+        </section>
+      </div>
+      <button id="manageCustomersFromDashboard" class="secondary-button full-width" type="button">Manage customers and block users</button>
     </div>
 
     <div id="adminProducts" class="admin-tab hidden">
@@ -180,7 +193,7 @@
       <div id="adminOtpRequestList"></div>
     </div>
   </section>
-
+  </div>
 </main>
 
 <nav class="bottom-nav">
@@ -374,7 +387,7 @@
   <p>Local shopping • Liliya Mota, Gujarat</p>
 </footer>
 
-<script src="/app.js?v=13"></script>
+<script src="/app.js?v=14"></script>
 
 </body>
 </html>
