@@ -1,4 +1,24 @@
 -- LILIYA MART ADMIN UPGRADE
+
+-- Ensure the admin-check function exists before creating Storage policies.
+-- This function is also defined in supabase-setup.sql. Including it here makes
+-- this upgrade safe to run even if that earlier setup script was skipped.
+create or replace function public.is_liliya_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $
+  select coalesce(
+    (select is_admin from public.profiles where id = auth.uid()),
+    false
+  );
+$;
+
+revoke all on function public.is_liliya_admin() from public;
+grant execute on function public.is_liliya_admin() to anon, authenticated;
+
 -- Run this complete script once in Supabase Dashboard > SQL Editor.
 -- Enables product photo uploads, customer blocking and admin order controls.
 
