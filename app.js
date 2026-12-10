@@ -241,7 +241,7 @@ async function authSubmit(e) {
         $('otpFields').classList.remove('hidden');
         $('authTitle').textContent = 'Verify mobile number';
         $('authSubmit').textContent = 'Verify OTP';
-        $('otpRequestStatus').textContent = 'Your request is waiting. The store owner will send your code through WhatsApp.';
+        $('otpRequestStatus').textContent = 'Your request is waiting. The store owner will send your code by SMS.';
         $('authOtp').focus();
       } else {
         const otp = $('authOtp').value.trim();
