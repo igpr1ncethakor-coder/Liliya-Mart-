@@ -42,6 +42,13 @@ export async function handler(event) {
     await db.from("otp_requests").update({ attempts, status: attempts >= 5 ? "locked" : "code_ready" }).eq("id", requestId);
     return reply(400, { error: "Incorrect OTP. Check the code and try again." });
   }
-  await db.from("otp_requests").update({ status: "verified", otp_hash: null }).eq("id", requestId);
+  // A successful one-time code has served its purpose. Remove the request
+  // instead of keeping a permanent "verified" row in the admin queue.
+  const { error: cleanupError } = await db.from("otp_requests").delete().eq("id", requestId);
+  if (cleanupError) {
+    // Verification remains successful even if cleanup has a temporary DB issue;
+    // the admin cleanup endpoint will remove verified rows on its next run.
+    await db.from("otp_requests").update({ status: "verified", otp_hash: null }).eq("id", requestId);
+  }
   return reply(200, { verified: true });
 }
