@@ -1,0 +1,38 @@
+LILIYA MART - OTP SETUP
+
+The code changes are committed, but OTP will not work until these one-time setup steps are completed.
+
+1. SUPABASE DATABASE
+- Open the Supabase project for Liliya Mart.
+- Open SQL Editor and create a new query.
+- Open otp-setup.sql in this GitHub repository, copy all its contents, paste into SQL Editor, and run it.
+- This creates a private table for OTP requests. Only the Netlify server functions can write OTP codes.
+
+2. NETLIFY ENVIRONMENT VARIABLES
+Open Netlify -> your Liliya Mart site -> Site configuration -> Environment variables.
+Add these variables:
+
+SUPABASE_URL
+Value: https://gndcxryibnhjhqtjwbim.supabase.co
+
+SUPABASE_SERVICE_ROLE_KEY
+Value: Copy the service_role secret from Supabase Project Settings -> API Keys.
+IMPORTANT: Never put this key in index.html or app.js. Only store it in Netlify environment variables.
+
+OTP_PEPPER
+Value: Create a long random secret string and store it only in Netlify environment variables. Do not share it or put it in GitHub.
+
+3. REDEPLOY
+After adding the variables, trigger a fresh deploy in Netlify. Netlify Functions need a redeploy to receive new environment variables.
+
+4. HOW MANUAL WHATSAPP OTP WORKS
+- Customer enters their name and 10-digit mobile number and requests an OTP.
+- Admin signs in with the existing admin account and opens Admin -> OTP requests.
+- Admin enters a six-digit code and taps Prepare WhatsApp.
+- WhatsApp opens with a message addressed to the customer. Admin must press Send manually.
+- Customer enters the same code on the website. The code expires after five minutes and locks after five incorrect attempts.
+
+SECURITY NOTES
+- Never expose SUPABASE_SERVICE_ROLE_KEY in frontend files or public GitHub content.
+- The OTP functions store only a hash of the code, not the plain OTP.
+- This flow verifies a phone number for this website session; it is not a full Supabase phone-auth account. Customer details are currently retained in that browser.
