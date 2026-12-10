@@ -192,7 +192,7 @@
 
     <div id="adminOtpRequests" class="admin-tab hidden">
       <h3>Customer OTP requests</h3>
-      <p class="fine-print">Review customer requests and send the one-time code manually using your WhatsApp. Normal WhatsApp does not send website OTPs automatically.</p>
+      <p class="fine-print">Review customer requests and send the one-time code by SMS to the customer's mobile number.</p>
       <div id="adminOtpRequestList"></div>
     </div>
   </section>
@@ -217,7 +217,7 @@
   </button>
 </nav>
 
-<!-- CUSTOMER LOGIN: NAME + MOBILE + MANUAL WHATSAPP OTP -->
+<!-- CUSTOMER LOGIN: NAME + MOBILE + SMS OTP -->
 
 <dialog id="authDialog" class="modal">
   <form class="modal-card" id="authForm">
@@ -231,13 +231,13 @@
       <input id="authName" type="text" maxlength="100" autocomplete="name" placeholder="Enter your full name">
       <label class="field-label" for="authPhone">Mobile number</label>
       <input id="authPhone" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile number">
-      <p class="fine-print">The store owner will send your one-time code manually through WhatsApp.</p>
+      <p class="fine-print">The store owner will send your one-time code by SMS.</p>
     </div>
 
     <div id="otpFields" class="hidden">
       <label class="field-label" for="authOtp">Enter 6-digit OTP</label>
       <input id="authOtp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="Enter OTP">
-      <p class="fine-print">Check WhatsApp for the code from Liliya Mart.</p>
+      <p class="fine-print">Check your SMS inbox for the code from Liliya Mart.</p>
       <button id="backToPhone" class="text-button full-width" type="button">Change mobile number</button>
     </div>
 
