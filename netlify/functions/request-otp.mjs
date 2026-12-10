@@ -23,6 +23,10 @@ export async function handler(event) {
   const cleanPhone = String(phone || "").replace(/\D/g, "");
   if (cleanName.length < 2 || !/^\d{10}$/.test(cleanPhone)) return reply(400, { error: "Enter your name and a valid 10-digit mobile number." });
   const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+  const { data: blocked, error: blockedError } = await db.from('profiles')
+    .select('id').eq('phone', cleanPhone).eq('is_banned', true).limit(1);
+  if (blockedError) return reply(500, { error: "Customer status could not be checked. Please try again later." });
+  if (blocked?.length) return reply(403, { error: "This mobile number is blocked from using Liliya Mart. Contact the store owner." });
   const since = new Date(Date.now() - 60 * 1000).toISOString();
   const { data: recent, error: recentError } = await db.from("otp_requests").select("id").eq("phone", cleanPhone).gte("created_at", since).limit(1);
   if (recentError) return reply(500, { error: "OTP service is not ready. The owner must finish the database setup." });
