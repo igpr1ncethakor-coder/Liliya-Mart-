@@ -1268,7 +1268,7 @@ function editCategory(id) {
 async function uploadProductPhoto() {
   const file=$('pImageFile').files?.[0];
   if(!file)return $('pImage').value.trim()||null;
-  if(!/^image\\/(jpeg|png|webp)$/.test(file.type))throw new Error('Choose a JPG, PNG or WebP image.');
+  if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error('Choose a JPG, PNG or WebP image.');
   if(file.size>5*1024*1024)throw new Error('Product photo must be 5 MB or smaller.');
   if(!profile?.is_admin)throw new Error('Admin sign-in required to upload product photos.');
   const extension=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
