@@ -201,7 +201,7 @@ async function authSubmit(e) {
     try {
       if (!otpRequestId) {
         const name = $('authName').value.trim();
-        const phone = $('authPhone').value.replace(/\\D/g, '');
+        const phone = $('authPhone').value.replace(/\D/g, '');
         if (name.length < 2 || phone.length !== 10) {
           $('authMessage').textContent = 'Enter your name and a valid 10-digit mobile number.';
           return;
@@ -228,7 +228,7 @@ async function authSubmit(e) {
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'OTP verification failed.');
-        customerDetails = {name:$('authName').value.trim(), phone:$('authPhone').value.replace(/\\D/g, '')};
+        customerDetails = {name:$('authName').value.trim(), phone:$('authPhone').value.replace(/\D/g, '')};
         localStorage.setItem('liliya_customer', JSON.stringify(customerDetails));
         renderAccountButton();
         $('authDialog').close();
