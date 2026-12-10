@@ -132,18 +132,34 @@
     </div>
 
     <div class="admin-tabs">
-      <button class="tab-button active" data-tab="adminProducts">Products</button>
-      <button class="tab-button" data-tab="adminCategories">Categories</button>
+      <button class="tab-button active" data-tab="adminDashboard">Dashboard</button>
+      <button class="tab-button" data-tab="adminProducts">Products</button>
       <button class="tab-button" data-tab="adminOrders">Orders</button>
+      <button class="tab-button" data-tab="adminCustomers">Customers</button>
+      <button class="tab-button" data-tab="adminCategories">Categories</button>
       <button class="tab-button" data-tab="adminOtpRequests">OTP requests</button>
     </div>
 
-    <div id="adminProducts" class="admin-tab">
+    <div id="adminDashboard" class="admin-tab">
+      <h3>Store overview</h3>
+      <div id="adminStats" class="admin-stats"></div>
+      <h3>Last 7 days</h3>
+      <div id="adminWeekChart" class="admin-week-chart"></div>
+      <p class="fine-print">Order value is based on orders marked confirmed or delivered. It is not proof that payment was collected.</p>
+    </div>
+
+    <div id="adminProducts" class="admin-tab hidden">
       <div class="admin-toolbar">
         <strong>Products</strong>
         <button id="addProduct" class="primary-button">+ Add product</button>
       </div>
       <div id="adminProductList"></div>
+    </div>
+
+    <div id="adminCustomers" class="admin-tab hidden">
+      <div class="admin-toolbar"><strong>Customers</strong><span id="adminCustomerCount" class="small-note"></span></div>
+      <input id="adminCustomerSearch" type="search" placeholder="Search customer name or mobile number">
+      <div id="adminCustomerList"></div>
     </div>
 
     <div id="adminCategories" class="admin-tab hidden">
@@ -300,8 +316,12 @@
 
       <input id="pStock" type="hidden" value="0">
 
-      <label class="field-label">Image URL</label>
-      <input id="pImage" type="url">
+      <label class="field-label" for="pImageFile">Product photo</label>
+      <input id="pImageFile" type="file" accept="image/jpeg,image/png,image/webp">
+      <img id="pImagePreview" class="product-image-preview hidden" alt="Product photo preview">
+      <p class="fine-print">Choose a photo from your phone. JPG, PNG or WebP, maximum 5 MB.</p>
+      <label class="field-label" for="pImage">Or paste image URL</label>
+      <input id="pImage" type="url" placeholder="https://...">
 
       <label class="field-label">Description</label>
       <textarea id="pDescription"></textarea>
@@ -352,7 +372,7 @@
   <p>Local shopping • Liliya Mota, Gujarat</p>
 </footer>
 
-<script src="/app.js?v=11"></script>
+<script src="/app.js?v=12"></script>
 
 </body>
 </html>
