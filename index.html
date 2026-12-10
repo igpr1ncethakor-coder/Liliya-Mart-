@@ -208,6 +208,7 @@
     <button class="close-button" type="button" data-close="authDialog" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
     <p class="eyebrow">LILIYA MART</p>
     <h2 id="authTitle">Customer login</h2>
+    <button id="authSwitch" class="text-button auth-switch-top" type="button">Admin sign in</button>
 
     <div id="customerFields">
       <label class="field-label" for="authName">Your name</label>
@@ -232,7 +233,6 @@
     </div>
 
     <button id="authSubmit" class="primary-button full-width" type="submit">Request OTP</button>
-    <button id="authSwitch" class="text-button full-width" type="button">Admin sign in</button>
     <p id="authMessage" class="fine-print" aria-live="polite"></p>
     <p id="otpRequestStatus" class="fine-print" aria-live="polite"></p>
   </form>
@@ -314,7 +314,9 @@
       <label class="field-label">Unit</label>
       <input id="pUnit" value="1 piece">
 
-      <input id="pStock" type="hidden" value="0">
+      <label class="field-label" for="pStock">Available quantity</label>
+      <input id="pStock" type="number" min="0" step="1" inputmode="numeric" value="0" required>
+      <p class="fine-print">Enter the quantity you can supply. Products with zero quantity stay hidden from customers.</p>
 
       <label class="field-label" for="pImageFile">Product photo</label>
       <input id="pImageFile" type="file" accept="image/jpeg,image/png,image/webp">
@@ -372,7 +374,7 @@
   <p>Local shopping • Liliya Mota, Gujarat</p>
 </footer>
 
-<script src="/app.js?v=12"></script>
+<script src="/app.js?v=13"></script>
 
 </body>
 </html>
