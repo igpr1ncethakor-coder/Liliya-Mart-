@@ -907,7 +907,7 @@ async function loadOtpRequests() {
   if (!host) return;
   const { data, error } = await db.from('otp_requests')
     .select('id,customer_name,phone,status,created_at,expires_at')
-    .in('status', ['pending','code_ready'])
+    .eq('status', 'pending')
     .order('created_at', {ascending:false})
     .limit(30);
   if (error) {
