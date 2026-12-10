@@ -1129,6 +1129,7 @@ async function openCustomerManagement(profileId) {
   document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab==='adminCustomers'));
   document.querySelectorAll('.admin-tab').forEach(x=>x.classList.toggle('hidden',x.id!=='adminCustomers'));
   await loadAdminCustomers(profileId);
+  resizeActiveView();
   $('adminCustomerList').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
@@ -1389,28 +1390,29 @@ async function deleteCategory(id) {
 let activeView = 'home';
 const viewOrder = ['home','cart','orders','admin'];
 
+function resizeActiveView() {
+  const index=viewOrder.indexOf(activeView);
+  const activePanel=document.querySelectorAll('.app-view')[index];
+  if(!activePanel)return;
+  requestAnimationFrame(()=>$('viewTrack').style.height=activePanel.scrollHeight+'px');
+}
+
 async function switchView(view) {
   if (!viewOrder.includes(view)) view = 'home';
   activeView = view;
   const index = viewOrder.indexOf(view);
   $('viewTrack').style.transform = 'translate3d(-' + (index * 25) + '%,0,0)';
-
   document.querySelectorAll('.app-view').forEach((panel, i) => {
     const isActive = i === index;
     panel.setAttribute('aria-hidden', isActive ? 'false' : 'true');
     panel.inert = !isActive;
   });
-
   document.querySelectorAll('.bottom-nav .nav-item').forEach(button => {
     button.classList.toggle('active', button.id === ({
       home:'homeNav', cart:'cartNav', orders:'ordersNav', admin:'adminNav'
     })[view]);
   });
-
-  const activePanel = document.querySelectorAll('.app-view')[index];
-  requestAnimationFrame(() => {
-    $('viewTrack').style.height = activePanel.scrollHeight + 'px';
-  });
+  resizeActiveView();
   window.scrollTo({top:0, behavior:'instant'});
 }
 
@@ -1503,15 +1505,16 @@ function bindEvents() {
       closeDialog(closeButton.dataset.close);
     }
   });
-  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', async () => {
     document.querySelectorAll('[data-tab]').forEach(x => x.classList.remove('active'));
     b.classList.add('active');
     document.querySelectorAll('.admin-tab').forEach(x => x.classList.add('hidden'));
     $(b.dataset.tab).classList.remove('hidden');
-    if (b.dataset.tab === 'adminOtpRequests') loadOtpRequests();
-    if (b.dataset.tab === 'adminDashboard') loadAdminDashboard();
-    if (b.dataset.tab === 'adminCustomers') loadAdminCustomers();
-    if (b.dataset.tab === 'adminOrders') loadAdminOrders();
+    if (b.dataset.tab === 'adminOtpRequests') await loadOtpRequests();
+    if (b.dataset.tab === 'adminDashboard') await loadAdminDashboard();
+    if (b.dataset.tab === 'adminCustomers') await loadAdminCustomers();
+    if (b.dataset.tab === 'adminOrders') await loadAdminOrders();
+    resizeActiveView();
   }));
   db.auth.onAuthStateChange(async () => { await refreshSession(); });
 }
