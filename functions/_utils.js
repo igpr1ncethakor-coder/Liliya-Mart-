@@ -71,8 +71,23 @@ export async function requireAdmin(request, env) {
       return { error: json({ error: "Supabase rejected the admin session: " + detail }, 401) };
     }
 
-    const profiles = await dbRequest(env, "/rest/v1/profiles?select=is_admin&id=eq." + encodeURIComponent(user.id) + "&limit=1");
-    if (!profiles?.[0]?.is_admin) return { error: json({ error: "Admin access required." }, 403) };
+    // Read the admin profile with the signed-in user's token, not the
+    // service-role database key. This respects the same RLS access as the app.
+    const profileResponse = await fetch(cfg.url + "/rest/v1/profiles?select=is_admin&id=eq." +
+      encodeURIComponent(user.id) + "&limit=1", {
+        headers: {
+          apikey: env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || cfg.key,
+          Authorization: "Bearer " + token
+        }
+      });
+    const profileBody = await profileResponse.text();
+    let profiles = null;
+    try { profiles = profileBody ? JSON.parse(profileBody) : null; } catch {}
+    if (!profileResponse.ok) {
+      const detail = profiles?.message || profiles?.hint || profiles?.error || ("HTTP " + profileResponse.status);
+      return { error: json({ error: "Could not check admin permission in profiles: " + detail }, 403) };
+    }
+    if (!profiles?.[0]?.is_admin) return { error: json({ error: "This account is signed in but is not marked as an admin in profiles." }, 403) };
     return { user };
   } catch (error) {
     return { error: json({ error: error.message || "Admin verification failed." }, 500) };
