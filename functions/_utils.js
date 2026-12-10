@@ -54,18 +54,22 @@ export function safeEqual(a, b) {
 }
 
 export async function requireAdmin(request, env) {
-  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!token) return { error: json({ error: "Admin sign-in required." }, 401) };
-  const cfg = config(env);
-  if (!cfg) return { error: json({ error: "Server setup is incomplete." }, 500) };
+  try {
+    const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    if (!token) return { error: json({ error: "Admin sign-in required." }, 401) };
+    const cfg = config(env);
+    if (!cfg) return { error: json({ error: "Server setup is incomplete. Check Cloudflare environment variables." }, 500) };
 
-  const userResponse = await fetch(cfg.url + "/auth/v1/user", {
-    headers: { apikey: cfg.key, Authorization: "Bearer " + token }
-  });
-  const user = userResponse.ok ? await userResponse.json() : null;
-  if (!user?.id) return { error: json({ error: "Admin session expired. Sign in again." }, 401) };
+    const userResponse = await fetch(cfg.url + "/auth/v1/user", {
+      headers: { apikey: cfg.key, Authorization: "Bearer " + token }
+    });
+    const user = userResponse.ok ? await userResponse.json() : null;
+    if (!user?.id) return { error: json({ error: "Admin session expired. Sign in again." }, 401) };
 
-  const profiles = await dbRequest(env, "/rest/v1/profiles?select=is_admin&id=eq." + encodeURIComponent(user.id) + "&limit=1");
-  if (!profiles?.[0]?.is_admin) return { error: json({ error: "Admin access required." }, 403) };
-  return { user };
+    const profiles = await dbRequest(env, "/rest/v1/profiles?select=is_admin&id=eq." + encodeURIComponent(user.id) + "&limit=1");
+    if (!profiles?.[0]?.is_admin) return { error: json({ error: "Admin access required." }, 403) };
+    return { user };
+  } catch (error) {
+    return { error: json({ error: error.message || "Admin verification failed." }, 500) };
+  }
 }
