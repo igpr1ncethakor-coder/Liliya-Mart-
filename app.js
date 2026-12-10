@@ -944,9 +944,11 @@ async function adminCheck() {
 
 async function loadAdmin() {
   await Promise.all([
+    loadAdminDashboard(),
     loadAdminProducts(),
     loadAdminCategories(),
     loadAdminOrders(),
+    loadAdminCustomers(),
     loadOtpRequests()
   ]);
 }
@@ -1025,6 +1027,78 @@ async function loadOtpRequests() {
   });
 }
 
+async function loadAdminDashboard() {
+  const [ordersRes, productsRes, customersRes] = await Promise.all([
+    db.from('orders').select('id,total_amount,status,created_at').order('created_at', {ascending:false}).limit(1000),
+    db.from('products').select('id,stock_quantity,stock,active,is_available'),
+    db.from('profiles').select('id').not('phone','is',null)
+  ]);
+  if (ordersRes.error || productsRes.error || customersRes.error) {
+    $('adminStats').textContent = [ordersRes.error,productsRes.error,customersRes.error].filter(Boolean).map(e=>e.message).join(' • ');
+    return;
+  }
+  const orders = ordersRes.data || [];
+  const products = productsRes.data || [];
+  const customers = customersRes.data || [];
+  const pending = orders.filter(o=>['pending','pending_availability'].includes(o.status)).length;
+  const confirmed = orders.filter(o=>['confirmed','delivered','completed'].includes(o.status));
+  const confirmedValue = confirmed.reduce((sum,o)=>sum+Number(o.total_amount||0),0);
+  const lowStock = products.filter(p=>Number(p.stock_quantity ?? p.stock ?? 0)<=5 && p.active!==false).length;
+  const cards = [
+    ['Orders',orders.length],
+    ['Awaiting review',pending],
+    ['Confirmed / delivered',confirmed.length],
+    ['Customers',customers.length],
+    ['Products',products.length],
+    ['Low stock (5 or less)',lowStock],
+    ['Confirmed order value',money(confirmedValue)]
+  ];
+  $('adminStats').innerHTML = cards.map(([name,value])=>'<div class="admin-stat-card"><small>'+safe(name)+'</small><strong>'+safe(String(value))+'</strong></div>').join('');
+
+  const days = [];
+  for(let offset=6;offset>=0;offset--){
+    const date=new Date(); date.setHours(0,0,0,0); date.setDate(date.getDate()-offset);
+    const next=new Date(date); next.setDate(next.getDate()+1);
+    const count=orders.filter(o=>{const d=new Date(o.created_at);return d>=date&&d<next;}).length;
+    days.push({label:date.toLocaleDateString('en-IN',{weekday:'short'}),count});
+  }
+  const max=Math.max(1,...days.map(d=>d.count));
+  $('adminWeekChart').innerHTML=days.map(d=>'<div class="week-bar-wrap"><strong>'+d.count+'</strong><div class="week-bar" style="height:'+Math.max(5,Math.round(d.count/max*90))+'px"></div><small>'+d.label+'</small></div>').join('');
+}
+
+async function loadAdminCustomers() {
+  const host=$('adminCustomerList');
+  if(!host)return;
+  const {data,error}=await db.from('profiles')
+    .select('id,full_name,phone,is_banned')
+    .not('phone','is',null)
+    .order('full_name');
+  if(error){host.textContent='Customers unavailable: '+error.message;return;}
+  const query=($('adminCustomerSearch')?.value||'').trim().toLowerCase();
+  const rows=(data||[]).filter(c=>(String(c.full_name||'')+' '+String(c.phone||'')).toLowerCase().includes(query));
+  $('adminCustomerCount').textContent=(data||[]).length+' total';
+  host.innerHTML=rows.map(c=>'<div class="admin-row"><div><strong>'+safe(c.full_name||'Customer')+'</strong><small>'+safe(c.phone||'No phone')+'</small><small>'+(c.is_banned?'Blocked from ordering':'Active customer')+'</small></div><div class="admin-actions"><button data-customer-orders="'+safe(c.id)+'">Orders</button><button data-ban-customer="'+safe(c.id)+'" data-banned="'+(c.is_banned?'true':'false')+'">'+(c.is_banned?'Unban':'Ban')+'</button></div></div>').join('')||'<p>No customers found.</p>';
+  host.querySelectorAll('[data-customer-orders]').forEach(b=>b.onclick=()=>showCustomerOrders(b.dataset.customerOrders));
+  host.querySelectorAll('[data-ban-customer]').forEach(b=>b.onclick=()=>setCustomerBan(b.dataset.banCustomer,b.dataset.banned!=='true'));
+}
+
+async function setCustomerBan(profileId, shouldBan) {
+  if(!profile?.is_admin)return;
+  const action=shouldBan?'ban':'unban';
+  if(!confirm((shouldBan?'Block':'Restore')+' this customer? '+(shouldBan?'They will be prevented from requesting OTP and placing orders.':'They will be allowed to order again.')))return;
+  const {error}=await db.from('profiles').update({is_banned:shouldBan}).eq('id',profileId);
+  if(error){showNotice('Could not '+action+' customer',error.message);return;}
+  await loadAdminCustomers();
+  showNotice(shouldBan?'Customer blocked':'Customer restored',shouldBan?'This customer is now blocked.':'This customer can order again.');
+}
+
+async function showCustomerOrders(profileId) {
+  const {data:orders,error}=await db.from('orders').select('id,total_amount,status,created_at,shipping_address').eq('user_id',profileId).order('created_at',{ascending:false}).limit(100);
+  if(error){showNotice('Could not load customer orders',error.message);return;}
+  const total=(orders||[]).reduce((sum,o)=>sum+Number(o.total_amount||0),0);
+  showNotice('Customer order history',(orders||[]).length+' orders • Total order value '+money(total)+'\\n'+(orders||[]).map(o=>String(o.id).slice(0,8)+' • '+o.status+' • '+money(o.total_amount)+' • '+new Date(o.created_at).toLocaleDateString('en-IN')).join('\\n'));
+}
+
 async function loadAdminProducts() {
   const { data, error } = await db
     .from('products')
@@ -1093,12 +1167,17 @@ async function loadAdminCategories() {
 
 async function loadAdminOrders() {
   const [{ data: orders, error }, { data: items }, { data: productRows }] = await Promise.all([
-    db.from('orders').select('*').order('created_at', { ascending:false }).limit(100),
+    db.from('orders').select('*').order('created_at', { ascending:false }).limit(200),
     db.from('order_items').select('*'),
     db.from('products').select('id,name,unit,price')
   ]);
   if (error) { $('adminOrderList').textContent = error.message; return; }
 
+  const customerIds=[...new Set((orders||[]).map(o=>o.user_id).filter(Boolean))];
+  const {data: customerRows}=customerIds.length
+    ? await db.from('profiles').select('id,full_name,phone,is_banned').in('id',customerIds)
+    : {data:[]};
+  const customerById=new Map((customerRows||[]).map(c=>[c.id,c]));
   const productById = new Map((productRows || []).map(p => [p.id, p]));
   const itemsByOrder = new Map();
   (items || []).forEach(item => {
@@ -1114,17 +1193,22 @@ async function loadAdminOrders() {
         (p?.price != null ? ' — ' + money(p.price * item.quantity) : '') + '</small>';
     }).join('');
     const status = o.status || 'pending';
-    const pending = status === 'pending_availability' || status === 'pending';
+    const customer=customerById.get(o.user_id);
+    const canCancel=!['cancelled','delivered','completed'].includes(status);
+    const nextAction=status==='pending_availability'||status==='pending'
+      ? '<button data-order-status="'+safe(o.id)+'" data-status="confirmed">Confirm available</button>'
+      : status==='confirmed'
+        ? '<button data-order-status="'+safe(o.id)+'" data-status="delivered">Mark delivered</button>'
+        : '';
     return '<div class="order-card"><div><strong>Order ' + safe(String(o.id).slice(0,8)) +
       '</strong><small>' + safe(new Date(o.created_at).toLocaleString()) +
-      '</small><small>Total: ' + money(o.total_amount) + '</small>' +
+      '</small><small>Customer: ' + safe(customer?.full_name || 'Customer') + ' • ' + safe(customer?.phone || 'Phone unavailable') + '</small>' +
+      '<small>Total: ' + money(o.total_amount) + '</small>' +
       '<div class="order-line-items">' + (lines || '<small>Items unavailable</small>') + '</div>' +
-      '<small>' + safe(o.shipping_address || '') + '</small></div><div class="admin-actions">' +
-      '<span class="status-pill">' + safe(status) + '</span>' +
-      (pending
-        ? '<button data-order-status="' + safe(o.id) + '" data-status="confirmed">Confirm available</button>' +
-          '<button data-order-status="' + safe(o.id) + '" data-status="cancelled">Cancel</button>'
-        : '') +
+      '<small>Delivery: ' + safe(o.shipping_address || '') + '</small>' +
+      (customer?.is_banned?'<small class="admin-warning">Customer is blocked</small>':'') +
+      '</div><div class="admin-actions"><span class="status-pill">' + safe(status) + '</span>' +
+      nextAction + (canCancel?'<button data-order-status="' + safe(o.id) + '" data-status="cancelled">Cancel</button>':'') +
       '</div></div>';
   }).join('') || '<p>No orders yet.</p>';
 
@@ -1135,6 +1219,7 @@ async function loadAdminOrders() {
 
 async function updateOrderStatus(id, status) {
   if (!profile?.is_admin) return;
+  if(status==='cancelled' && !confirm('Cancel this order?')) return;
   const { error } = await db.from('orders').update({ status }).eq('id', id);
   if (error) { showNotice('Could not update order', error.message); return; }
   await loadAdminOrders();
@@ -1157,6 +1242,9 @@ function editProduct(id) {
   $('pUnit').value = p?.unit || '1 piece';
   $('pStock').value = p?.stock_quantity ?? p?.stock ?? 0;
   $('pImage').value = p?.image_url || '';
+  $('pImageFile').value = '';
+  $('pImagePreview').src = p?.image_url || '';
+  $('pImagePreview').classList.toggle('hidden', !p?.image_url);
   $('pDescription').value = p?.description || '';
   $('pActive').checked = p ? p.active !== false && p.is_available !== false : true;
   $('editDialog').showModal();
@@ -1177,6 +1265,20 @@ function editCategory(id) {
   $('editDialog').showModal();
 }
 
+async function uploadProductPhoto() {
+  const file=$('pImageFile').files?.[0];
+  if(!file)return $('pImage').value.trim()||null;
+  if(!/^image\\/(jpeg|png|webp)$/.test(file.type))throw new Error('Choose a JPG, PNG or WebP image.');
+  if(file.size>5*1024*1024)throw new Error('Product photo must be 5 MB or smaller.');
+  if(!profile?.is_admin)throw new Error('Admin sign-in required to upload product photos.');
+  const extension=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+  const path=Date.now()+'-'+crypto.randomUUID()+'.'+extension;
+  const {error}=await db.storage.from('product-images').upload(path,file,{contentType:file.type,upsert:false});
+  if(error)throw new Error('Photo upload failed: '+error.message+' Make sure the admin-upgrade.sql storage setup has been run.');
+  const {data}=db.storage.from('product-images').getPublicUrl(path);
+  return data.publicUrl;
+}
+
 async function saveEditor(e) {
   e.preventDefault();
   if (!profile?.is_admin) return;
@@ -1187,11 +1289,14 @@ async function saveEditor(e) {
     const category = categories.find(c => c.id === categoryId);
     const active = $('pActive').checked;
     const stock = Number($('pStock').value || 0);
+    let imageUrl;
+    try { imageUrl = await uploadProductPhoto(); }
+    catch(error) { showNotice('Photo upload failed',error.message); return; }
     payload = {
       name:$('pName').value.trim(), name_gu:$('pNameGu').value.trim() || null,
       category_id:categoryId || null, category:category?.name || null,
       price:Number($('pPrice').value), unit:$('pUnit').value.trim() || '1 piece',
-      stock_quantity:stock, stock:stock, image_url:$('pImage').value.trim() || null,
+      stock_quantity:stock, stock:stock, image_url:imageUrl,
       description:$('pDescription').value.trim() || null, active:active, is_available:active
     };
     table = 'products';
@@ -1280,6 +1385,13 @@ function bindEvents() {
   $('closeAdmin').addEventListener('click', () => $('adminPanel').classList.add('hidden'));
   $('addProduct').addEventListener('click', () => editProduct(null));
   $('addCategory').addEventListener('click', () => editCategory(null));
+  $('pImageFile').addEventListener('change', () => {
+    const file=$('pImageFile').files?.[0];
+    if(!file){$('pImagePreview').classList.add('hidden');return;}
+    $('pImagePreview').src=URL.createObjectURL(file);
+    $('pImagePreview').classList.remove('hidden');
+  });
+  $('adminCustomerSearch').addEventListener('input', loadAdminCustomers);
   // Delegate close-button clicks so dialogs opened later are always closable.
   document.addEventListener('click', event => {
     const closeButton = event.target.closest('[data-close]');
@@ -1295,6 +1407,9 @@ function bindEvents() {
     document.querySelectorAll('.admin-tab').forEach(x => x.classList.add('hidden'));
     $(b.dataset.tab).classList.remove('hidden');
     if (b.dataset.tab === 'adminOtpRequests') loadOtpRequests();
+    if (b.dataset.tab === 'adminDashboard') loadAdminDashboard();
+    if (b.dataset.tab === 'adminCustomers') loadAdminCustomers();
+    if (b.dataset.tab === 'adminOrders') loadAdminOrders();
   }));
   db.auth.onAuthStateChange(async () => { await refreshSession(); });
 }
