@@ -922,7 +922,7 @@ async function loadOtpRequests() {
       </div>
       <div class="admin-actions">
         <input aria-label="Six digit OTP for ${safe(r.phone)}" data-otp-code="${safe(r.id)}" inputmode="numeric" maxlength="6" placeholder="6-digit code" style="width:110px">
-        <button data-send-otp="${safe(r.id)}" data-phone="${safe(r.phone)}" data-name="${safe(r.customer_name)}">Prepare WhatsApp</button>
+        <button data-send-otp="${safe(r.id)}" data-phone="${safe(r.phone)}" data-name="${safe(r.customer_name)}">Send SMS</button>
       </div>
     </div>
   `).join('') || '<p>No pending OTP requests.</p>';
@@ -933,7 +933,7 @@ async function loadOtpRequests() {
       const input = host.querySelector('[data-otp-code="' + id + '"]');
       const otp = input?.value.trim() || '';
       if (!/^[0-9]{6}$/.test(otp)) {
-        showNotice('Enter OTP', 'Create a 6-digit code, enter it here, then prepare WhatsApp.');
+        showNotice('Enter OTP', 'Create a 6-digit code and enter it here, then tap Send SMS.');
         return;
       }
       button.disabled = true;
@@ -948,8 +948,9 @@ async function loadOtpRequests() {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Could not prepare OTP.');
         const message = encodeURIComponent('Hello ' + button.dataset.name + ', your Liliya Mart verification code is ' + otp + '. It expires in 5 minutes.');
-        window.open('https://wa.me/91' + button.dataset.phone + '?text=' + message, '_blank');
-        showNotice('OTP ready', 'WhatsApp opened. Send the prepared message to the customer. The code expires in 5 minutes.');
+        // Open the phone's default SMS app. The store owner must tap Send.
+        window.location.href = 'sms:+91' + button.dataset.phone + '?body=' + message;
+        showNotice('SMS ready', 'Your Messages app should open with the customer number and OTP. Tap Send there. The code expires in 5 minutes.');
         await loadOtpRequests();
       } catch (error) {
         showNotice('Could not prepare OTP', error.message);
