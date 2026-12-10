@@ -1,5 +1,3 @@
-import { createClient } from "@supabase/supabase-js";
-
 export const headers = {
   "Content-Type": "application/json",
   "Access-Control-Allow-Origin": "*",
@@ -15,11 +13,31 @@ export async function readBody(request) {
   try { return await request.json(); } catch { return {}; }
 }
 
-export function getDb(env) {
+function config(env) {
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY || !env.OTP_PEPPER) return null;
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false }
+  return {
+    url: env.SUPABASE_URL.replace(/\/$/, ""),
+    key: env.SUPABASE_SERVICE_ROLE_KEY
+  };
+}
+
+export async function dbRequest(env, path, options = {}) {
+  const cfg = config(env);
+  if (!cfg) throw new Error("Server setup is incomplete.");
+  const response = await fetch(cfg.url + path, {
+    ...options,
+    headers: {
+      apikey: cfg.key,
+      Authorization: "Bearer " + cfg.key,
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
   });
+  const text = await response.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch {}
+  if (!response.ok) throw new Error(data?.message || data?.error_description || data?.hint || "Database request failed.");
+  return data;
 }
 
 export async function hashOtp(otp, pepper) {
@@ -35,13 +53,19 @@ export function safeEqual(a, b) {
   return diff === 0;
 }
 
-export async function requireAdmin(request, env, db) {
-  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+export async function requireAdmin(request, env) {
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return { error: json({ error: "Admin sign-in required." }, 401) };
-  const { data, error } = await db.auth.getUser(token);
-  if (error || !data.user) return { error: json({ error: "Admin session expired. Sign in again." }, 401) };
-  const { data: profile, error: profileError } = await db.from("profiles")
-    .select("is_admin").eq("id", data.user.id).maybeSingle();
-  if (profileError || profile?.is_admin !== true) return { error: json({ error: "Admin access required." }, 403) };
-  return { user: data.user };
+  const cfg = config(env);
+  if (!cfg) return { error: json({ error: "Server setup is incomplete." }, 500) };
+
+  const userResponse = await fetch(cfg.url + "/auth/v1/user", {
+    headers: { apikey: cfg.key, Authorization: "Bearer " + token }
+  });
+  const user = userResponse.ok ? await userResponse.json() : null;
+  if (!user?.id) return { error: json({ error: "Admin session expired. Sign in again." }, 401) };
+
+  const profiles = await dbRequest(env, "/rest/v1/profiles?select=is_admin&id=eq." + encodeURIComponent(user.id) + "&limit=1");
+  if (!profiles?.[0]?.is_admin) return { error: json({ error: "Admin access required." }, 403) };
+  return { user };
 }
