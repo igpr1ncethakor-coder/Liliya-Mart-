@@ -1036,9 +1036,9 @@ async function loadOtpRequests() {
 
 async function loadAdminDashboard() {
   const [ordersRes, productsRes, customersRes] = await Promise.all([
-    db.from('orders').select('id,total_amount,status,created_at').order('created_at', {ascending:false}).limit(1000),
+    db.from('orders').select('id,user_id,total_amount,status,created_at').order('created_at', {ascending:false}).limit(1000),
     db.from('products').select('id,stock_quantity,stock,active,is_available'),
-    db.from('profiles').select('id').not('phone','is',null)
+    db.from('profiles').select('id,full_name,phone,is_banned').not('phone','is',null)
   ]);
   if (ordersRes.error || productsRes.error || customersRes.error) {
     $('adminStats').textContent = [ordersRes.error,productsRes.error,customersRes.error].filter(Boolean).map(e=>e.message).join(' • ');
@@ -1047,13 +1047,28 @@ async function loadAdminDashboard() {
   const orders = ordersRes.data || [];
   const products = productsRes.data || [];
   const customers = customersRes.data || [];
+  const customerById = new Map(customers.map(c=>[c.id,c]));
+  const customerStats = new Map(customers.map(c=>[c.id,{customer:c,orders:0,cancelled:0,orderValue:0}]));
+  orders.forEach(o=>{
+    const row=customerStats.get(o.user_id);
+    if(!row)return;
+    row.orders++;
+    if(['cancelled','canceled','rejected'].includes(String(o.status||'').toLowerCase()))row.cancelled++;
+    if(['confirmed','delivered','completed'].includes(String(o.status||'').toLowerCase()))row.orderValue+=Number(o.total_amount||0);
+  });
+  const ranked=[...customerStats.values()];
+  const topCustomers=ranked.filter(x=>x.orders>0).sort((a,b)=>b.orders-a.orders||b.orderValue-a.orderValue).slice(0,5);
+  const cancellationLeaders=ranked.filter(x=>x.cancelled>0).sort((a,b)=>b.cancelled-a.cancelled||b.orders-a.orders).slice(0,5);
+
   const pending = orders.filter(o=>['pending','pending_availability'].includes(o.status)).length;
   const confirmed = orders.filter(o=>['confirmed','delivered','completed'].includes(o.status));
+  const cancelledTotal = orders.filter(o=>['cancelled','canceled','rejected'].includes(String(o.status||'').toLowerCase())).length;
   const confirmedValue = confirmed.reduce((sum,o)=>sum+Number(o.total_amount||0),0);
   const lowStock = products.filter(p=>Number(p.stock_quantity ?? p.stock ?? 0)<=5 && p.active!==false).length;
   const cards = [
     ['Orders',orders.length],
     ['Awaiting review',pending],
+    ['Cancelled orders',cancelledTotal],
     ['Confirmed / delivered',confirmed.length],
     ['Customers',customers.length],
     ['Products',products.length],
@@ -1061,6 +1076,14 @@ async function loadAdminDashboard() {
     ['Confirmed order value',money(confirmedValue)]
   ];
   $('adminStats').innerHTML = cards.map(([name,value])=>'<div class="admin-stat-card"><small>'+safe(name)+'</small><strong>'+safe(String(value))+'</strong></div>').join('');
+
+  const rankingHtml=(rows,kind)=>rows.map((row,i)=>{
+    const c=row.customer;
+    return '<div class="admin-ranking-row"><span class="rank-number">'+(i+1)+'</span><div class="admin-ranking-person"><strong>'+safe(c.full_name||'Customer')+'</strong><small>'+safe(c.phone||'No phone')+' • '+row.orders+' orders • '+row.cancelled+' cancelled</small></div><strong>'+ (kind==='cancel' ? row.cancelled+' cancelled' : row.orders+' orders') +'</strong><button type="button" data-insight-customer="'+safe(c.id)+'">View</button></div>';
+  }).join('')||'<p class="small-note">No customer order data yet.</p>';
+  $('adminTopCustomers').innerHTML=rankingHtml(topCustomers,'orders');
+  $('adminCancellationLeaders').innerHTML=rankingHtml(cancellationLeaders,'cancel');
+  document.querySelectorAll('[data-insight-customer]').forEach(b=>b.onclick=()=>openCustomerManagement(b.dataset.insightCustomer));
 
   const days = [];
   for(let offset=6;offset>=0;offset--){
@@ -1073,20 +1096,40 @@ async function loadAdminDashboard() {
   $('adminWeekChart').innerHTML=days.map(d=>'<div class="week-bar-wrap"><strong>'+d.count+'</strong><div class="week-bar" style="height:'+Math.max(5,Math.round(d.count/max*90))+'px"></div><small>'+d.label+'</small></div>').join('');
 }
 
-async function loadAdminCustomers() {
+async function loadAdminCustomers(focusId=null) {
   const host=$('adminCustomerList');
   if(!host)return;
-  const {data,error}=await db.from('profiles')
-    .select('id,full_name,phone,is_banned')
-    .not('phone','is',null)
-    .order('full_name');
-  if(error){host.textContent='Customers unavailable: '+error.message;return;}
+  const [{data:customers,error},{data:orders, error:ordersError}] = await Promise.all([
+    db.from('profiles').select('id,full_name,phone,is_banned').not('phone','is',null).order('full_name'),
+    db.from('orders').select('id,user_id,total_amount,status,created_at').order('created_at',{ascending:false}).limit(1000)
+  ]);
+  if(error||ordersError){host.textContent='Customers unavailable: '+(error||ordersError).message;return;}
+  const stats=new Map((customers||[]).map(c=>[c.id,{orders:0,cancelled:0,value:0,lastOrder:null}]));
+  (orders||[]).forEach(o=>{
+    const x=stats.get(o.user_id);if(!x)return;
+    x.orders++;
+    const status=String(o.status||'').toLowerCase();
+    if(['cancelled','canceled','rejected'].includes(status))x.cancelled++;
+    if(['confirmed','delivered','completed'].includes(status))x.value+=Number(o.total_amount||0);
+    if(!x.lastOrder||new Date(o.created_at)>new Date(x.lastOrder))x.lastOrder=o.created_at;
+  });
   const query=($('adminCustomerSearch')?.value||'').trim().toLowerCase();
-  const rows=(data||[]).filter(c=>(String(c.full_name||'')+' '+String(c.phone||'')).toLowerCase().includes(query));
-  $('adminCustomerCount').textContent=(data||[]).length+' total';
-  host.innerHTML=rows.map(c=>'<div class="admin-row"><div><strong>'+safe(c.full_name||'Customer')+'</strong><small>'+safe(c.phone||'No phone')+'</small><small>'+(c.is_banned?'Blocked from ordering':'Active customer')+'</small></div><div class="admin-actions"><button data-customer-orders="'+safe(c.id)+'">Orders</button><button data-ban-customer="'+safe(c.id)+'" data-banned="'+(c.is_banned?'true':'false')+'">'+(c.is_banned?'Unban':'Ban')+'</button></div></div>').join('')||'<p>No customers found.</p>';
+  const rows=(customers||[]).filter(c=>(String(c.full_name||'')+' '+String(c.phone||'')).toLowerCase().includes(query));
+  $('adminCustomerCount').textContent=(customers||[]).length+' total';
+  host.innerHTML=rows.map(c=>{
+    const x=stats.get(c.id)||{orders:0,cancelled:0,value:0,lastOrder:null};
+    return '<div class="admin-customer-card'+(c.id===focusId?' customer-focus':'')+'"><div class="admin-customer-main"><strong>'+safe(c.full_name||'Customer')+'</strong><small>'+safe(c.phone||'No phone')+'</small><div class="customer-metrics"><span>'+x.orders+' orders</span><span>'+x.cancelled+' cancelled</span><span>'+money(x.value)+' confirmed value</span></div><small>'+(x.lastOrder?'Last order: '+new Date(x.lastOrder).toLocaleDateString('en-IN'):'No orders yet')+'</small><small class="'+(c.is_banned?'admin-warning':'customer-active')+'">'+(c.is_banned?'BLOCKED':'ACTIVE')+'</small></div><div class="admin-actions"><button data-customer-orders="'+safe(c.id)+'">Order history</button><button class="'+(c.is_banned?'unban-button':'ban-button')+'" data-ban-customer="'+safe(c.id)+'" data-banned="'+(c.is_banned?'true':'false')+'">'+(c.is_banned?'Unblock customer':'Block customer')+'</button></div></div>';
+  }).join('')||'<p>No customers found.</p>';
   host.querySelectorAll('[data-customer-orders]').forEach(b=>b.onclick=()=>showCustomerOrders(b.dataset.customerOrders));
   host.querySelectorAll('[data-ban-customer]').forEach(b=>b.onclick=()=>setCustomerBan(b.dataset.banCustomer,b.dataset.banned!=='true'));
+  if(focusId){const focused=host.querySelector('.customer-focus');if(focused)focused.scrollIntoView({behavior:'smooth',block:'center'});}
+}
+
+async function openCustomerManagement(profileId) {
+  document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab==='adminCustomers'));
+  document.querySelectorAll('.admin-tab').forEach(x=>x.classList.toggle('hidden',x.id!=='adminCustomers'));
+  await loadAdminCustomers(profileId);
+  $('adminCustomerList').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 async function setCustomerBan(profileId, shouldBan) {
@@ -1343,14 +1386,20 @@ async function deleteCategory(id) {
   selectedCategory = 'all'; await loadStore(); await loadAdminCategories();
 }
 
+let activeView = 'home';
+const viewOrder = ['home','cart','orders','admin'];
+
 async function switchView(view) {
-  const homeParts = [
-    ...document.querySelectorAll('#home > .welcome, #home > .section'),
-  ];
-  homeParts.forEach(el => el.classList.toggle('hidden', view !== 'home'));
-  $('cartSection').classList.toggle('hidden', view !== 'cart');
-  $('ordersPanel').classList.toggle('hidden', view !== 'orders');
-  $('adminPanel').classList.toggle('hidden', view !== 'admin');
+  if (!viewOrder.includes(view)) view = 'home';
+  activeView = view;
+  const index = viewOrder.indexOf(view);
+  $('viewTrack').style.transform = 'translate3d(-' + (index * 100) + '%,0,0)';
+
+  document.querySelectorAll('.app-view').forEach((panel, i) => {
+    const isActive = i === index;
+    panel.setAttribute('aria-hidden', isActive ? 'false' : 'true');
+    panel.inert = !isActive;
+  });
 
   document.querySelectorAll('.bottom-nav .nav-item').forEach(button => {
     button.classList.toggle('active', button.id === ({
@@ -1358,7 +1407,31 @@ async function switchView(view) {
     })[view]);
   });
 
+  const activePanel = document.querySelectorAll('.app-view')[index];
+  requestAnimationFrame(() => {
+    $('viewTrack').style.height = activePanel.scrollHeight + 'px';
+  });
   window.scrollTo({top:0, behavior:'instant'});
+}
+
+async function navigateToView(view) {
+  if (view === 'orders') {
+    if (!user && !(await ensureCustomerSession())) {
+      if (customerDetails?.phone) {
+        showNotice('Customer session unavailable',
+          'Your phone details are saved, but Supabase could not restore the customer session. Enable Anonymous Sign-Ins in Supabase Authentication settings. Details: ' + (customerSessionError || 'Unknown session error'));
+      } else openAuth();
+      return;
+    }
+    await switchView('orders');
+    await loadMyOrders();
+    return;
+  }
+  if (view === 'admin') {
+    await adminCheck();
+    return;
+  }
+  await switchView(view);
 }
 
 function bindEvents() {
@@ -1393,24 +1466,10 @@ function bindEvents() {
   $('deliveryAddress').addEventListener('input', () => { selectedDeliveryCoords = null; deliveryQuoteReady = false; deliveryFee = 0; renderDeliveryTotals(); });
   $('languageToggle').addEventListener('click', () => setLanguage(language === 'en' ? 'gu' : 'en'));
   $('searchInput').addEventListener('input', renderProducts);
-  $('homeNav').addEventListener('click', () => switchView('home'));
-  $('cartNav').addEventListener('click', () => switchView('cart'));
-  $('ordersNav').addEventListener('click', async () => {
-    if (!user && !(await ensureCustomerSession())) {
-      if (customerDetails?.phone) {
-        showNotice(
-          'Customer session unavailable',
-          'Your phone details are saved, but Supabase could not restore the customer session. Enable Anonymous Sign-Ins in Supabase Authentication settings. Details: ' + (customerSessionError || 'Unknown session error')
-        );
-      } else {
-        openAuth();
-      }
-      return;
-    }
-    await switchView('orders');
-    await loadMyOrders();
-  });
-  $('adminNav').addEventListener('click', adminCheck);
+  $('homeNav').addEventListener('click', () => navigateToView('home'));
+  $('cartNav').addEventListener('click', () => navigateToView('cart'));
+  $('ordersNav').addEventListener('click', () => navigateToView('orders'));
+  $('adminNav').addEventListener('click', () => navigateToView('admin'));
   $('closeOrders').addEventListener('click', () => switchView('home'));
   $('closeAdmin').addEventListener('click', () => switchView('home'));
   $('addProduct').addEventListener('click', () => editProduct(null));
@@ -1421,7 +1480,20 @@ function bindEvents() {
     $('pImagePreview').src=URL.createObjectURL(file);
     $('pImagePreview').classList.remove('hidden');
   });
-  $('adminCustomerSearch').addEventListener('input', loadAdminCustomers);
+  $('adminCustomerSearch').addEventListener('input', () => loadAdminCustomers());
+  $('manageCustomersFromDashboard').addEventListener('click', () => openCustomerManagement(null));
+
+  let touchStartX=0, touchStartY=0;
+  $('viewTrack').addEventListener('touchstart',event=>{
+    const t=event.changedTouches[0];touchStartX=t.clientX;touchStartY=t.clientY;
+  },{passive:true});
+  $('viewTrack').addEventListener('touchend',event=>{
+    const t=event.changedTouches[0];
+    const dx=t.clientX-touchStartX,dy=t.clientY-touchStartY;
+    if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.25)return;
+    const nextIndex=Math.max(0,Math.min(viewOrder.length-1,viewOrder.indexOf(activeView)+(dx<0?1:-1)));
+    if(nextIndex!==viewOrder.indexOf(activeView))navigateToView(viewOrder[nextIndex]);
+  },{passive:true});
   // Delegate close-button clicks so dialogs opened later are always closable.
   document.addEventListener('click', event => {
     const closeButton = event.target.closest('[data-close]');
