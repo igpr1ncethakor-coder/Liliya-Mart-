@@ -206,7 +206,7 @@ async function authSubmit(e) {
           $('authMessage').textContent = 'Enter your name and a valid 10-digit mobile number.';
           return;
         }
-        const response = await fetch('/.netlify/functions/request-otp', {
+        const response = await fetch('/api/request-otp', {
           method:'POST', headers:{'Content-Type':'application/json'},
           body:JSON.stringify({name, phone})
         });
@@ -222,7 +222,7 @@ async function authSubmit(e) {
       } else {
         const otp = $('authOtp').value.trim();
         if (!/^[0-9]{6}$/.test(otp)) throw new Error('Enter the 6-digit OTP.');
-        const response = await fetch('/.netlify/functions/verify-otp', {
+        const response = await fetch('/api/verify-otp', {
           method:'POST', headers:{'Content-Type':'application/json'},
           body:JSON.stringify({requestId:otpRequestId, otp})
         });
@@ -940,7 +940,7 @@ async function loadOtpRequests() {
       try {
         const { data: { session } } = await db.auth.getSession();
         if (!session?.access_token) throw new Error('Admin session expired. Sign in again.');
-        const response = await fetch('/.netlify/functions/set-otp', {
+        const response = await fetch('/api/set-otp', {
           method:'POST',
           headers:{'Content-Type':'application/json','Authorization':'Bearer ' + session.access_token},
           body:JSON.stringify({requestId:id, otp})
