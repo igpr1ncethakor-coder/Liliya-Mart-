@@ -46,6 +46,7 @@ let profile = null;
 let authMode = 'customer';
 let adminLoginMode = false;
 let otpRequestId = null;
+let customerSessionError = '';
 let selectedDeliveryCoords = null;
 let deliveryMap = null;
 let deliveryMarker = null;
@@ -206,9 +207,13 @@ async function refreshSession() {
 // Sign-In creates the authenticated session required by the orders RLS rules.
 // The verified customer record is saved only after OTP verification succeeds.
 async function ensureCustomerSession() {
+  customerSessionError = '';
   await refreshSession();
   if (user) return true;
-  if (!customerDetails?.phone || !/^\d{10}$/.test(String(customerDetails.phone))) return false;
+  if (!customerDetails?.phone || !/^\d{10}$/.test(String(customerDetails.phone))) {
+    customerSessionError = 'This device has not completed customer verification yet.';
+    return false;
+  }
 
   const result = await db.auth.signInAnonymously({
     options: {
@@ -220,11 +225,13 @@ async function ensureCustomerSession() {
   });
 
   if (result.error) {
+    customerSessionError = result.error.message || 'Supabase could not restore the customer session.';
     console.error('Could not restore customer session:', result.error);
     return false;
   }
 
   await refreshSession();
+  if (!user) customerSessionError = 'Supabase sign-in did not create a customer session.';
   return Boolean(user);
 }
 
@@ -314,23 +321,18 @@ async function authSubmit(e) {
 
 async function handleAccount() {
   if (!user && !(await ensureCustomerSession())) {
-    openAuth();
+    if (customerDetails?.phone) {
+      showNotice(
+        'Customer session unavailable',
+        'Your phone details are saved, but Supabase could not restore the customer session. Check that Anonymous Sign-Ins are enabled in Supabase Authentication settings. Details: ' + (customerSessionError || 'Unknown session error')
+      );
+    } else {
+      openAuth();
+    }
     return;
   }
-
-  const choice = confirm(
-    'Press OK to view your orders. Press Cancel to sign out.'
-  );
-
-  if (choice) {
-    await loadMyOrders();
-    $('ordersPanel').classList.remove('hidden');
-    $('ordersPanel').scrollIntoView({ behavior:'smooth' });
-  } else {
-    await db.auth.signOut();
-    await refreshSession();
-    showNotice('Signed out', 'You have been signed out.');
-  }
+  await switchView('orders');
+  await loadMyOrders();
 }
 
 // ==========================================
@@ -370,8 +372,14 @@ async function loadStore() {
       ? 'Store connection issue'
       : 'Live products';
 
-  if (catRes.error) console.error(catRes.error);
-  if (prodRes.error) console.error(prodRes.error);
+  if (catRes.error) {
+    console.error('Category load failed:', catRes.error);
+    showNotice('Categories could not load', catRes.error.message);
+  }
+  if (prodRes.error) {
+    console.error('Product load failed:', prodRes.error);
+    showNotice('Products could not load', prodRes.error.message);
+  }
 
   if (
     selectedCategory !== 'all' &&
@@ -450,11 +458,12 @@ function renderProducts() {
   );
 
   // Customer catalogue never shows unavailable or zero-stock products.
-  const availableList = list.filter(p =>
-    p.active !== false &&
-    p.is_available !== false &&
-    Number(p.stock_quantity ?? p.stock ?? 0) > 0
-  );
+  const availableList = list.filter(p => {
+    const stock = p.stock_quantity ?? p.stock;
+    return p.active !== false &&
+      p.is_available !== false &&
+      (stock == null || Number(stock) > 0);
+  });
 
   $('productCount').textContent = `${availableList.length} items`;
 
@@ -937,9 +946,7 @@ async function adminCheck() {
   }
 
   await loadAdmin();
-
-  $('adminPanel').classList.remove('hidden');
-  $('adminPanel').scrollIntoView({ behavior:'smooth' });
+  await switchView('admin');
 }
 
 async function loadAdmin() {
@@ -1336,6 +1343,24 @@ async function deleteCategory(id) {
   selectedCategory = 'all'; await loadStore(); await loadAdminCategories();
 }
 
+async function switchView(view) {
+  const homeParts = [
+    ...document.querySelectorAll('#home > .welcome, #home > .section'),
+  ];
+  homeParts.forEach(el => el.classList.toggle('hidden', view !== 'home'));
+  $('cartSection').classList.toggle('hidden', view !== 'cart');
+  $('ordersPanel').classList.toggle('hidden', view !== 'orders');
+  $('adminPanel').classList.toggle('hidden', view !== 'admin');
+
+  document.querySelectorAll('.bottom-nav .nav-item').forEach(button => {
+    button.classList.toggle('active', button.id === ({
+      home:'homeNav', cart:'cartNav', orders:'ordersNav', admin:'adminNav'
+    })[view]);
+  });
+
+  window.scrollTo({top:0, behavior:'instant'});
+}
+
 function bindEvents() {
   $('authForm').addEventListener('submit', authSubmit);
   $('backToPhone').addEventListener('click', () => {
@@ -1368,23 +1393,26 @@ function bindEvents() {
   $('deliveryAddress').addEventListener('input', () => { selectedDeliveryCoords = null; deliveryQuoteReady = false; deliveryFee = 0; renderDeliveryTotals(); });
   $('languageToggle').addEventListener('click', () => setLanguage(language === 'en' ? 'gu' : 'en'));
   $('searchInput').addEventListener('input', renderProducts);
-  $('homeNav').addEventListener('click', () => {
-    $('home').scrollIntoView({behavior:'smooth'});
-    $('ordersPanel').classList.add('hidden'); $('adminPanel').classList.add('hidden');
-  });
-  $('cartNav').addEventListener('click', () => $('cartSection').scrollIntoView({behavior:'smooth'}));
+  $('homeNav').addEventListener('click', () => switchView('home'));
+  $('cartNav').addEventListener('click', () => switchView('cart'));
   $('ordersNav').addEventListener('click', async () => {
     if (!user && !(await ensureCustomerSession())) {
-      openAuth();
+      if (customerDetails?.phone) {
+        showNotice(
+          'Customer session unavailable',
+          'Your phone details are saved, but Supabase could not restore the customer session. Enable Anonymous Sign-Ins in Supabase Authentication settings. Details: ' + (customerSessionError || 'Unknown session error')
+        );
+      } else {
+        openAuth();
+      }
       return;
     }
+    await switchView('orders');
     await loadMyOrders();
-    $('ordersPanel').classList.remove('hidden');
-    $('ordersPanel').scrollIntoView({behavior:'smooth'});
   });
   $('adminNav').addEventListener('click', adminCheck);
-  $('closeOrders').addEventListener('click', () => $('ordersPanel').classList.add('hidden'));
-  $('closeAdmin').addEventListener('click', () => $('adminPanel').classList.add('hidden'));
+  $('closeOrders').addEventListener('click', () => switchView('home'));
+  $('closeAdmin').addEventListener('click', () => switchView('home'));
   $('addProduct').addEventListener('click', () => editProduct(null));
   $('addCategory').addEventListener('click', () => editCategory(null));
   $('pImageFile').addEventListener('change', () => {
@@ -1418,6 +1446,7 @@ function bindEvents() {
 
 async function initStore() {
   $('year').textContent = new Date().getFullYear();
+  await switchView('home');
   renderCart();
   bindEvents();
   await refreshSession();
