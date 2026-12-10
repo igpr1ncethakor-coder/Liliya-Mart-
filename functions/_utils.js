@@ -55,7 +55,7 @@ export function safeEqual(a, b) {
 
 export async function requireAdmin(request, env) {
   try {
-    const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) return { error: json({ error: "Admin sign-in required." }, 401) };
     const cfg = config(env);
     if (!cfg) return { error: json({ error: "Server setup is incomplete. Check Cloudflare environment variables." }, 500) };
