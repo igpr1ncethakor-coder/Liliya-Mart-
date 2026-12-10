@@ -9,7 +9,7 @@ export async function onRequestPost({ request, env }) {
   if (auth.error) return auth.error;
 
   const { requestId, otp } = await readBody(request);
-  if (!requestId || !/^\\d{6}$/.test(String(otp || "")))
+  if (!requestId || !/^\d{6}$/.test(String(otp || "")))
     return json({ error: "Enter a valid six-digit OTP." }, 400);
   const { data: row, error } = await db.from("otp_requests")
     .select("id,status,expires_at").eq("id", requestId).maybeSingle();
