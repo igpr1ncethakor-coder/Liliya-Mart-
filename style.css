@@ -1105,3 +1105,6 @@ main > #adminPanel.hidden { display:none !important; }
 .customer-focus{background:var(--theme-soft);border-radius:12px;padding:12px}
 @media(min-width:650px){.admin-insight-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.admin-customer-card{align-items:flex-start;flex-direction:column}.admin-customer-card .admin-actions{max-width:none;width:100%}.admin-ranking-row{gap:6px}}
+
+/* Customer storefront has no sign-in control. */
+#accountButton { display:none !important; }
