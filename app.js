@@ -152,11 +152,20 @@ function label(en, gu) {
 // AUTHENTICATION
 // ==========================================
 
-function openAdminLogin() {
-  adminLoginMode = true;
+function openAuth() {
+  adminLoginMode = false;
+  otpRequestId = null;
+  $('authTitle').textContent = 'Customer login';
+  $('customerFields').classList.remove('hidden');
+  $('otpFields').classList.add('hidden');
+  $('adminFields').classList.add('hidden');
+  $('authSubmit').textContent = 'Request OTP';
+  $('authSwitch').textContent = 'Admin sign in';
+  $('authName').value = customerDetails?.name || '';
+  $('authPhone').value = customerDetails?.phone || '';
+  $('authOtp').value = '';
   $('authMessage').textContent = '';
-  $('authEmail').value = '';
-  $('authPassword').value = '';
+  $('otpRequestStatus').textContent = '';
   $('authDialog').showModal();
 }
 
@@ -178,6 +187,10 @@ async function loadProfile() {
 }
 
 function renderAccountButton() {
+  $('accountButton').textContent = profile?.is_admin
+    ? (profile.full_name || 'Admin')
+    : (user ? (customerDetails?.name || profile?.full_name || 'My account') : 'Sign in');
+
   $('adminNav').classList.toggle('hidden', !profile?.is_admin);
   const logoutButton = $('logoutCustomer');
   if (logoutButton) logoutButton.classList.toggle('hidden', !user || Boolean(profile?.is_admin));
@@ -203,31 +216,89 @@ async function ensureCustomerSession() {
 
 async function authSubmit(e) {
   e.preventDefault();
-  const email = $('authEmail').value.trim();
-  const password = $('authPassword').value;
-  if (!email || !password) {
+
+  if (!adminLoginMode) {
+    const submit = $('authSubmit');
+    submit.disabled = true;
+    $('authMessage').textContent = '';
+
+    try {
+      if (!otpRequestId) {
+        const name = $('authName').value.trim();
+        const phone = $('authPhone').value.replace(/\D/g, '');
+        if (name.length < 2 || phone.length !== 10) {
+          $('authMessage').textContent = 'Enter your name and a valid 10-digit mobile number.';
+          return;
+        }
+        const response = await fetch('/api/request-otp', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({name, phone})
+        });
+        const result = await readApiResponse(response);
+        if (!response.ok) throw new Error(result.error || 'Could not request OTP.');
+        otpRequestId = result.requestId;
+        $('customerFields').classList.add('hidden');
+        $('otpFields').classList.remove('hidden');
+        $('authTitle').textContent = 'Verify mobile number';
+        $('authSubmit').textContent = 'Verify OTP';
+        $('otpRequestStatus').textContent = 'Your request is waiting. The store owner will send your code by SMS.';
+        $('authOtp').focus();
+      } else {
+        const otp = $('authOtp').value.trim();
+        if (!/^[0-9]{6}$/.test(otp)) throw new Error('Enter the 6-digit OTP.');
+        const response = await fetch('/api/verify-otp', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({requestId:otpRequestId, otp})
+        });
+        const result = await readApiResponse(response);
+        if (!response.ok) throw new Error(result.error || 'OTP verification failed.');
+        if (!result.session?.access_token || !result.session?.refresh_token) {
+          throw new Error('OTP was verified, but the server did not return a customer session. Please try again.');
+        }
+        const { error: sessionError } = await db.auth.setSession({
+          access_token: result.session.access_token,
+          refresh_token: result.session.refresh_token
+        });
+        if (sessionError) throw sessionError;
+
+        customerDetails = {
+          name: result.customer?.name || $('authName').value.trim(),
+          phone: result.customer?.phone || $('authPhone').value.replace(/\D/g, '')
+        };
+        localStorage.setItem('liliya_customer', JSON.stringify(customerDetails));
+        await refreshSession();
+        renderAccountButton();
+        $('authDialog').close();
+
+        if (cart.length) openCheckout();
+        else showNotice('Mobile verified', 'Your mobile number is verified. You can now open My Orders without requesting another OTP.');
+      }
+    } catch (error) {
+      $('authMessage').textContent = error.message;
+    } finally {
+      submit.disabled = false;
+    }
+    return;
+  }
+
+  const adminEmail = $('authEmail').value.trim();
+  const adminPassword = $('authPassword').value;
+  if (!adminEmail || !adminPassword) {
     $('authMessage').textContent = 'Enter the admin email and password.';
     return;
   }
-  const button = $('authSubmit');
-  button.disabled = true;
   $('authMessage').textContent = 'Signing in...';
-  try {
-    const result = await db.auth.signInWithPassword({ email, password });
-    if (result.error) throw result.error;
-    await refreshSession();
-    if (!profile?.is_admin) {
-      await db.auth.signOut({ scope: 'local' });
-      await refreshSession();
-      throw new Error('This account is not authorised as a Liliya Mart admin.');
-    }
-    $('authDialog').close();
-    await adminCheck();
-  } catch (error) {
-    $('authMessage').textContent = error.message || 'Admin sign-in failed.';
-  } finally {
-    button.disabled = false;
+  const result = await db.auth.signInWithPassword({
+    email: $('authEmail').value.trim(),
+    password: $('authPassword').value
+  });
+  if (result.error) {
+    $('authMessage').textContent = result.error.message;
+    return;
   }
+  await refreshSession();
+  $('authDialog').close();
+  showNotice('Admin signed in', 'Store management access is ready.');
 }
 
 async function handleAccount() {
@@ -656,6 +727,11 @@ function openCheckout() {
     showNotice('Empty cart', 'Add products before checkout.');
     return;
   }
+  if (!user || !customerDetails) {
+    openAuth();
+    return;
+  }
+
   pendingPayment = false;
   deliveryFee = 0;
   deliveryDistanceKm = 0;
@@ -716,8 +792,8 @@ function startManualPayment() {
 async function submitManualOrder(e) {
   e.preventDefault();
 
-  if (!cart.length) {
-    showNotice('Empty cart', 'Add products before checkout.');
+  if (!cart.length || !customerDetails || !user) {
+    openAuth();
     return;
   }
   if (!deliveryQuoteReady) {
@@ -730,18 +806,8 @@ async function submitManualOrder(e) {
   button.textContent = 'Placing order...';
 
   try {
-    const name = $('deliveryName').value.trim();
-    const phone = $('deliveryPhone').value.replace(/\D/g, '');
-    if (name.length < 2 || phone.length !== 10) throw new Error('Enter your name and a valid 10-digit phone number.');
-    if (!user) {
-      const guest = await db.auth.signInAnonymously();
-      if (guest.error) throw new Error('Guest ordering needs Anonymous Sign-Ins enabled in Supabase Authentication settings. ' + guest.error.message);
-      user = guest.data.user || guest.data.session?.user || null;
-      if (!user) throw new Error('Could not create a guest order session. Please try again.');
-      await loadProfile();
-    }
-    customerDetails = { name, phone };
-    localStorage.setItem('liliya_customer', JSON.stringify(customerDetails));
+    if (!user) throw new Error('Please sign in with your verified mobile number before placing an order.');
+
     const orderItems = cart.map(item => ({
       product_id: item.id,
       quantity: item.quantity
@@ -1322,7 +1388,7 @@ async function switchView(view) {
 async function navigateToView(view) {
   if (view === 'orders') {
     if (!user) {
-      showNotice('No orders yet', 'Place your first order and your order history will appear here on this device.');
+      openAuth();
       return;
     }
     await switchView('orders');
@@ -1338,8 +1404,29 @@ async function navigateToView(view) {
 
 function bindEvents() {
   $('authForm').addEventListener('submit', authSubmit);
+  $('backToPhone').addEventListener('click', () => {
+    otpRequestId = null;
+    $('otpFields').classList.add('hidden');
+    $('customerFields').classList.remove('hidden');
+    $('authTitle').textContent = 'Customer login';
+    $('authSubmit').textContent = 'Request OTP';
+    $('authMessage').textContent = '';
+    $('otpRequestStatus').textContent = '';
+  });
   $('checkoutForm').addEventListener('submit', submitManualOrder);
   $('editForm').addEventListener('submit', saveEditor);
+  $('authSwitch').addEventListener('click', () => {
+    adminLoginMode = !adminLoginMode;
+    otpRequestId = null;
+    $('customerFields').classList.toggle('hidden', adminLoginMode);
+    $('otpFields').classList.add('hidden');
+    $('adminFields').classList.toggle('hidden', !adminLoginMode);
+    $('authTitle').textContent = adminLoginMode ? 'Admin sign in' : 'Customer login';
+    $('authSubmit').textContent = adminLoginMode ? 'Sign in' : 'Request OTP';
+    $('authSwitch').textContent = adminLoginMode ? 'Back to customer login' : 'Admin sign in';
+    $('authMessage').textContent = '';
+  });
+  $('accountButton').addEventListener('click', handleAccount);
   $('checkoutButton').addEventListener('click', openCheckout);
   $('calculateDelivery').addEventListener('click', calculateDelivery);
   $('useCurrentLocation').addEventListener('click', useCurrentLocation);
@@ -1390,13 +1477,13 @@ function bindEvents() {
     b.classList.add('active');
     document.querySelectorAll('.admin-tab').forEach(x => x.classList.add('hidden'));
     $(b.dataset.tab).classList.remove('hidden');
+    if (b.dataset.tab === 'adminOtpRequests') await loadOtpRequests();
     if (b.dataset.tab === 'adminDashboard') await loadAdminDashboard();
     if (b.dataset.tab === 'adminCustomers') await loadAdminCustomers();
     if (b.dataset.tab === 'adminOrders') await loadAdminOrders();
     resizeActiveView();
   }));
   db.auth.onAuthStateChange(async () => { await refreshSession(); });
-  if (new URLSearchParams(location.search).get('admin') === '1') openAdminLogin();
 }
 
 async function logoutCustomer() {
@@ -1409,7 +1496,7 @@ async function logoutCustomer() {
   profile = null;
   renderAccountButton();
   await switchView('home');
-  showNotice('Admin logged out', 'You are signed out of the admin dashboard. Customers can continue shopping without signing in.');
+  showNotice('Logged out', 'You are signed out. Your customer profile and all past orders are safely saved. Sign in again with the same verified mobile number to see them.');
 }
 
 async function initStore() {
