@@ -15,6 +15,18 @@ const db = window.supabase.createClient(
   SUPABASE_PUBLISHABLE_KEY
 );
 
+async function readApiResponse(response) {
+  const raw = await response.text();
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    const isHtml = /<!doctype html|<html/i.test(raw);
+    throw new Error(isHtml
+      ? 'The OTP API returned the website page instead of JSON. The server route did not run correctly. Please wait for the latest deployment; this is a server-side issue.'
+      : 'The OTP server returned an unreadable response. Please try again later.');
+  }
+}
+
 const $ = id => document.getElementById(id);
 
 const money = n => '₹' + Number(n || 0).toLocaleString('en-IN');
@@ -210,7 +222,7 @@ async function authSubmit(e) {
           method:'POST', headers:{'Content-Type':'application/json'},
           body:JSON.stringify({name, phone})
         });
-        const result = await response.json();
+        const result = await readApiResponse(response);
         if (!response.ok) throw new Error(result.error || 'Could not request OTP.');
         otpRequestId = result.requestId;
         $('customerFields').classList.add('hidden');
@@ -226,7 +238,7 @@ async function authSubmit(e) {
           method:'POST', headers:{'Content-Type':'application/json'},
           body:JSON.stringify({requestId:otpRequestId, otp})
         });
-        const result = await response.json();
+        const result = await readApiResponse(response);
         if (!response.ok) throw new Error(result.error || 'OTP verification failed.');
         customerDetails = {name:$('authName').value.trim(), phone:$('authPhone').value.replace(/\D/g, '')};
         localStorage.setItem('liliya_customer', JSON.stringify(customerDetails));
@@ -634,7 +646,7 @@ function setLanguage(next) {
 async function reverseGeocode(lat, lon) {
   const response = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + lat + '&lon=' + lon);
   if (!response.ok) throw new Error('Could not read this map location. You can type the address manually.');
-  const data = await response.json();
+  const data = await readApiResponse(response);
   const a = data.address || {};
   $('deliveryAddress').value = [a.house_number, a.road, a.neighbourhood, a.suburb].filter(Boolean).join(', ') || data.display_name || '';
   if (a.village || a.town || a.city) $('deliveryVillage').value = a.village || a.town || a.city;
@@ -945,7 +957,7 @@ async function loadOtpRequests() {
           headers:{'Content-Type':'application/json','Authorization':'Bearer ' + session.access_token},
           body:JSON.stringify({requestId:id, otp})
         });
-        const result = await response.json();
+        const result = await readApiResponse(response);
         if (!response.ok) throw new Error(result.error || 'Could not prepare OTP.');
         const message = encodeURIComponent('Hello ' + button.dataset.name + ', your Liliya Mart verification code is ' + otp + '. It expires in 5 minutes.');
         // Open the phone's default SMS app. The store owner must tap Send.
