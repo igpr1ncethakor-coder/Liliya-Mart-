@@ -189,9 +189,11 @@ async function loadProfile() {
 function renderAccountButton() {
   $('accountButton').textContent = profile?.is_admin
     ? (profile.full_name || 'Admin')
-    : (customerDetails?.name || 'My details');
+    : (user ? (customerDetails?.name || profile?.full_name || 'My account') : 'Sign in');
 
   $('adminNav').classList.toggle('hidden', !profile?.is_admin);
+  const logoutButton = $('logoutCustomer');
+  if (logoutButton) logoutButton.classList.toggle('hidden', !user || Boolean(profile?.is_admin));
 }
 
 async function refreshSession() {
@@ -209,29 +211,6 @@ async function refreshSession() {
 async function ensureCustomerSession() {
   customerSessionError = '';
   await refreshSession();
-  if (user) return true;
-  if (!customerDetails?.phone || !/^\d{10}$/.test(String(customerDetails.phone))) {
-    customerSessionError = 'This device has not completed customer verification yet.';
-    return false;
-  }
-
-  const result = await db.auth.signInAnonymously({
-    options: {
-      data: {
-        full_name: customerDetails.name || 'Liliya Mart customer',
-        phone: customerDetails.phone
-      }
-    }
-  });
-
-  if (result.error) {
-    customerSessionError = result.error.message || 'Supabase could not restore the customer session.';
-    console.error('Could not restore customer session:', result.error);
-    return false;
-  }
-
-  await refreshSession();
-  if (!user) customerSessionError = 'Supabase sign-in did not create a customer session.';
   return Boolean(user);
 }
 
@@ -273,20 +252,23 @@ async function authSubmit(e) {
         });
         const result = await readApiResponse(response);
         if (!response.ok) throw new Error(result.error || 'OTP verification failed.');
-        customerDetails = {name:$('authName').value.trim(), phone:$('authPhone').value.replace(/\D/g, '')};
-        localStorage.setItem('liliya_customer', JSON.stringify(customerDetails));
+        if (!result.session?.access_token || !result.session?.refresh_token) {
+          throw new Error('OTP was verified, but the server did not return a customer session. Please try again.');
+        }
+        const { error: sessionError } = await db.auth.setSession({
+          access_token: result.session.access_token,
+          refresh_token: result.session.refresh_token
+        });
+        if (sessionError) throw sessionError;
 
-        const sessionReady = await ensureCustomerSession();
+        customerDetails = {
+          name: result.customer?.name || $('authName').value.trim(),
+          phone: result.customer?.phone || $('authPhone').value.replace(/\D/g, '')
+        };
+        localStorage.setItem('liliya_customer', JSON.stringify(customerDetails));
+        await refreshSession();
         renderAccountButton();
         $('authDialog').close();
-
-        if (!sessionReady) {
-          showNotice(
-            'Mobile verified',
-            'Your mobile number is verified, but the customer session could not start. The store owner must enable Anonymous Sign-Ins in Supabase Authentication settings.'
-          );
-          return;
-        }
 
         if (cart.length) openCheckout();
         else showNotice('Mobile verified', 'Your mobile number is verified. You can now open My Orders without requesting another OTP.');
@@ -320,15 +302,8 @@ async function authSubmit(e) {
 }
 
 async function handleAccount() {
-  if (!user && !(await ensureCustomerSession())) {
-    if (customerDetails?.phone) {
-      showNotice(
-        'Customer session unavailable',
-        'Your phone details are saved, but Supabase could not restore the customer session. Check that Anonymous Sign-Ins are enabled in Supabase Authentication settings. Details: ' + (customerSessionError || 'Unknown session error')
-      );
-    } else {
-      openAuth();
-    }
+  if (!user) {
+    openAuth();
     return;
   }
   await switchView('orders');
@@ -752,7 +727,7 @@ function openCheckout() {
     showNotice('Empty cart', 'Add products before checkout.');
     return;
   }
-  if (!customerDetails) {
+  if (!user || !customerDetails) {
     openAuth();
     return;
   }
@@ -817,7 +792,7 @@ function startManualPayment() {
 async function submitManualOrder(e) {
   e.preventDefault();
 
-  if (!cart.length || !customerDetails) {
+  if (!cart.length || !customerDetails || !user) {
     openAuth();
     return;
   }
@@ -831,13 +806,7 @@ async function submitManualOrder(e) {
   button.textContent = 'Placing order...';
 
   try {
-    if (!user) {
-      const guestSession = await db.auth.signInAnonymously({
-        options: { data: { full_name: customerDetails.name, phone: customerDetails.phone } }
-      });
-      if (guestSession.error) throw new Error('Guest checkout is not enabled in Supabase yet. Enable Anonymous Sign-ins in Supabase Authentication settings, then try again.');
-      await refreshSession();
-    }
+    if (!user) throw new Error('Please sign in with your verified mobile number before placing an order.');
 
     const orderItems = cart.map(item => ({
       product_id: item.id,
@@ -1418,11 +1387,8 @@ async function switchView(view) {
 
 async function navigateToView(view) {
   if (view === 'orders') {
-    if (!user && !(await ensureCustomerSession())) {
-      if (customerDetails?.phone) {
-        showNotice('Customer session unavailable',
-          'Your phone details are saved, but Supabase could not restore the customer session. Enable Anonymous Sign-Ins in Supabase Authentication settings. Details: ' + (customerSessionError || 'Unknown session error'));
-      } else openAuth();
+    if (!user) {
+      openAuth();
       return;
     }
     await switchView('orders');
@@ -1473,6 +1439,7 @@ function bindEvents() {
   $('ordersNav').addEventListener('click', () => navigateToView('orders'));
   $('adminNav').addEventListener('click', () => navigateToView('admin'));
   $('closeOrders').addEventListener('click', () => switchView('home'));
+  $('logoutCustomer').addEventListener('click', logoutCustomer);
   $('closeAdmin').addEventListener('click', () => switchView('home'));
   $('addProduct').addEventListener('click', () => editProduct(null));
   $('addCategory').addEventListener('click', () => editCategory(null));
@@ -1519,19 +1486,25 @@ function bindEvents() {
   db.auth.onAuthStateChange(async () => { await refreshSession(); });
 }
 
+async function logoutCustomer() {
+  const { error } = await db.auth.signOut({ scope: 'local' });
+  if (error) {
+    showNotice('Could not log out', error.message);
+    return;
+  }
+  user = null;
+  profile = null;
+  renderAccountButton();
+  await switchView('home');
+  showNotice('Logged out', 'You are signed out. Your customer profile and all past orders are safely saved. Sign in again with the same verified mobile number to see them.');
+}
+
 async function initStore() {
   $('year').textContent = new Date().getFullYear();
   await switchView('home');
   renderCart();
   bindEvents();
   await refreshSession();
-
-  // Restore the authenticated customer session from a previously verified
-  // phone number saved in this browser, so My Orders survives a page reload.
-  if (!user && customerDetails?.phone) {
-    await ensureCustomerSession();
-  }
-
   await loadStore();
 }
 
