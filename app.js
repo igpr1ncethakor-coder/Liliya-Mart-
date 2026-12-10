@@ -33,6 +33,7 @@ let user = null;
 let profile = null;
 let authMode = 'customer';
 let adminLoginMode = false;
+let otpRequestId = null;
 let selectedDeliveryCoords = null;
 let deliveryMap = null;
 let deliveryMarker = null;
@@ -140,14 +141,18 @@ function label(en, gu) {
 
 function openAuth() {
   adminLoginMode = false;
-  $('authTitle').textContent = 'Customer details';
+  otpRequestId = null;
+  $('authTitle').textContent = 'Customer login';
   $('customerFields').classList.remove('hidden');
+  $('otpFields').classList.add('hidden');
   $('adminFields').classList.add('hidden');
-  $('authSubmit').textContent = 'Continue';
+  $('authSubmit').textContent = 'Request OTP';
   $('authSwitch').textContent = 'Admin sign in';
   $('authName').value = customerDetails?.name || '';
   $('authPhone').value = customerDetails?.phone || '';
+  $('authOtp').value = '';
   $('authMessage').textContent = '';
+  $('otpRequestStatus').textContent = '';
   $('authDialog').showModal();
 }
 
@@ -189,17 +194,52 @@ async function authSubmit(e) {
   e.preventDefault();
 
   if (!adminLoginMode) {
-    const name = $('authName').value.trim();
-    const phone = $('authPhone').value.replace(/\\D/g, '');
-    if (name.length < 2 || phone.length !== 10) {
-      $('authMessage').textContent = 'Enter your name and a valid 10-digit mobile number.';
-      return;
+    const submit = $('authSubmit');
+    submit.disabled = true;
+    $('authMessage').textContent = '';
+
+    try {
+      if (!otpRequestId) {
+        const name = $('authName').value.trim();
+        const phone = $('authPhone').value.replace(/\\D/g, '');
+        if (name.length < 2 || phone.length !== 10) {
+          $('authMessage').textContent = 'Enter your name and a valid 10-digit mobile number.';
+          return;
+        }
+        const response = await fetch('/.netlify/functions/request-otp', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({name, phone})
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not request OTP.');
+        otpRequestId = result.requestId;
+        $('customerFields').classList.add('hidden');
+        $('otpFields').classList.remove('hidden');
+        $('authTitle').textContent = 'Verify mobile number';
+        $('authSubmit').textContent = 'Verify OTP';
+        $('otpRequestStatus').textContent = 'Your request is waiting. The store owner will send your code through WhatsApp.';
+        $('authOtp').focus();
+      } else {
+        const otp = $('authOtp').value.trim();
+        if (!/^[0-9]{6}$/.test(otp)) throw new Error('Enter the 6-digit OTP.');
+        const response = await fetch('/.netlify/functions/verify-otp', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({requestId:otpRequestId, otp})
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'OTP verification failed.');
+        customerDetails = {name:$('authName').value.trim(), phone:$('authPhone').value.replace(/\\D/g, '')};
+        localStorage.setItem('liliya_customer', JSON.stringify(customerDetails));
+        renderAccountButton();
+        $('authDialog').close();
+        if (cart.length) openCheckout();
+        else showNotice('Mobile verified', 'Your mobile number has been verified.');
+      }
+    } catch (error) {
+      $('authMessage').textContent = error.message;
+    } finally {
+      submit.disabled = false;
     }
-    customerDetails = { name, phone };
-    localStorage.setItem('liliya_customer', JSON.stringify(customerDetails));
-    renderAccountButton();
-    $('authDialog').close();
-    if (cart.length) openCheckout();
     return;
   }
 
@@ -360,9 +400,16 @@ function renderProducts() {
     ) && productMatches(p, query)
   );
 
-  $('productCount').textContent = `${list.length} items`;
+  // Customer catalogue never shows unavailable or zero-stock products.
+  const availableList = list.filter(p =>
+    p.active !== false &&
+    p.is_available !== false &&
+    Number(p.stock_quantity ?? p.stock ?? 0) > 0
+  );
 
-  $('productGrid').innerHTML = list.map(p => {
+  $('productCount').textContent = `${availableList.length} items`;
+
+  $('productGrid').innerHTML = availableList.map(p => {
     const image = p.image_url
       ? `<img src="${safe(p.image_url)}"
           alt="${safe(p.name)}"
@@ -395,7 +442,7 @@ function renderProducts() {
     `;
   }).join('');
 
-  $('emptyState').classList.toggle('hidden', list.length > 0);
+  $('emptyState').classList.toggle('hidden', availableList.length > 0);
 
   document.querySelectorAll('[data-add]').forEach(button => {
     button.onclick = () => addToCart(button.dataset.add);
@@ -850,8 +897,67 @@ async function loadAdmin() {
   await Promise.all([
     loadAdminProducts(),
     loadAdminCategories(),
-    loadAdminOrders()
+    loadAdminOrders(),
+    loadOtpRequests()
   ]);
+}
+
+async function loadOtpRequests() {
+  const host = $('adminOtpRequestList');
+  if (!host) return;
+  const { data, error } = await db.from('otp_requests')
+    .select('id,customer_name,phone,status,created_at,expires_at')
+    .in('status', ['pending','code_ready'])
+    .order('created_at', {ascending:false})
+    .limit(30);
+  if (error) {
+    host.textContent = 'OTP requests unavailable: ' + error.message;
+    return;
+  }
+  host.innerHTML = (data || []).map(r => `
+    <div class="admin-row otp-request-row">
+      <div>
+        <strong>${safe(r.customer_name)} • ${safe(r.phone)}</strong>
+        <small>${safe(r.status)} • ${new Date(r.created_at).toLocaleString()}</small>
+      </div>
+      <div class="admin-actions">
+        <input aria-label="Six digit OTP for ${safe(r.phone)}" data-otp-code="${safe(r.id)}" inputmode="numeric" maxlength="6" placeholder="6-digit code" style="width:110px">
+        <button data-send-otp="${safe(r.id)}" data-phone="${safe(r.phone)}" data-name="${safe(r.customer_name)}">Prepare WhatsApp</button>
+      </div>
+    </div>
+  `).join('') || '<p>No pending OTP requests.</p>';
+
+  host.querySelectorAll('[data-send-otp]').forEach(button => {
+    button.onclick = async () => {
+      const id = button.dataset.sendOtp;
+      const input = host.querySelector('[data-otp-code="' + id + '"]');
+      const otp = input?.value.trim() || '';
+      if (!/^[0-9]{6}$/.test(otp)) {
+        showNotice('Enter OTP', 'Create a 6-digit code, enter it here, then prepare WhatsApp.');
+        return;
+      }
+      button.disabled = true;
+      try {
+        const { data: { session } } = await db.auth.getSession();
+        if (!session?.access_token) throw new Error('Admin session expired. Sign in again.');
+        const response = await fetch('/.netlify/functions/set-otp', {
+          method:'POST',
+          headers:{'Content-Type':'application/json','Authorization':'Bearer ' + session.access_token},
+          body:JSON.stringify({requestId:id, otp})
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not prepare OTP.');
+        const message = encodeURIComponent('Hello ' + button.dataset.name + ', your Liliya Mart verification code is ' + otp + '. It expires in 5 minutes.');
+        window.open('https://wa.me/91' + button.dataset.phone + '?text=' + message, '_blank');
+        showNotice('OTP ready', 'WhatsApp opened. Send the prepared message to the customer. The code expires in 5 minutes.');
+        await loadOtpRequests();
+      } catch (error) {
+        showNotice('Could not prepare OTP', error.message);
+      } finally {
+        button.disabled = false;
+      }
+    };
+  });
 }
 
 async function loadAdminProducts() {
@@ -869,7 +975,7 @@ async function loadAdminProducts() {
     <div class="admin-row">
       <div>
         <strong>${safe(p.name)}</strong>
-        <small>${money(p.price)} • Availability checked when ordered</small>
+        <small>${money(p.price)} • Admin stock: ${Number(p.stock_quantity ?? p.stock ?? 0)} • ${p.is_available === false ? 'Unavailable' : 'Available'}</small>
       </div>
       <div class="admin-actions">
         <button data-edit-product="${safe(p.id)}">Edit</button>
@@ -1060,15 +1166,26 @@ async function deleteCategory(id) {
 
 function bindEvents() {
   $('authForm').addEventListener('submit', authSubmit);
+  $('backToPhone').addEventListener('click', () => {
+    otpRequestId = null;
+    $('otpFields').classList.add('hidden');
+    $('customerFields').classList.remove('hidden');
+    $('authTitle').textContent = 'Customer login';
+    $('authSubmit').textContent = 'Request OTP';
+    $('authMessage').textContent = '';
+    $('otpRequestStatus').textContent = '';
+  });
   $('checkoutForm').addEventListener('submit', submitManualOrder);
   $('editForm').addEventListener('submit', saveEditor);
   $('authSwitch').addEventListener('click', () => {
     adminLoginMode = !adminLoginMode;
+    otpRequestId = null;
     $('customerFields').classList.toggle('hidden', adminLoginMode);
+    $('otpFields').classList.add('hidden');
     $('adminFields').classList.toggle('hidden', !adminLoginMode);
-    $('authTitle').textContent = adminLoginMode ? 'Admin sign in' : 'Customer details';
-    $('authSubmit').textContent = adminLoginMode ? 'Sign in' : 'Continue';
-    $('authSwitch').textContent = adminLoginMode ? 'Back to customer details' : 'Admin sign in';
+    $('authTitle').textContent = adminLoginMode ? 'Admin sign in' : 'Customer login';
+    $('authSubmit').textContent = adminLoginMode ? 'Sign in' : 'Request OTP';
+    $('authSwitch').textContent = adminLoginMode ? 'Back to customer login' : 'Admin sign in';
     $('authMessage').textContent = '';
   });
   $('accountButton').addEventListener('click', handleAccount);
@@ -1108,6 +1225,7 @@ function bindEvents() {
     b.classList.add('active');
     document.querySelectorAll('.admin-tab').forEach(x => x.classList.add('hidden'));
     $(b.dataset.tab).classList.remove('hidden');
+    if (b.dataset.tab === 'adminOtpRequests') loadOtpRequests();
   }));
   db.auth.onAuthStateChange(async () => { await refreshSession(); });
 }
