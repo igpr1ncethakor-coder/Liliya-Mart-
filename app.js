@@ -1112,9 +1112,11 @@ async function loadAdminProducts() {
 
   $('adminProductList').innerHTML = (data || []).map(p => `
     <div class="admin-row">
-      <div>
-        <strong>${safe(p.name)}</strong>
+      <div class="admin-product-info">
+        ${p.image_url ? '<img class="admin-product-thumb" src="' + safe(p.image_url) + '" alt="">' : '<span class="admin-product-thumb admin-product-placeholder">🛍️</span>'}
+        <div><strong>${safe(p.name)}</strong>
         <small>${money(p.price)} • Admin stock: ${Number(p.stock_quantity ?? p.stock ?? 0)} • ${p.is_available === false ? 'Unavailable' : 'Available'}</small>
+        </div>
       </div>
       <div class="admin-actions">
         <button data-edit-product="${safe(p.id)}">Edit</button>
@@ -1223,7 +1225,7 @@ async function updateOrderStatus(id, status) {
   const { error } = await db.from('orders').update({ status }).eq('id', id);
   if (error) { showNotice('Could not update order', error.message); return; }
   await loadAdminOrders();
-  showNotice('Order updated', status === 'confirmed' ? 'Availability confirmed. Collect payment from the customer next.' : 'Order cancelled.');
+  showNotice('Order updated', status === 'confirmed' ? 'Availability confirmed. Collect payment from the customer next.' : status === 'delivered' ? 'Order marked as delivered.' : 'Order cancelled.');
 }
 
 function editProduct(id) {
