@@ -39,6 +39,7 @@
 
   <div class="top-actions">
     <button id="languageToggle" class="lang-button">ગુજરાતી</button>
+    <button id="accountButton" class="account-button">Sign in</button>
   </div>
 </header>
 
@@ -141,6 +142,7 @@
       <button class="tab-button" data-tab="adminOrders">Orders</button>
       <button class="tab-button" data-tab="adminCustomers">Customers</button>
       <button class="tab-button" data-tab="adminCategories">Categories</button>
+      <button class="tab-button" data-tab="adminOtpRequests">OTP requests</button>
     </div>
 
     <div id="adminDashboard" class="admin-tab">
@@ -188,7 +190,11 @@
       <div id="adminOrderList"></div>
     </div>
 
-
+    <div id="adminOtpRequests" class="admin-tab hidden">
+      <h3>Customer OTP requests</h3>
+      <p class="fine-print">Review customer requests and send the one-time code by SMS to the customer's mobile number.</p>
+      <div id="adminOtpRequestList"></div>
+    </div>
   </section>
   </div>
 </main>
@@ -211,18 +217,40 @@
   </button>
 </nav>
 
-<!-- Private admin login. Open the site URL with ?admin=1 -->
+<!-- CUSTOMER LOGIN: NAME + MOBILE + SMS OTP -->
+
 <dialog id="authDialog" class="modal">
   <form class="modal-card" id="authForm">
-    <button class="close-button" type="button" data-close="authDialog" aria-label="Close">×</button>
+    <button class="close-button" type="button" data-close="authDialog" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
     <p class="eyebrow">LILIYA MART</p>
-    <h2>Admin sign in</h2>
-    <label class="field-label" for="authEmail">Admin email</label>
-    <input id="authEmail" type="email" autocomplete="username" required>
-    <label class="field-label" for="authPassword">Admin password</label>
-    <input id="authPassword" type="password" autocomplete="current-password" required>
-    <button id="authSubmit" class="primary-button full-width" type="submit">Sign in</button>
+    <h2 id="authTitle">Customer login</h2>
+    <button id="authSwitch" class="text-button auth-switch-top" type="button">Admin sign in</button>
+
+    <div id="customerFields">
+      <label class="field-label" for="authName">Your name</label>
+      <input id="authName" type="text" maxlength="100" autocomplete="name" placeholder="Enter your full name">
+      <label class="field-label" for="authPhone">Mobile number</label>
+      <input id="authPhone" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile number">
+      <p class="fine-print">The store owner will send your one-time code by SMS.</p>
+    </div>
+
+    <div id="otpFields" class="hidden">
+      <label class="field-label" for="authOtp">Enter 6-digit OTP</label>
+      <input id="authOtp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="Enter OTP">
+      <p class="fine-print">Check your SMS inbox for the code from Liliya Mart.</p>
+      <button id="backToPhone" class="text-button full-width" type="button">Change mobile number</button>
+    </div>
+
+    <div id="adminFields" class="hidden">
+      <label class="field-label" for="authEmail">Admin email</label>
+      <input id="authEmail" type="email" autocomplete="username">
+      <label class="field-label" for="authPassword">Admin password</label>
+      <input id="authPassword" type="password" autocomplete="current-password">
+    </div>
+
+    <button id="authSubmit" class="primary-button full-width" type="submit">Request OTP</button>
     <p id="authMessage" class="fine-print" aria-live="polite"></p>
+    <p id="otpRequestStatus" class="fine-print" aria-live="polite"></p>
   </form>
 </dialog>
 
@@ -362,7 +390,7 @@
   <p>Local shopping • Liliya Mota, Gujarat</p>
 </footer>
 
-<script src="/app.js?v=16"></script>
+<script src="/app.js?v=15"></script>
 
 </body>
 </html>
