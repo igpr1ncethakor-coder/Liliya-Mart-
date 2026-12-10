@@ -21,3 +21,18 @@ alter table public.otp_requests enable row level security;
 -- server-side service-role key can read or modify OTP requests.
 revoke all on public.otp_requests from anon, authenticated;
 grant all on public.otp_requests to service_role;
+
+-- Allow signed-in admins to view pending OTP requests in the dashboard.
+grant select on public.otp_requests to authenticated;
+drop policy if exists "Admins can view OTP requests" on public.otp_requests;
+create policy "Admins can view OTP requests"
+  on public.otp_requests
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1 from public.profiles
+      where profiles.id = auth.uid()
+        and profiles.is_admin = true
+    )
+  );
