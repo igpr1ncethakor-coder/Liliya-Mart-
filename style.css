@@ -1058,3 +1058,13 @@ select:focus-visible {
 .admin-product-info{display:flex;align-items:center;gap:10px;min-width:0}
 .admin-product-thumb{width:48px;height:48px;flex:0 0 48px;object-fit:cover;border-radius:10px;border:1px solid var(--border)}
 .admin-product-placeholder{display:grid;place-items:center;background:var(--theme-soft);font-size:22px}
+
+
+/* Single-view mobile navigation */
+main > .welcome.hidden,
+main > .section.hidden,
+main > #cartSection.hidden,
+main > #ordersPanel.hidden,
+main > #adminPanel.hidden { display:none !important; }
+.auth-switch-top{display:inline-flex;width:auto;margin:0 0 16px;padding:0;color:var(--theme-dark);font-weight:800}
+#pStock{width:100%;min-height:44px;padding:11px 12px;border:1px solid #dfe5df;border-radius:10px;background:#fff;color:#252525;font-size:14px}
