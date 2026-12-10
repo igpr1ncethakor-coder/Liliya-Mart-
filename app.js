@@ -202,6 +202,32 @@ async function refreshSession() {
   renderAccountButton();
 }
 
+// Manual WhatsApp OTP verifies the phone number, while Supabase Anonymous
+// Sign-In creates the authenticated session required by the orders RLS rules.
+// The verified customer record is saved only after OTP verification succeeds.
+async function ensureCustomerSession() {
+  await refreshSession();
+  if (user) return true;
+  if (!customerDetails?.phone || !/^\d{10}$/.test(String(customerDetails.phone))) return false;
+
+  const result = await db.auth.signInAnonymously({
+    options: {
+      data: {
+        full_name: customerDetails.name || 'Liliya Mart customer',
+        phone: customerDetails.phone
+      }
+    }
+  });
+
+  if (result.error) {
+    console.error('Could not restore customer session:', result.error);
+    return false;
+  }
+
+  await refreshSession();
+  return Boolean(user);
+}
+
 async function authSubmit(e) {
   e.preventDefault();
 
@@ -242,10 +268,21 @@ async function authSubmit(e) {
         if (!response.ok) throw new Error(result.error || 'OTP verification failed.');
         customerDetails = {name:$('authName').value.trim(), phone:$('authPhone').value.replace(/\D/g, '')};
         localStorage.setItem('liliya_customer', JSON.stringify(customerDetails));
+
+        const sessionReady = await ensureCustomerSession();
         renderAccountButton();
         $('authDialog').close();
+
+        if (!sessionReady) {
+          showNotice(
+            'Mobile verified',
+            'Your mobile number is verified, but the customer session could not start. The store owner must enable Anonymous Sign-Ins in Supabase Authentication settings.'
+          );
+          return;
+        }
+
         if (cart.length) openCheckout();
-        else showNotice('Mobile verified', 'Your mobile number has been verified.');
+        else showNotice('Mobile verified', 'Your mobile number is verified. You can now open My Orders without requesting another OTP.');
       }
     } catch (error) {
       $('authMessage').textContent = error.message;
@@ -276,7 +313,7 @@ async function authSubmit(e) {
 }
 
 async function handleAccount() {
-  if (!user) {
+  if (!user && !(await ensureCustomerSession())) {
     openAuth();
     return;
   }
@@ -1215,8 +1252,12 @@ function bindEvents() {
   });
   $('cartNav').addEventListener('click', () => $('cartSection').scrollIntoView({behavior:'smooth'}));
   $('ordersNav').addEventListener('click', async () => {
-    if (!user) { openAuth(); return; }
-    await loadMyOrders(); $('ordersPanel').classList.remove('hidden');
+    if (!user && !(await ensureCustomerSession())) {
+      openAuth();
+      return;
+    }
+    await loadMyOrders();
+    $('ordersPanel').classList.remove('hidden');
     $('ordersPanel').scrollIntoView({behavior:'smooth'});
   });
   $('adminNav').addEventListener('click', adminCheck);
@@ -1248,6 +1289,13 @@ async function initStore() {
   renderCart();
   bindEvents();
   await refreshSession();
+
+  // Restore the authenticated customer session from a previously verified
+  // phone number saved in this browser, so My Orders survives a page reload.
+  if (!user && customerDetails?.phone) {
+    await ensureCustomerSession();
+  }
+
   await loadStore();
 }
 
