@@ -6,7 +6,7 @@ export async function onRequestPost({ request, env }) {
   const db = getDb(env);
   if (!db) return json({ error: "OTP service is not configured yet." }, 500);
   const { requestId, otp } = await readBody(request);
-  if (!requestId || !/^\\d{6}$/.test(String(otp || "")))
+  if (!requestId || !/^\d{6}$/.test(String(otp || "")))
     return json({ error: "Enter the six-digit OTP." }, 400);
 
   const { data: row, error } = await db.from("otp_requests")
