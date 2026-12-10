@@ -52,3 +52,16 @@ with check (
 
 -- Admins can update customer profiles to ban/unban; existing admin profile
 -- update policy from supabase-setup.sql already grants this.
+
+
+-- Guest checkout: customers can add line items only to an order they own.
+drop policy if exists "liliya_order_items_insert_own" on public.order_items;
+create policy "liliya_order_items_insert_own"
+on public.order_items for insert to authenticated
+with check (
+  exists (
+    select 1 from public.orders o
+    where o.id = order_items.order_id
+      and (o.user_id = auth.uid() or public.is_liliya_admin())
+  )
+);
