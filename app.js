@@ -954,9 +954,24 @@ async function loadAdmin() {
 async function loadOtpRequests() {
   const host = $('adminOtpRequestList');
   if (!host) return;
+  // Ask the protected server function to remove expired and completed requests.
+  // The dashboard still filters by expiry if cleanup is temporarily unavailable.
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    if (session?.access_token) {
+      await fetch('/api/cleanup-otp', {
+        method:'POST',
+        headers:{'Authorization':'Bearer ' + session.access_token}
+      });
+    }
+  } catch (error) {
+    console.warn('OTP cleanup will retry next time:', error);
+  }
+
   const { data, error } = await db.from('otp_requests')
     .select('id,customer_name,phone,status,created_at,expires_at')
     .eq('status', 'pending')
+    .gt('expires_at', new Date().toISOString())
     .order('created_at', {ascending:false})
     .limit(30);
   if (error) {
