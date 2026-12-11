@@ -1087,7 +1087,7 @@ async function loadAdminOrders() {
     const lines = (itemsByOrder.get(o.id) || []).map(item => {
       const p = productById.get(item.product_id);
       return '<small>• ' + safe(p?.name || 'Product') + ' × ' +
-        safe(String(item.quantity)) + (p?.unit ? ' (' + safe(p.unit) + ')' : '') +
+        safe(p ? formatQuantity(p, Number(item.quantity)) : String(item.quantity)) +
         (p?.price != null ? ' — ' + money(p.price * item.quantity) : '') + '</small>';
     }).join('');
     const status = o.status || 'pending';
