@@ -639,14 +639,6 @@ function openCheckout() {
 }
 
 function startManualPayment() {
-  if (UPI_ID === 'igpr1ncethakor@okhdfcbank') {
-    showNotice(
-      'UPI not configured',
-      'The store owner must enter the real UPI ID in app.js before accepting payments.'
-    );
-    return;
-  }
-
   if (!deliveryQuoteReady) {
     showNotice('Calculate delivery first', 'Enter your address and tap Calculate delivery before payment.');
     return;
@@ -787,16 +779,48 @@ async function loadMyOrders() {
     return;
   }
 
-  $('myOrders').innerHTML = (data || []).map(order => `
-    <div class="order-card">
-      <div>
-        <strong>Order ${safe(order.id.slice(0, 8))}</strong>
-        <small>${new Date(order.created_at).toLocaleString()}</small>
-        <small>${money(order.total_amount)}</small>
+  $('myOrders').innerHTML = (data || []).map(order => {
+    const status=String(order.status||'pending');
+    const payButton=status==='confirmed'
+      ? '<button class="primary-button order-upi-button" type="button" data-pay-order="'+safe(order.id)+'" data-pay-amount="'+Number(order.total_amount||0).toFixed(2)+'">Pay '+money(order.total_amount)+' by UPI</button>'
+      : '';
+    const paymentNote=status==='pending_availability'||status==='pending'
+      ? '<small>Waiting for store availability confirmation. UPI payment will be available after confirmation.</small>'
+      : status==='confirmed'
+        ? '<small>Availability confirmed. Complete UPI payment to the store.</small>'
+        : '';
+    return `
+      <div class="order-card">
+        <div>
+          <strong>Order ${safe(order.id.slice(0, 8))}</strong>
+          <small>${new Date(order.created_at).toLocaleString()}</small>
+          <small>${money(order.total_amount)}</small>
+          ${paymentNote}
+          ${payButton}
+        </div>
+        <span class="status-pill">${safe(status)}</span>
       </div>
-      <span class="status-pill">${safe(order.status)}</span>
-    </div>
-  `).join('') || '<p>No orders yet.</p>';
+    `;
+  }).join('') || '<p>No orders yet.</p>';
+
+  $('myOrders').querySelectorAll('[data-pay-order]').forEach(button => {
+    button.addEventListener('click', () => {
+      const orderId=button.dataset.payOrder;
+      const amount=Number(button.dataset.payAmount);
+      if(!Number.isFinite(amount)||amount<=0){showNotice('Invalid amount','Please contact Liliya Mart to confirm this order total.');return;}
+      const params=new URLSearchParams({
+        pa:UPI_ID,
+        pn:STORE_NAME,
+        am:amount.toFixed(2),
+        cu:'INR',
+        tn:'Liliya Mart '+orderId.slice(0,8)
+      });
+      const link=document.createElement('a');
+      link.href='upi://pay?'+params.toString();
+      link.click();
+      showNotice('Complete UPI payment','Pay '+money(amount)+' to '+UPI_ID+' in your UPI app. After payment, return to Liliya Mart. The store will verify the payment manually.');
+    });
+  });
 }
 
 // ==========================================
