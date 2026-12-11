@@ -64,23 +64,23 @@ const LILIYA_ORIGIN = [71.36569, 21.53551]; // Liliya Mota village centre
 // ==========================================
 
 function themeFor(category) {
-  const name = (category?.name || '').toLowerCase();
-  if (/medicine|દવા|pharma|medical/.test(name)) return {
+  const name = (category?.name || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+  if (/medicine|medicines|pharmacy|pharma|medical|dava|દવા/.test(name)) return {
     main:'#e879a7', dark:'#a83265', soft:'#fde8f0', bg:'#fff5f8', ink:'#54243a', top:'#ffffff'
   };
-  if (/vegetable|શાક/.test(name)) return {
+  if (/vegetable|vegetables|sabji|shaak|શાક|ભાજી/.test(name)) return {
     main:'#258348', dark:'#155c32', soft:'#e5f5e9', bg:'#f5fbf6', ink:'#1c3525', top:'#ffffff'
   };
-  if (/grocery|કરિયાણું|kirana/.test(name)) return {
+  if (/grocery|groceries|kirana|general store|કરિયાણું|કરિયાણા/.test(name)) return {
     main:'#d6a514', dark:'#805d00', soft:'#fff3cf', bg:'#fffaf0', ink:'#342a13', top:'#ffffff'
   };
-  if (/fruit|ફળ/.test(name)) return {
+  if (/fruit|fruits|ફળ/.test(name)) return {
     main:'#3987d7', dark:'#205b9b', soft:'#e8f2ff', bg:'#f4f8ff', ink:'#20344d', top:'#ffffff'
   };
-  if (/dairy|દૂધ/.test(name)) return {
+  if (/dairy|milk|દૂધ/.test(name)) return {
     main:'#8965c7', dark:'#56378e', soft:'#f0eaff', bg:'#f8f5ff', ink:'#33264b', top:'#ffffff'
   };
-  if (/household|ઘર|home/.test(name)) return {
+  if (/household|home|ઘર/.test(name)) return {
     main:'#7b8794', dark:'#46515d', soft:'#edf0f3', bg:'#f6f7f8', ink:'#303942', top:'#ffffff'
   };
   const color = category?.theme_color;
@@ -105,15 +105,8 @@ function applyTheme() {
 }
 
 function categoryColors(category) {
-  const n = (category?.name || '').toLowerCase();
-  if (/vegetable|શાક/.test(n)) return ['#258348','#e5f5e9','#155c32'];
-  if (/grocery|કરિયાણું|kirana/.test(n)) return ['#d6a514','#fff3cf','#805d00'];
-  if (/medicine|દવા|pharma|medical/.test(n)) return ['#e879a7','#fde8f0','#a83265'];
-  if (/fruit|ફળ/.test(n)) return ['#3987d7','#e8f2ff','#205b9b'];
-  if (/dairy|દૂધ/.test(n)) return ['#8965c7','#f0eaff','#56378e'];
-  if (/household|ઘર|home/.test(n)) return ['#7b8794','#edf0f3','#46515d'];
-  const c = /^#[0-9a-f]{6}$/i.test(category?.theme_color || '') ? category.theme_color : '#258348';
-  return [c,c+'20',c];
+  const theme = themeFor(category);
+  return [theme.main, theme.soft, theme.dark];
 }
 
 function emojiFor(category) {
