@@ -22,8 +22,8 @@ async function readApiResponse(response) {
   } catch {
     const isHtml = /<!doctype html|<html/i.test(raw);
     throw new Error(isHtml
-      ? 'The OTP API returned the website page instead of JSON. The server route did not run correctly. Please wait for the latest deployment; this is a server-side issue.'
-      : 'The OTP server returned an unreadable response. Please try again later.');
+      ? 'The server returned the website page instead of JSON. Please wait for the latest deployment and try again.'
+      : 'The server returned an unreadable response. Please try again later.');
   }
 }
 
@@ -854,7 +854,7 @@ async function openCustomerManagement(profileId) {
 async function setCustomerBan(profileId, shouldBan) {
   if(!profile?.is_admin)return;
   const action=shouldBan?'ban':'unban';
-  if(!confirm((shouldBan?'Block':'Restore')+' this customer? '+(shouldBan?'They will be prevented from requesting OTP and placing orders.':'They will be allowed to order again.')))return;
+  if(!confirm((shouldBan?'Block':'Restore')+' this customer? '+(shouldBan?'They will be prevented from placing orders.':'They will be allowed to order again.')))return;
   const {error}=await db.from('profiles').update({is_banned:shouldBan}).eq('id',profileId);
   if(error){showNotice('Could not '+action+' customer',error.message);return;}
   await loadAdminCustomers();
