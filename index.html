@@ -287,14 +287,12 @@
     <input id="deliveryLandmark">
 
     <div class="delivery-quote">
-      <button id="calculateDelivery" class="secondary-button full-width" type="button">Calculate delivery</button>
-      <p id="deliveryQuoteStatus" class="fine-print">Enter address and calculate delivery.</p>
+      <p id="deliveryQuoteStatus" class="fine-print">Delivery charge will be added automatically after choosing your address or map location.</p>
     </div>
     <section class="checkout-payment">
       <h3>Payment method</h3>
-      <label class="payment-choice"><input type="radio" name="paymentMethod" value="cash_on_delivery" checked><span><strong>Cash on delivery</strong><small>Pay when your order arrives.</small></span></label>
-      <label class="payment-choice"><input type="radio" name="paymentMethod" value="upi_after_confirmation"><span><strong>UPI payment</strong><small>Pay after we confirm product availability.</small></span></label>
-      <p class="fine-print">We confirm product availability first. You will not be charged now.</p>
+      <div class="payment-choice selected-payment"><span class="payment-symbol">₹</span><span><strong>UPI payment</strong><small>Pay online after we confirm product availability.</small></span></div>
+      <p class="fine-print">Cash on delivery is not available yet. We will confirm the items and send your UPI payment request.</p>
     </section>
     <div class="cart-total">
       <span>Products</span>

@@ -441,7 +441,7 @@ function renderDeliveryTotals() {
   if ($('cartTotal')) $('cartTotal').textContent = money(subtotal);
   if ($('checkoutSubtotal')) $('checkoutSubtotal').textContent = money(subtotal);
   if ($('deliveryFee')) $('deliveryFee').textContent =
-    deliveryQuoteReady ? money(deliveryFee) : 'Calculate address';
+    deliveryQuoteReady ? money(deliveryFee) : 'Calculating…';
   if ($('checkoutTotal')) $('checkoutTotal').textContent =
     deliveryQuoteReady ? money(cartTotal()) : money(subtotal);
 }
@@ -451,7 +451,8 @@ async function calculateDelivery() {
   const village = $('deliveryVillage')?.value.trim() || '';
   const address = $('deliveryAddress')?.value.trim() || '';
   if (!village || (!address && !selectedDeliveryCoords)) {
-    showNotice('Delivery address required', 'Enter the full address and village first.');
+    if (/^liliya\\s*mota$/i.test(village)) { deliveryDistanceKm=0; deliveryFee=20; deliveryQuoteReady=true; $('deliveryQuoteStatus').textContent='Within Liliya Mota: flat ₹20 delivery.'; renderDeliveryTotals(); return; }
+    $('deliveryQuoteStatus').textContent='Choose your location on the map or enter your address to calculate delivery.';
     return;
   }
 
@@ -548,10 +549,11 @@ async function reverseGeocode(lat, lon) {
   const a = data.address || {};
   $('deliveryAddress').value = [a.house_number, a.road, a.neighbourhood, a.suburb].filter(Boolean).join(', ') || data.display_name || '';
   if (a.village || a.town || a.city) $('deliveryVillage').value = a.village || a.town || a.city;
-  $('deliveryQuoteStatus').textContent = 'Location selected. Check the address, then calculate delivery.';
+  $('deliveryQuoteStatus').textContent = 'Location selected. Calculating delivery charge...';
   deliveryQuoteReady = false;
   deliveryFee = 0;
   renderDeliveryTotals();
+  await calculateDelivery();
 }
 
 function initDeliveryMap() {
@@ -604,12 +606,12 @@ function openCheckout() {
   const saved = pendingCheckoutData || {};
   pendingCheckoutData = null;
   pendingPayment = false;
-  deliveryFee = Number(saved.deliveryFee || 0);
+  deliveryFee = saved.deliveryFee == null ? 20 : Number(saved.deliveryFee);
   deliveryDistanceKm = Number(saved.deliveryDistanceKm || 0);
-  deliveryQuoteReady = Boolean(saved.deliveryQuoteReady);
+  deliveryQuoteReady = saved.deliveryQuoteReady == null ? true : Boolean(saved.deliveryQuoteReady);
   $('deliveryQuoteStatus').textContent = deliveryQuoteReady
     ? (deliveryDistanceKm ? 'Road distance: '+deliveryDistanceKm.toFixed(1)+' km. Delivery: '+money(deliveryFee) : 'Within Liliya Mota: ₹20 delivery')
-    : 'Enter address, choose your map location and calculate delivery.';
+    : 'Choose your delivery location. The delivery fee will calculate automatically.';
   renderDeliveryTotals();
   $('deliveryName').value = saved.name || customerDetails?.name || '';
   $('deliveryPhone').value = saved.phone || customerDetails?.phone || '';
@@ -629,6 +631,11 @@ function openCheckout() {
   },250);
   $('payButton').textContent='Place order';
   $('checkoutDialog').showModal();
+  if (!saved.deliveryQuoteReady && !selectedDeliveryCoords && /^liliya\\s*mota$/i.test($('deliveryVillage').value.trim())) {
+    deliveryFee=20; deliveryDistanceKm=0; deliveryQuoteReady=true;
+    $('deliveryQuoteStatus').textContent='Within Liliya Mota: flat ₹20 delivery.';
+    renderDeliveryTotals();
+  }
 }
 
 function startManualPayment() {
@@ -685,7 +692,7 @@ async function submitManualOrder(e) {
       address:$('deliveryAddress').value.trim(), village:$('deliveryVillage').value.trim(),
       landmark:$('deliveryLandmark').value.trim(), coords:selectedDeliveryCoords,
       deliveryFee, deliveryDistanceKm, deliveryQuoteReady,
-      paymentMethod:document.querySelector('input[name="paymentMethod"]:checked')?.value || 'cash_on_delivery'
+      paymentMethod:'upi_after_confirmation'
     };
     openAuth(); return;
   }
@@ -702,7 +709,7 @@ async function submitManualOrder(e) {
       quantity: item.quantity
     }));
 
-    const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'cash_on_delivery';
+    const paymentMethod = 'upi_after_confirmation';
     const { data: order, error: orderError } = await db
       .from('orders')
       .insert({
@@ -1316,10 +1323,11 @@ function bindEvents() {
   $('checkoutButton').addEventListener('click', openCheckout);
   $('detailAddButton').addEventListener('click', () => { if (!selectedDetailProduct) return; addToCart(selectedDetailProduct.id, selectedDetailQuantity); switchView('cart'); });
   $('detailBackButton').addEventListener('click', () => switchView('home'));
-  $('calculateDelivery').addEventListener('click', calculateDelivery);
   $('useCurrentLocation').addEventListener('click', useCurrentLocation);
-  $('deliveryVillage').addEventListener('change', () => { deliveryQuoteReady = false; deliveryFee = 0; renderDeliveryTotals(); });
+  $('deliveryVillage').addEventListener('change', () => { selectedDeliveryCoords = null; calculateDelivery(); });
+  $('deliveryVillage').addEventListener('blur', () => calculateDelivery());
   $('deliveryAddress').addEventListener('input', () => { selectedDeliveryCoords = null; deliveryQuoteReady = false; deliveryFee = 0; renderDeliveryTotals(); });
+  $('deliveryAddress').addEventListener('blur', () => calculateDelivery());
   $('languageToggle').addEventListener('click', () => setLanguage(language === 'en' ? 'gu' : 'en'));
   $('searchInput').addEventListener('input', renderProducts);
   $('homeNav').addEventListener('click', () => navigateToView('home'));
