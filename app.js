@@ -395,100 +395,41 @@ function productMatches(product, query) {
   );
 }
 
-function renderProducts() {
-  const query = $('searchInput').value.trim().toLowerCase();
-
-  const category = categories.find(
-    c => c.id === selectedCategory
-  );
-
-  const list = products.filter(p =>
-    (
-      selectedCategory === 'all' ||
-      p.category_id === selectedCategory ||
-      p.category === category?.name
-    ) && productMatches(p, query)
-  );
-
-  // Liliya Mart is a zero-inventory marketplace. Customers see active products;
-  // the store sources each order from local shops after checkout.
-  const availableList = list.filter(p => p.active !== false);
-
-  $('productCount').textContent = `${availableList.length} items`;
-
-  $('productGrid').innerHTML = availableList.map(p => {
-    const image = p.image_url
-      ? `<img src="${safe(p.image_url)}"
-          alt="${safe(p.name)}"
-          loading="lazy"
-          onerror="this.remove()">`
-      : emojiFor(p.category);
-
-    return `
-      <article class="product-card">
-        <div class="product-visual">${image}</div>
-
-        <h3>${safe(language === 'gu'
-          ? p.name_gu || p.name
-          : p.name)}</h3>
-
-        <div class="product-unit">
-          ${safe(p.unit || '1 piece')}
-        </div>
-
-        <div class="product-bottom">
-          <span class="product-price">${money(p.price)}</span>
-
-          <button class="add-button"
-            data-add="${safe(p.id)}"
-            >
-            Add +
-          </button>
-        </div>
-      </article>
-    `;
-  }).join('');
-
-  $('emptyState').classList.toggle('hidden', availableList.length > 0);
-
-  document.querySelectorAll('[data-add]').forEach(button => {
-    button.onclick = () => addToCart(button.dataset.add);
-  });
+function renderProducts(){
+ const query=$('searchInput').value.trim().toLowerCase(),category=categories.find(c=>c.id===selectedCategory);
+ const list=products.filter(p=>(selectedCategory==='all'||p.category_id===selectedCategory||p.category===category?.name)&&productMatches(p,query)).filter(p=>p.active!==false);
+ $('productCount').textContent=`${list.length} items`;
+ $('productGrid').innerHTML=list.map(p=>{const image=p.image_url?`<img src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.remove()">`:emojiFor(p.category);
+ return `<article class="product-card" data-product-card="${safe(p.id)}" tabindex="0" role="button"><div class="product-visual">${image}</div><h3>${safe(language==='gu'?p.name_gu||p.name:p.name)}</h3><div class="product-unit">${safe(p.unit||'1 piece')}</div><div class="product-bottom"><span class="product-price">${money(p.price)}</span><button class="add-button" data-add="${safe(p.id)}" type="button">Choose</button></div></article>`;}).join('');
+ $('emptyState').classList.toggle('hidden',list.length>0);
+ document.querySelectorAll('[data-product-card]').forEach(card=>{card.addEventListener('click',e=>{if(!e.target.closest('button'))openProductDetails(card.dataset.productCard);});card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openProductDetails(card.dataset.productCard);}});});
+ document.querySelectorAll('[data-add]').forEach(b=>b.onclick=e=>{e.stopPropagation();openProductDetails(b.dataset.add);});
 }
 
-// ==========================================
-// SHOPPING CART
-// ==========================================
-
-function addToCart(id) {
-  const product = products.find(p => p.id === id);
-  if (!product) return;
-
-  const item = cart.find(i => i.id === id);
-  if (!item) {
-    cart.push({ id, quantity:1 });
-  } else {
-    item.quantity++;
-  }
-
-  renderCart();
+function isWeightProduct(p){return /\\bkg\\b|kilogram/i.test(String(p?.unit||''));}
+function quantityStep(p){return isWeightProduct(p)?0.25:1;}
+function formatQuantity(p,q){if(isWeightProduct(p)){const g=Math.round(q*1000);return g>=1000?(g/1000).toLocaleString('en-IN')+' kg':g+' g';}return Number.isInteger(q)?q+' '+(String(p?.unit||'').toLowerCase().includes('piece')?'pieces':'units'):q;}
+let selectedDetailProduct=null,selectedDetailQuantity=1;
+function openProductDetails(id){
+ const p=products.find(x=>x.id===id);if(!p)return;selectedDetailProduct=p;selectedDetailQuantity=isWeightProduct(p)?0.25:1;
+ $('detailImage').src=p.image_url||'';$('detailImage').classList.toggle('hidden',!p.image_url);
+ $('detailName').textContent=language==='gu'?p.name_gu||p.name:p.name;$('detailCategory').textContent=p.category||'Product';
+ $('detailDescription').textContent=p.description||'Quality product sourced from local shops after your order.';
+ $('detailPrice').textContent=money(p.price);$('detailUnit').textContent='per '+(p.unit||'unit');
+ const opts=isWeightProduct(p)?[{q:.25,l:'250 g'},{q:.5,l:'500 g'},{q:.75,l:'750 g'},{q:1,l:'1 kg'},{q:2,l:'2 kg'},{q:5,l:'5 kg'}]:[{q:1,l:'1'},{q:2,l:'2'},{q:3,l:'3'},{q:4,l:'4'},{q:5,l:'5'}];
+ $('detailQuantityOptions').innerHTML=opts.map(o=>`<button type="button" class="quantity-option ${o.q===selectedDetailQuantity?'selected':''}" data-detail-qty="${o.q}">${o.l}</button>`).join('');
+ document.querySelectorAll('[data-detail-qty]').forEach(b=>b.onclick=()=>{selectedDetailQuantity=Number(b.dataset.detailQty);document.querySelectorAll('[data-detail-qty]').forEach(x=>x.classList.toggle('selected',x===b));updateDetailTotal();});
+ updateDetailTotal();$('productDialog').showModal();
 }
-
-function changeQty(id, delta) {
-  const item = cart.find(i => i.id === id);
-  if (!item) return;
-
-  item.quantity += delta;
-  cart = cart.filter(i => i.quantity > 0);
-  renderCart();
+function updateDetailTotal(){if(selectedDetailProduct)$('detailTotal').textContent=money(Number(selectedDetailProduct.price||0)*selectedDetailQuantity);}
+function addToCart(id,quantity=1){
+ const p=products.find(x=>x.id===id);if(!p)return;const item=cart.find(x=>x.id===id);
+ if(!item)cart.push({id,quantity});else item.quantity=Number((item.quantity+quantity).toFixed(3));
+ renderCart();const toast=$('cartToast');toast.textContent=p.name+' • '+formatQuantity(p,quantity)+' added to cart';toast.classList.add('visible');
+ clearTimeout(window.__cartToastTimer);window.__cartToastTimer=setTimeout(()=>toast.classList.remove('visible'),2400);
 }
-
-function cartSubtotal() {
-  return cart.reduce((total, item) => {
-    const product = products.find(p => p.id === item.id);
-    return total + Number(product?.price || 0) * item.quantity;
-  }, 0);
-}
+function changeQty(id,direction){const item=cart.find(x=>x.id===id),p=products.find(x=>x.id===id);if(!item||!p)return;item.quantity=Number((item.quantity+direction*quantityStep(p)).toFixed(3));cart=cart.filter(x=>x.quantity>0.0001);renderCart();}
+function cartSubtotal(){return cart.reduce((sum,item)=>{const p=products.find(x=>x.id===item.id);return sum+Number(p?.price||0)*item.quantity;},0);}
 
 function cartTotal() {
   return cartSubtotal() + deliveryFee;
@@ -562,54 +503,15 @@ async function calculateDelivery() {
   }
 }
 
-function renderCart() {
-  const count = cart.reduce(
-    (total, item) => total + item.quantity,
-    0
-  );
-
-  $('cartCount').textContent = count;
-  $('cartTotal').textContent = money(cartTotal());
-  renderDeliveryTotals();
-
-  if (!cart.length) {
-    $('cartItems').innerHTML =
-      '<p class="cart-empty">Your cart is empty.</p>';
-    return;
-  }
-
-  $('cartItems').innerHTML = cart.map(item => {
-    const product = products.find(p => p.id === item.id);
-
-    return `
-      <div class="cart-row">
-        <span class="cart-row-name">
-          <strong>${safe(product?.name)}</strong>
-          <br>
-          <small>${money(product?.price)} × ${item.quantity}</small>
-        </span>
-
-        <div class="quantity-controls">
-          <button data-minus="${safe(item.id)}">−</button>
-          <strong>${item.quantity}</strong>
-          <button data-plus="${safe(item.id)}">+</button>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  document.querySelectorAll('[data-minus]').forEach(b => {
-    b.onclick = () => changeQty(b.dataset.minus, -1);
-  });
-
-  document.querySelectorAll('[data-plus]').forEach(b => {
-    b.onclick = () => changeQty(b.dataset.plus, 1);
-  });
+function renderCart(){
+ const count=cart.reduce((sum,item)=>sum+item.quantity,0),label=Number.isInteger(count)?String(count):count.toFixed(2).replace(/0+$/,'').replace(/\\.$/,'');
+ $('cartCount').textContent=label;$('navCartCount').textContent=label;$('navCartCount').classList.toggle('hidden',count<=0);
+ $('cartTotal').textContent=money(cartTotal());renderDeliveryTotals();
+ if(!cart.length){$('cartItems').innerHTML='<p class="cart-empty">Your cart is empty.</p>';return;}
+ $('cartItems').innerHTML=cart.map(item=>{const p=products.find(x=>x.id===item.id),image=p?.image_url?`<img class="cart-product-image" src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.style.visibility='hidden'">`:'<span class="cart-product-image cart-product-placeholder">🛍️</span>';
+ return `<div class="cart-row">${image}<div class="cart-row-name"><strong>${safe(p?.name||'Product')}</strong><small>${money(p?.price)} × ${safe(formatQuantity(p,item.quantity))}</small><strong class="cart-line-total">${money(Number(p?.price||0)*item.quantity)}</strong></div><div class="quantity-controls"><button data-minus="${safe(item.id)}" aria-label="Decrease quantity">−</button><strong>${safe(formatQuantity(p,item.quantity))}</strong><button data-plus="${safe(item.id)}" aria-label="Increase quantity">+</button></div></div>`;}).join('');
+ document.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>changeQty(b.dataset.minus,-1));document.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>changeQty(b.dataset.plus,1));
 }
-
-// ==========================================
-// LANGUAGE
-// ==========================================
 
 function setLanguage(next) {
   language = next;
@@ -1330,7 +1232,7 @@ async function deleteCategory(id) {
   selectedCategory = 'all'; await loadStore(); await loadAdminCategories();
 }
 
-let activeView = 'home';
+let activeView = 'cart';
 const viewOrder = ['home','cart','orders','admin'];
 
 function resizeActiveView() {
@@ -1402,6 +1304,7 @@ function bindEvents() {
   });
   $('accountButton').addEventListener('click', handleAccount);
   $('checkoutButton').addEventListener('click', openCheckout);
+  $('detailAddButton').addEventListener('click', () => { if (!selectedDetailProduct) return; addToCart(selectedDetailProduct.id, selectedDetailQuantity); $('productDialog').close(); });
   $('calculateDelivery').addEventListener('click', calculateDelivery);
   $('useCurrentLocation').addEventListener('click', useCurrentLocation);
   $('deliveryVillage').addEventListener('change', () => { deliveryQuoteReady = false; deliveryFee = 0; renderDeliveryTotals(); });
@@ -1475,7 +1378,7 @@ async function logoutCustomer() {
 
 async function initStore() {
   $('year').textContent = new Date().getFullYear();
-  await switchView('home');
+  await switchView('cart');
   renderCart();
   bindEvents();
   await refreshSession();

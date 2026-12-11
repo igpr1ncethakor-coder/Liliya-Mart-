@@ -196,7 +196,7 @@
   </button>
 
   <button id="cartNav" class="nav-item">
-    <span>🛒</span><small>Cart</small>
+    <span class="nav-cart-icon">🛒<b id="navCartCount" class="nav-cart-count hidden">0</b></span><small>Cart</small>
   </button>
 
   <button id="ordersNav" class="nav-item">
@@ -208,6 +208,14 @@
   </button>
 </nav>
 
+<!-- PRODUCT DETAILS -->
+<dialog id="productDialog" class="modal product-detail-modal"><div class="modal-card product-detail-card">
+<button class="close-button" type="button" data-close="productDialog" aria-label="Close">×</button>
+<img id="detailImage" class="detail-image" alt=""><p id="detailCategory" class="eyebrow"></p><h2 id="detailName"></h2>
+<p id="detailDescription" class="detail-description"></p><div class="detail-price-line"><strong id="detailPrice"></strong><span id="detailUnit"></span></div>
+<label class="field-label">Choose quantity</label><div id="detailQuantityOptions" class="detail-quantity-options"></div>
+<div class="detail-add-row"><strong id="detailTotal"></strong><button id="detailAddButton" class="primary-button" type="button">Add to cart</button></div>
+</div></dialog><div id="cartToast" class="cart-toast" role="status" aria-live="polite"></div>
 <!-- CUSTOMER LOGIN: NAME + MOBILE + SMS OTP -->
 
 <dialog id="authDialog" class="modal">
