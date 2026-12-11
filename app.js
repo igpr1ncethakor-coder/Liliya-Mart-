@@ -451,7 +451,7 @@ async function calculateDelivery() {
   const village = $('deliveryVillage')?.value.trim() || '';
   const address = $('deliveryAddress')?.value.trim() || '';
   if (!village || (!address && !selectedDeliveryCoords)) {
-    if (/^liliya\\s*mota$/i.test(village)) { deliveryDistanceKm=0; deliveryFee=20; deliveryQuoteReady=true; $('deliveryQuoteStatus').textContent='Within Liliya Mota: flat ₹20 delivery.'; renderDeliveryTotals(); return; }
+    if (/^liliya\s*mota$/i.test(village)) { deliveryDistanceKm=0; deliveryFee=20; deliveryQuoteReady=true; $('deliveryQuoteStatus').textContent='Within Liliya Mota: flat ₹20 delivery.'; renderDeliveryTotals(); return; }
     $('deliveryQuoteStatus').textContent='Choose your location on the map or enter your address to calculate delivery.';
     return;
   }
@@ -631,7 +631,7 @@ function openCheckout() {
   },250);
   $('payButton').textContent='Place order';
   $('checkoutDialog').showModal();
-  if (!saved.deliveryQuoteReady && !selectedDeliveryCoords && /^liliya\\s*mota$/i.test($('deliveryVillage').value.trim())) {
+  if (!saved.deliveryQuoteReady && !selectedDeliveryCoords && /^liliya\s*mota$/i.test($('deliveryVillage').value.trim())) {
     deliveryFee=20; deliveryDistanceKm=0; deliveryQuoteReady=true;
     $('deliveryQuoteStatus').textContent='Within Liliya Mota: flat ₹20 delivery.';
     renderDeliveryTotals();
