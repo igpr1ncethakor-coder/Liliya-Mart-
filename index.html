@@ -187,6 +187,18 @@
       <div id="adminOtpRequestList"></div>
     </div>
   </section>
+  <section id="productDetailView" class="product-detail-page app-view" aria-label="Product details">
+    <button id="detailBackButton" class="detail-back-button" type="button">← Back to products</button>
+    <div class="detail-page-card">
+      <div class="detail-page-image-wrap"><img id="detailImage" class="detail-image" alt=""></div>
+      <p id="detailCategory" class="eyebrow"></p>
+      <h1 id="detailName"></h1>
+      <p id="detailDescription" class="detail-description"></p>
+      <div class="detail-price-line"><strong id="detailPrice"></strong><span id="detailUnit"></span></div>
+      <div class="detail-quantity-block"><label class="field-label">Choose quantity</label><div id="detailQuantityOptions" class="detail-quantity-options"></div></div>
+      <div class="detail-add-row"><strong id="detailTotal"></strong><button id="detailAddButton" class="primary-button" type="button">Add to cart</button></div>
+    </div>
+  </section>
   </div>
 </main>
 
@@ -208,14 +220,7 @@
   </button>
 </nav>
 
-<!-- PRODUCT DETAILS -->
-<dialog id="productDialog" class="modal product-detail-modal"><div class="modal-card product-detail-card">
-<button class="close-button" type="button" data-close="productDialog" aria-label="Close">×</button>
-<img id="detailImage" class="detail-image" alt=""><p id="detailCategory" class="eyebrow"></p><h2 id="detailName"></h2>
-<p id="detailDescription" class="detail-description"></p><div class="detail-price-line"><strong id="detailPrice"></strong><span id="detailUnit"></span></div>
-<label class="field-label">Choose quantity</label><div id="detailQuantityOptions" class="detail-quantity-options"></div>
-<div class="detail-add-row"><strong id="detailTotal"></strong><button id="detailAddButton" class="primary-button" type="button">Add to cart</button></div>
-</div></dialog><div id="cartToast" class="cart-toast" role="status" aria-live="polite"></div>
+<div id="cartToast" class="cart-toast" role="status" aria-live="polite"></div>
 <!-- CUSTOMER LOGIN: NAME + MOBILE + SMS OTP -->
 
 <dialog id="authDialog" class="modal">

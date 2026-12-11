@@ -419,7 +419,7 @@ function openProductDetails(id){
  const opts=isWeightProduct(p)?[{q:.25,l:'250 g'},{q:.5,l:'500 g'},{q:.75,l:'750 g'},{q:1,l:'1 kg'},{q:2,l:'2 kg'},{q:5,l:'5 kg'}]:[{q:1,l:'1'},{q:2,l:'2'},{q:3,l:'3'},{q:4,l:'4'},{q:5,l:'5'}];
  $('detailQuantityOptions').innerHTML=opts.map(o=>`<button type="button" class="quantity-option ${o.q===selectedDetailQuantity?'selected':''}" data-detail-qty="${o.q}">${o.l}</button>`).join('');
  document.querySelectorAll('[data-detail-qty]').forEach(b=>b.onclick=()=>{selectedDetailQuantity=Number(b.dataset.detailQty);document.querySelectorAll('[data-detail-qty]').forEach(x=>x.classList.toggle('selected',x===b));updateDetailTotal();});
- updateDetailTotal();$('productDialog').showModal();
+ updateDetailTotal();switchView('product');
 }
 function updateDetailTotal(){if(selectedDetailProduct)$('detailTotal').textContent=money(Number(selectedDetailProduct.price||0)*selectedDetailQuantity);}
 function addToCart(id,quantity=1){
@@ -1233,7 +1233,7 @@ async function deleteCategory(id) {
 }
 
 let activeView = 'cart';
-const viewOrder = ['home','cart','orders','admin'];
+const viewOrder = ['home','cart','orders','admin','product'];
 
 function resizeActiveView() {
   const index=viewOrder.indexOf(activeView);
@@ -1246,7 +1246,7 @@ async function switchView(view) {
   if (!viewOrder.includes(view)) view = 'home';
   activeView = view;
   const index = viewOrder.indexOf(view);
-  $('viewTrack').style.transform = 'translate3d(-' + (index * 25) + '%,0,0)';
+  $('viewTrack').style.transform = 'translate3d(-' + (index * 20) + '%,0,0)';
   document.querySelectorAll('.app-view').forEach((panel, i) => {
     const isActive = i === index;
     panel.setAttribute('aria-hidden', isActive ? 'false' : 'true');
@@ -1304,7 +1304,8 @@ function bindEvents() {
   });
   $('accountButton').addEventListener('click', handleAccount);
   $('checkoutButton').addEventListener('click', openCheckout);
-  $('detailAddButton').addEventListener('click', () => { if (!selectedDetailProduct) return; addToCart(selectedDetailProduct.id, selectedDetailQuantity); $('productDialog').close(); });
+  $('detailAddButton').addEventListener('click', () => { if (!selectedDetailProduct) return; addToCart(selectedDetailProduct.id, selectedDetailQuantity); switchView('cart'); });
+  $('detailBackButton').addEventListener('click', () => switchView('home'));
   $('calculateDelivery').addEventListener('click', calculateDelivery);
   $('useCurrentLocation').addEventListener('click', useCurrentLocation);
   $('deliveryVillage').addEventListener('change', () => { deliveryQuoteReady = false; deliveryFee = 0; renderDeliveryTotals(); });
