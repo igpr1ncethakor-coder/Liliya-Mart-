@@ -64,7 +64,7 @@ const LILIYA_ORIGIN = [71.36569, 21.53551]; // Liliya Mota village centre
 // ==========================================
 
 function themeFor(category) {
-  const name = (category?.name || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+  const name = (category?.name || '').toLowerCase();
   if (/medicine|medicines|pharmacy|pharma|medical|dava|દવા/.test(name)) return {
     main:'#e879a7', dark:'#a83265', soft:'#fde8f0', bg:'#fff5f8', ink:'#54243a', top:'#ffffff'
   };
@@ -309,53 +309,38 @@ async function handleAccount() {
 
 async function loadStore() {
   $('loadStatus').textContent = 'Loading store...';
-
-  const [catRes, prodRes] = await Promise.all([
-    db.from('categories')
-      .select('*')
-      .eq('is_active', true)
-      .order('created_at'),
-
-    db.from('products')
-      .select('*')
-      .eq('active', true)
-      .eq('is_available', true)
-      .order('created_at', { ascending:false })
+  const request = Promise.all([
+    db.from('categories').select('*').eq('is_active', true).order('created_at'),
+    db.from('products').select('*').eq('active', true).eq('is_available', true).order('created_at', { ascending:false })
   ]);
-
+  let catRes, prodRes;
+  try {
+    const result = await Promise.race([
+      request,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('The store server did not respond within 15 seconds. Check the Supabase connection and try again.')), 15000))
+    ]);
+    [catRes, prodRes] = result;
+  } catch (error) {
+    console.error('Store loading failed:', error);
+    categories = categories.length ? categories : [{id:'all',name:'All',name_gu:'બધી',icon:'🛍️'}];
+    products = [];
+    $('loadStatus').textContent = 'Store connection issue';
+    renderCategories();
+    renderProducts();
+    applyTheme();
+    showNotice('Store connection issue', error.message || 'Could not connect to the store. Please refresh and try again.');
+    return;
+  }
   categories = catRes.data || [];
   products = prodRes.data || [];
-
-  if (!categories.length) {
-    categories = [{
-      id:'all',
-      name:'All',
-      name_gu:'બધી',
-      icon:'🛍️'
-    }];
+  if (!categories.length) categories = [{id:'all',name:'All',name_gu:'બધી',icon:'🛍️'}];
+  $('loadStatus').textContent = catRes.error || prodRes.error ? 'Store connection issue' : 'Live products';
+  if (catRes.error) console.error('Category load failed:', catRes.error);
+  if (prodRes.error) console.error('Product load failed:', prodRes.error);
+  if (catRes.error || prodRes.error) {
+    showNotice('Store connection issue', catRes.error?.message || prodRes.error?.message || 'Products or categories could not load.');
   }
-
-  $('loadStatus').textContent =
-    catRes.error || prodRes.error
-      ? 'Store connection issue'
-      : 'Live products';
-
-  if (catRes.error) {
-    console.error('Category load failed:', catRes.error);
-    showNotice('Categories could not load', catRes.error.message);
-  }
-  if (prodRes.error) {
-    console.error('Product load failed:', prodRes.error);
-    showNotice('Products could not load', prodRes.error.message);
-  }
-
-  if (
-    selectedCategory !== 'all' &&
-    !categories.some(c => c.id === selectedCategory)
-  ) {
-    selectedCategory = 'all';
-  }
-
+  if (selectedCategory !== 'all' && !categories.some(c => c.id === selectedCategory)) selectedCategory = 'all';
   renderCategories();
   renderProducts();
   applyTheme();
