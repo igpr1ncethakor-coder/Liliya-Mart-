@@ -406,7 +406,7 @@ function renderProducts(){
  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=e=>{e.stopPropagation();openProductDetails(b.dataset.add);});
 }
 
-function isWeightProduct(p){return /\\bkg\\b|kilogram/i.test(String(p?.unit||''));}
+function isWeightProduct(p){return /(^|[^a-z])kg([^a-z]|$)|kilogram/i.test(String(p?.unit||''));}
 function quantityStep(p){return isWeightProduct(p)?0.25:1;}
 function formatQuantity(p,q){if(isWeightProduct(p)){const g=Math.round(q*1000);return g>=1000?(g/1000).toLocaleString('en-IN')+' kg':g+' g';}return Number.isInteger(q)?q+' '+(String(p?.unit||'').toLowerCase().includes('piece')?'pieces':'units'):q;}
 let selectedDetailProduct=null,selectedDetailQuantity=1;
@@ -504,7 +504,7 @@ async function calculateDelivery() {
 }
 
 function renderCart(){
- const count=cart.reduce((sum,item)=>sum+item.quantity,0),label=Number.isInteger(count)?String(count):count.toFixed(2).replace(/0+$/,'').replace(/\\.$/,'');
+ const count=cart.reduce((sum,item)=>sum+item.quantity,0),label=Number.isInteger(count)?String(count):count.toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
  $('cartCount').textContent=label;$('navCartCount').textContent=label;$('navCartCount').classList.toggle('hidden',count<=0);
  $('cartTotal').textContent=money(cartTotal());renderDeliveryTotals();
  if(!cart.length){$('cartItems').innerHTML='<p class="cart-empty">Your cart is empty.</p>';return;}
