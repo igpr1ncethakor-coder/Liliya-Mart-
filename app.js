@@ -57,6 +57,7 @@ let deliveryFee = 0;
 let deliveryDistanceKm = 0;
 let deliveryQuoteReady = false;
 let deliveryQuoteBusy = false;
+let pendingCheckoutData = null;
 const LILIYA_ORIGIN = [71.36569, 21.53551]; // Liliya Mota village centre
 
 // ==========================================
@@ -408,7 +409,7 @@ function renderProducts(){
 
 function isWeightProduct(p){return /(^|[^a-z])kg([^a-z]|$)|kilogram/i.test(String(p?.unit||''));}
 function quantityStep(p){return isWeightProduct(p)?0.25:1;}
-function formatQuantity(p,q){if(isWeightProduct(p)){const g=Math.round(q*1000);return g>=1000?(g/1000).toLocaleString('en-IN')+' kg':g+' g';}return Number.isInteger(q)?q+' '+(String(p?.unit||'').toLowerCase().includes('piece')?'pieces':'units'):q;}
+function formatQuantity(p,q){if(isWeightProduct(p)){const g=Math.round(q*1000);return g>=1000?(g/1000).toLocaleString('en-IN')+' kg':g+' g';}return (Number.isInteger(q)?String(q):String(q))+' × '+String(p?.unit||'unit');}
 let selectedDetailProduct=null,selectedDetailQuantity=1;
 function openProductDetails(id){
  const p=products.find(x=>x.id===id);if(!p)return;selectedDetailProduct=p;selectedDetailQuantity=isWeightProduct(p)?0.25:1;
@@ -504,7 +505,7 @@ async function calculateDelivery() {
 }
 
 function renderCart(){
- const count=cart.reduce((sum,item)=>sum+item.quantity,0),label=Number.isInteger(count)?String(count):count.toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
+ const count=cart.length,label=String(count);
  $('cartCount').textContent=label;$('navCartCount').textContent=label;$('navCartCount').classList.toggle('hidden',count<=0);
  $('cartTotal').textContent=money(cartTotal());renderDeliveryTotals();
  if(!cart.length){$('cartItems').innerHTML='<p class="cart-empty">Your cart is empty.</p>';return;}
@@ -599,29 +600,34 @@ function useCurrentLocation() {
 // ==========================================
 
 function openCheckout() {
-  if (!cart.length) {
-    showNotice('Empty cart', 'Add products before checkout.');
-    return;
-  }
-  if (!user || !customerDetails) {
-    openAuth();
-    return;
-  }
-
+  if (!cart.length) { showNotice('Empty cart', 'Add products before checkout.'); return; }
+  const saved = pendingCheckoutData || {};
+  pendingCheckoutData = null;
   pendingPayment = false;
-  deliveryFee = 0;
-  deliveryDistanceKm = 0;
-  deliveryQuoteReady = false;
-  if ($('deliveryQuoteStatus')) $('deliveryQuoteStatus').textContent = 'Enter address and calculate delivery.';
+  deliveryFee = Number(saved.deliveryFee || 0);
+  deliveryDistanceKm = Number(saved.deliveryDistanceKm || 0);
+  deliveryQuoteReady = Boolean(saved.deliveryQuoteReady);
+  $('deliveryQuoteStatus').textContent = deliveryQuoteReady
+    ? (deliveryDistanceKm ? 'Road distance: '+deliveryDistanceKm.toFixed(1)+' km. Delivery: '+money(deliveryFee) : 'Within Liliya Mota: ₹20 delivery')
+    : 'Enter address, choose your map location and calculate delivery.';
   renderDeliveryTotals();
-
-  $('deliveryName').value = customerDetails?.name || '';
-  $('deliveryPhone').value = customerDetails?.phone || '';
-  selectedDeliveryCoords = null;
-  setTimeout(initDeliveryMap, 250);
-
-  $('payButton').textContent = 'Continue to payment';
-
+  $('deliveryName').value = saved.name || customerDetails?.name || '';
+  $('deliveryPhone').value = saved.phone || customerDetails?.phone || '';
+  $('deliveryAddress').value = saved.address || '';
+  $('deliveryVillage').value = saved.village || 'Liliya Mota';
+  $('deliveryLandmark').value = saved.landmark || '';
+  selectedDeliveryCoords = saved.coords || null;
+  const payment = saved.paymentMethod || 'cash_on_delivery';
+  const paymentRadio = document.querySelector('input[name="paymentMethod"][value="'+payment+'"]');
+  if (paymentRadio) paymentRadio.checked = true;
+  setTimeout(() => {
+    initDeliveryMap();
+    if (selectedDeliveryCoords && deliveryMap) {
+      const [lon,lat]=selectedDeliveryCoords; deliveryMap.setView([lat,lon],16);
+      if (deliveryMarker) deliveryMarker.setLatLng([lat,lon]); else deliveryMarker=L.marker([lat,lon]).addTo(deliveryMap);
+    }
+  },250);
+  $('payButton').textContent='Place order';
   $('checkoutDialog').showModal();
 }
 
@@ -668,13 +674,20 @@ function startManualPayment() {
 async function submitManualOrder(e) {
   e.preventDefault();
 
-  if (!cart.length || !customerDetails || !user) {
-    openAuth();
+  if (!cart.length) { showNotice('Empty cart','Add products before checkout.'); return; }
+  if (!deliveryQuoteReady) {
+    showNotice('Calculate delivery first', 'Enter your address and tap Calculate delivery before placing the order.');
     return;
   }
-  if (!deliveryQuoteReady) {
-    showNotice('Calculate delivery first', 'Enter your address and tap Calculate delivery before placing your order.');
-    return;
+  if (!user || !customerDetails) {
+    pendingCheckoutData = {
+      name:$('deliveryName').value.trim(), phone:$('deliveryPhone').value.trim(),
+      address:$('deliveryAddress').value.trim(), village:$('deliveryVillage').value.trim(),
+      landmark:$('deliveryLandmark').value.trim(), coords:selectedDeliveryCoords,
+      deliveryFee, deliveryDistanceKm, deliveryQuoteReady,
+      paymentMethod:document.querySelector('input[name="paymentMethod"]:checked')?.value || 'cash_on_delivery'
+    };
+    openAuth(); return;
   }
 
   const button = $('payButton');
@@ -689,39 +702,36 @@ async function submitManualOrder(e) {
       quantity: item.quantity
     }));
 
-    const address = [
-      $('deliveryName').value.trim(),
-      $('deliveryPhone').value.trim(),
-      $('deliveryAddress').value.trim(),
-      $('deliveryVillage').value.trim(),
-      $('deliveryLandmark').value.trim()
-    ].filter(Boolean).join(', ');
-
+    const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'cash_on_delivery';
     const { data: order, error: orderError } = await db
       .from('orders')
       .insert({
-        user_id: user.id,
-        total_amount: cartTotal(),
-        status: 'pending_availability',
-        shipping_address:
-          address + ' | Products: ' + money(cartSubtotal()) +
-          ' | Delivery: ' + money(deliveryFee) +
-          (deliveryDistanceKm > 0
-            ? ' (' + deliveryDistanceKm.toFixed(1) + ' km one-way)'
-            : ' (within Liliya Mota)') +
-          (selectedDeliveryCoords ? ' | Map location: ' + selectedDeliveryCoords[1] + ',' + selectedDeliveryCoords[0] : '') +
-          ' | Payment: Pay after availability confirmation'
+        user_id:user.id,
+        total_amount:cartTotal(),
+        status:'pending_availability',
+        shipping_address:{
+          name:$('deliveryName').value.trim(),
+          phone:$('deliveryPhone').value.trim(),
+          address:$('deliveryAddress').value.trim(),
+          village:$('deliveryVillage').value.trim(),
+          landmark:$('deliveryLandmark').value.trim(),
+          latitude:selectedDeliveryCoords ? selectedDeliveryCoords[1] : null,
+          longitude:selectedDeliveryCoords ? selectedDeliveryCoords[0] : null,
+          delivery_fee:deliveryFee,
+          road_distance_km:deliveryDistanceKm,
+          payment_method:paymentMethod,
+          payment_status:'pending_availability_confirmation'
+        }
       })
       .select()
       .single();
 
     if (orderError) throw orderError;
 
-    const rows = orderItems.map(item => ({
-      order_id: order.id,
-      product_id: item.product_id,
-      quantity: item.quantity
-    }));
+    const rows = orderItems.map(item => {
+      const product=products.find(p=>p.id===item.product_id);
+      return {order_id:order.id,product_id:item.product_id,product_name:product?.name||'Product',unit_price:Number(product?.price||0),quantity:item.quantity};
+    });
 
     const { error: itemsError } = await db
       .from('order_items')
@@ -734,7 +744,7 @@ async function submitManualOrder(e) {
     renderCart();
     $('checkoutDialog').close();
     button.disabled = false;
-    button.textContent = 'Place order (pay after confirmation)';
+    button.textContent = 'Place order';
 
     await loadMyOrders();
     showNotice(
@@ -744,7 +754,7 @@ async function submitManualOrder(e) {
   } catch (error) {
     console.error(error);
     button.disabled = false;
-    button.textContent = 'Place order (pay after confirmation)';
+    button.textContent = 'Place order';
     showNotice('Order submission failed', error.message);
   }
 }

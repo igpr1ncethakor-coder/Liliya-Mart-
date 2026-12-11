@@ -290,6 +290,12 @@
       <button id="calculateDelivery" class="secondary-button full-width" type="button">Calculate delivery</button>
       <p id="deliveryQuoteStatus" class="fine-print">Enter address and calculate delivery.</p>
     </div>
+    <section class="checkout-payment">
+      <h3>Payment method</h3>
+      <label class="payment-choice"><input type="radio" name="paymentMethod" value="cash_on_delivery" checked><span><strong>Cash on delivery</strong><small>Pay when your order arrives.</small></span></label>
+      <label class="payment-choice"><input type="radio" name="paymentMethod" value="upi_after_confirmation"><span><strong>UPI payment</strong><small>Pay after we confirm product availability.</small></span></label>
+      <p class="fine-print">We confirm product availability first. You will not be charged now.</p>
+    </section>
     <div class="cart-total">
       <span>Products</span>
       <strong id="checkoutSubtotal">₹0</strong>
@@ -303,9 +309,7 @@
       <strong id="checkoutTotal">₹0</strong>
     </div>
 
-    <button id="payButton" class="primary-button full-width" type="submit">
-      Place order (pay after confirmation)
-    </button>
+    <button id="payButton" class="primary-button full-width" type="submit">Place order</button>
   </form>
 </dialog>
 
