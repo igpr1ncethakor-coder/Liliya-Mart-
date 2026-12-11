@@ -686,23 +686,25 @@ async function submitManualOrder(e) {
     showNotice('Calculate delivery first', 'Enter your address and tap Calculate delivery before placing the order.');
     return;
   }
-  if (!user || !customerDetails) {
-    pendingCheckoutData = {
-      name:$('deliveryName').value.trim(), phone:$('deliveryPhone').value.trim(),
-      address:$('deliveryAddress').value.trim(), village:$('deliveryVillage').value.trim(),
-      landmark:$('deliveryLandmark').value.trim(), coords:selectedDeliveryCoords,
-      deliveryFee, deliveryDistanceKm, deliveryQuoteReady,
-      paymentMethod:'upi_after_confirmation'
-    };
-    openAuth(); return;
+  const customerName=$('deliveryName').value.trim();
+  const customerPhone=$('deliveryPhone').value.replace(/\\D/g,'');
+  if(customerName.length<2 || customerPhone.length!==10) {
+    showNotice('Delivery details required','Enter the customer name and a valid 10-digit mobile number.');
+    return;
   }
+  customerDetails={name:customerName,phone:customerPhone};
+  localStorage.setItem('liliya_customer',JSON.stringify(customerDetails));
 
   const button = $('payButton');
   button.disabled = true;
   button.textContent = 'Placing order...';
 
   try {
-    if (!user) throw new Error('Please sign in with your verified mobile number before placing an order.');
+    if (!user) {
+      const {data:anonymousSession,error:anonymousError}=await db.auth.signInAnonymously();
+      if(anonymousError) throw new Error('Guest checkout could not start. Enable Anonymous Sign-Ins in Supabase Authentication settings. '+anonymousError.message);
+      user=anonymousSession.user;
+    }
 
     const orderItems = cart.map(item => ({
       product_id: item.id,
@@ -756,7 +758,7 @@ async function submitManualOrder(e) {
     await loadMyOrders();
     showNotice(
       'Order received',
-      'Your order has been sent to Liliya Mart. We will check product availability and confirm your order before you pay. Order ID: ' + order.id
+      'Your order has been sent to Liliya Mart. We will check product availability and confirm your order. After confirmation, pay by UPI. Order ID: ' + order.id
     );
   } catch (error) {
     console.error(error);
