@@ -1,0 +1,27 @@
+
+{
+  "name": "Liliya Mart",
+  "short_name": "Liliya Mart",
+  "description": "Online shopping in Liliya Mota, Gujarat",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5fbf6",
+  "theme_color": "#258348",
+  "categories": ["shopping", "food"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
