@@ -311,7 +311,7 @@ async function loadStore() {
   $('loadStatus').textContent = 'Loading store...';
   const request = Promise.all([
     db.from('categories').select('*').eq('is_active', true).order('created_at'),
-    db.from('products').select('*').eq('active', true).eq('is_available', true).order('created_at', { ascending:false })
+    db.from('products').select('*').eq('active', true).order('created_at', { ascending:false })
   ]);
   let catRes, prodRes;
   try {
@@ -410,13 +410,9 @@ function renderProducts() {
     ) && productMatches(p, query)
   );
 
-  // Customer catalogue never shows unavailable or zero-stock products.
-  const availableList = list.filter(p => {
-    const stock = p.stock_quantity ?? p.stock;
-    return p.active !== false &&
-      p.is_available !== false &&
-      (stock == null || Number(stock) > 0);
-  });
+  // Liliya Mart is a zero-inventory marketplace. Customers see active products;
+  // the store sources each order from local shops after checkout.
+  const availableList = list.filter(p => p.active !== false);
 
   $('productCount').textContent = `${availableList.length} items`;
 
