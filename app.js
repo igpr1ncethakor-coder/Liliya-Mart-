@@ -974,8 +974,9 @@ function renderShopDirectory() {
   const target=$('shopDirectoryList');
   if(!target)return;
   const preview=$('shopDirectoryPreview'); if(preview) preview.textContent=shops.length?shops.slice(0,3).map(s=>s.name).join(' • ')+(shops.length>3?' • + more':''):'No approved local shops yet.';
-  target.innerHTML='<button class="shop-directory-card" type="button" data-shop-filter="all"><strong>🛍️ All products</strong><small>Show products from every shop</small></button>'+shops.map(shop=>'<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'"><strong>🏪 '+safe(shop.name)+'</strong><small>'+safe(shop.address||shop.village||'Liliya Mota')+'</small></button>').join('')||'<p>No approved local shops yet. Check back soon.</p>';
-  document.querySelectorAll('[data-shop-filter]').forEach(b=>b.onclick=()=>{selectedShopFilter=b.dataset.shopFilter;$('shopDirectoryDialog').close();renderProducts();resizeActiveView();document.getElementById('productGrid').scrollIntoView({behavior:'smooth',block:'start'});});
+  target.innerHTML='<button class="shop-directory-card" type="button" data-shop-filter="all"><strong>🛍️ All products</strong><small>Show products from every shop</small></button>'+shops.map(shop=>'<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'"><strong>🏪 '+safe(shop.name)+'</strong><small>'+safe(shop.address||shop.village||'Liliya Mota')+'</small></button>').join('');
+  if(!shops.length) target.innerHTML='<p class="empty-state">No approved local shops yet. Check back soon.</p>';
+  target.querySelectorAll('[data-shop-filter]').forEach(b=>b.onclick=async()=>{selectedShopFilter=b.dataset.shopFilter;await switchView('home');renderProducts();resizeActiveView();});
 }
 function openShopDirectory() {
   selectedShopFilter='all';
@@ -1232,7 +1233,7 @@ async function deleteCategory(id) {
 }
 
 let activeView = 'home';
-const viewOrder = ['home','cart','orders','admin','product'];
+const viewOrder = ['home','shops','cart','orders','admin','product'];
 
 function resizeActiveView() {
   const index=viewOrder.indexOf(activeView);
@@ -1245,7 +1246,7 @@ async function switchView(view) {
   if (!viewOrder.includes(view)) view = 'home';
   activeView = view;
   const index = viewOrder.indexOf(view);
-  $('viewTrack').style.transform = 'translate3d(-' + (index * 20) + '%,0,0)';
+  $('viewTrack').style.transform = 'translate3d(-' + (index * (100 / viewOrder.length)) + '%,0,0)';
   document.querySelectorAll('.app-view').forEach((panel, i) => {
     const isActive = i === index;
     panel.setAttribute('aria-hidden', isActive ? 'false' : 'true');
@@ -1253,7 +1254,7 @@ async function switchView(view) {
   });
   document.querySelectorAll('.bottom-nav .nav-item').forEach(button => {
     button.classList.toggle('active', button.id === ({
-      home:'homeNav', cart:'cartNav', orders:'ordersNav', admin:'adminNav'
+      home:'homeNav', shops:'localShopNav', cart:'cartNav', orders:'ordersNav', admin:'adminNav'
     })[view]);
   });
   resizeActiveView();
@@ -1283,6 +1284,7 @@ function bindEvents() {
   $('customerAuthMode').addEventListener('click', () => setCustomerAuthMode(customerAuthMode==='login'?'signup':'login'));
   $('shopOwnerMode').addEventListener('click', () => setCustomerAuthMode('shop_signup'));
   $('openShopDirectory').addEventListener('click', openShopDirectory);
+  $('shopPageBack').addEventListener('click', () => switchView('home'));
   $('ownerAddProduct').addEventListener('click', () => editProduct(null));
   $('shopDirectoryClose').addEventListener('click', () => $('shopDirectoryDialog').close());
   $('ownerPortalClose').addEventListener('click', () => $('ownerPortalDialog').close());
