@@ -52,6 +52,7 @@ let deliveryMap = null;
 let deliveryMarker = null;
 let customerDetails = JSON.parse(localStorage.getItem('liliya_customer') || 'null');
 let editingType = 'product';
+let editingProductShopId = null;
 let pendingPayment = false;
 let deliveryFee = 0;
 let deliveryDistanceKm = 0;
@@ -205,7 +206,6 @@ async function customerAuthSubmit(e) {
     if(isShopSignup) {
       const {error:shopError}=await db.from('shops').insert({owner_id:user.id,name:shopName,phone,address:shopAddress,village:'Liliya Mota',status:'pending'});
       if(shopError) throw shopError;
-      await loadOwnerPortal();
     } else if(customerAuthMode==='signup') {
       await loadProfile();
     }
@@ -214,13 +214,15 @@ async function customerAuthSubmit(e) {
       await loadAdmin();
       await switchView('admin');
       showNotice('Admin signed in','Welcome back. Store management is ready.');
-    } else if (ownerShop) {
+    } else if (isShopSignup || customerAuthMode==='login') {
       await loadOwnerPortal();
+      if(ownerShop) showNotice(ownerShop.status==='active'?'Shop owner signed in':'Shop application pending',ownerShop.status==='active'?'You can manage your own products.':'Your shop will be visible after admin approval.');
+      else showNotice(isShopSignup?'Shop application submitted':'Welcome back',isShopSignup?'Your shop will appear after admin approval.':'You are signed in to Liliya Mart.');
     } else {
-      showNotice(customerAuthMode==='login'?'Welcome back':isShopSignup?'Shop application submitted':'Account created',isShopSignup?'Your shop will appear after admin approval.':'You are signed in to Liliya Mart.');
+      showNotice('Account created','You are signed in to Liliya Mart.');
     }
   } catch(error) {
-    $('customerAuthMessage').textContent=error.message||'Could not sign in.';
+    $('customerAuthMessage').textContent=String(error.message||'Could not sign in.').toLowerCase().includes('email rate limit exceeded')?'Supabase email rate limit reached. Wait before trying to register again, or sign in if this email already has an account.':(error.message||'Could not sign in.');
   } finally {button.disabled=false;}
 }
 
@@ -956,6 +958,7 @@ async function loadOwnerPortal() {
   if(error){console.error('Shop lookup failed',error);return;}
   ownerShop=data||null;
   if(!ownerShop) return;
+  renderAccountButton();
   $('ownerShopTitle').textContent=ownerShop.name;
   $('ownerShopStatus').textContent=ownerShop.status==='active'?'Your shop is live':'Application status: '+ownerShop.status+'. Admin approval is required before products can be published.';
   $('ownerAddProduct').disabled=ownerShop.status!=='active';
@@ -970,7 +973,8 @@ async function loadOwnerPortal() {
 function renderShopDirectory() {
   const target=$('shopDirectoryList');
   if(!target)return;
-  target.innerHTML=shops.map(shop=>'<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'"><strong>🏪 '+safe(shop.name)+'</strong><small>'+safe(shop.address||shop.village||'Liliya Mota')+'</small></button>').join('')||'<p>No approved local shops yet. Check back soon.</p>';
+  const preview=$('shopDirectoryPreview'); if(preview) preview.textContent=shops.length?shops.slice(0,3).map(s=>s.name).join(' • ')+(shops.length>3?' • + more':''):'No approved local shops yet.';
+  target.innerHTML='<button class="shop-directory-card" type="button" data-shop-filter="all"><strong>🛍️ All products</strong><small>Show products from every shop</small></button>'+shops.map(shop=>'<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'"><strong>🏪 '+safe(shop.name)+'</strong><small>'+safe(shop.address||shop.village||'Liliya Mota')+'</small></button>').join('')||'<p>No approved local shops yet. Check back soon.</p>';
   document.querySelectorAll('[data-shop-filter]').forEach(b=>b.onclick=()=>{selectedShopFilter=b.dataset.shopFilter;$('shopDirectoryDialog').close();renderProducts();resizeActiveView();document.getElementById('productGrid').scrollIntoView({behavior:'smooth',block:'start'});});
 }
 function openShopDirectory() {
@@ -1118,6 +1122,7 @@ function editProduct(id) {
   editingType = 'product';
   const p = products.find(x => x.id === id) || ownerProducts.find(x => x.id === id);
   $('editTitle').textContent = p ? 'Edit product' : 'Add product';
+  editingProductShopId = p?.shop_id || null;
   $('editId').value = p?.id || '';
   $('editProductFields').classList.remove('hidden');
   $('editCategoryFields').classList.add('hidden');
@@ -1158,9 +1163,9 @@ async function uploadProductPhoto() {
   if(!file)return $('pImage').value.trim()||null;
   if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error('Choose a JPG, PNG or WebP image.');
   if(file.size>5*1024*1024)throw new Error('Product photo must be 5 MB or smaller.');
-  if(!profile?.is_admin)throw new Error('Admin sign-in required to upload product photos.');
+  if(!profile?.is_admin && (!ownerShop || ownerShop.status!=='active'))throw new Error('An approved shop account is required to upload product photos.');
   const extension=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
-  const path=Date.now()+'-'+crypto.randomUUID()+'.'+extension;
+  const path=(profile?.is_admin?'':('shop-'+ownerShop.id+'/'))+Date.now()+'-'+crypto.randomUUID()+'.'+extension;
   const {error}=await db.storage.from('product-images').upload(path,file,{contentType:file.type,upsert:false});
   if(error)throw new Error('Photo upload failed: '+error.message+' Make sure the admin-upgrade.sql storage setup has been run.');
   const {data}=db.storage.from('product-images').getPublicUrl(path);
@@ -1187,7 +1192,7 @@ async function saveEditor(e) {
       price:Number($('pPrice').value), unit:$('pUnit').value.trim() || '1 piece',
       stock_quantity:stock, stock:stock, image_url:imageUrl,
       description:$('pDescription').value.trim() || null, active:active, is_available:active,
-      shop_id:profile?.is_admin ? (products.find(p=>p.id===id)?.shop_id || null) : ownerShop.id
+      shop_id:profile?.is_admin ? (editingProductShopId || null) : ownerShop.id
     };
     table = 'products';
     if (!payload.name || !Number.isFinite(payload.price) || payload.price < 0) {
@@ -1272,7 +1277,7 @@ async function navigateToView(view) {
 
 function bindEvents() {
   $('customerAuthForm').addEventListener('submit', customerAuthSubmit);
-  $('customerLoginButton').addEventListener('click', openCustomerAuth);
+  $('customerLoginButton').addEventListener('click', handleAccount);
   $('customerAuthMode').addEventListener('click', () => setCustomerAuthMode(customerAuthMode==='login'?'signup':'login'));
   $('shopOwnerMode').addEventListener('click', () => setCustomerAuthMode('shop_signup'));
   $('openShopDirectory').addEventListener('click', openShopDirectory);
@@ -1329,6 +1334,7 @@ function bindEvents() {
     if (b.dataset.tab === 'adminDashboard') await loadAdminDashboard();
     if (b.dataset.tab === 'adminCustomers') await loadAdminCustomers();
     if (b.dataset.tab === 'adminOrders') await loadAdminOrders();
+    if (b.dataset.tab === 'adminShops') await loadAdminShops();
     resizeActiveView();
   }));
   db.auth.onAuthStateChange(async () => { await refreshSession(); });
