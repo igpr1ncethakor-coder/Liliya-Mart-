@@ -752,6 +752,28 @@ async function submitManualOrder(e) {
 // CUSTOMER ORDERS
 // ==========================================
 
+async function openCustomerProfile() {
+  await refreshSession();
+  const saved=customerDetails || {};
+  const metadata=user?.user_metadata || {};
+  const name=saved.name || metadata.full_name || profile?.full_name || 'Guest customer';
+  const phone=saved.phone || metadata.phone || profile?.phone || '';
+  const email=user?.email || '';
+  $('profileCustomerName').textContent=name;
+  $('profileCustomerContact').textContent=email || phone || 'Guest checkout';
+  $('profileNameValue').textContent=name==='Guest customer'?'Not added':name;
+  $('profilePhoneValue').textContent=phone || 'Not added';
+  $('profileEmailValue').textContent=email || 'Not added';
+  $('profileAccountAction').textContent=user && !user.is_anonymous ? 'Account signed in' : 'Sign in / Create account';
+  $('profileAccountAction').disabled=!!(user && !user.is_anonymous);
+  $('profileSignOut').classList.toggle('hidden',!user || user.is_anonymous);
+  await switchView('profile');
+  if(!user) { $('profileOrderHistory').innerHTML='<p class="empty-state">Your orders placed on this device will appear here.</p>'; return; }
+  const {data,error}=await db.from('orders').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(30);
+  if(error) { $('profileOrderHistory').textContent=error.message; return; }
+  $('profileOrderHistory').innerHTML=(data||[]).map(order => '<div class="order-card"><div><strong>Order '+safe(order.id.slice(0,8))+'</strong><small>'+new Date(order.created_at).toLocaleString()+'</small><small>'+money(order.total_amount)+'</small></div><span class="status-pill">'+safe(order.status||'pending')+'</span></div>').join('') || '<p class="empty-state">No orders yet.</p>';
+}
+
 async function loadMyOrders() {
   if (!user) return;
 
@@ -1233,7 +1255,7 @@ async function deleteCategory(id) {
 }
 
 let activeView = 'home';
-const viewOrder = ['home','shops','shopdetail','cart','orders','admin','product'];
+const viewOrder = ['home','shops','shopdetail','cart','orders','profile','admin','product'];
 
 function resizeActiveView() {
   const index=viewOrder.indexOf(activeView);
@@ -1254,7 +1276,7 @@ async function switchView(view) {
   });
   document.querySelectorAll('.bottom-nav .nav-item').forEach(button => {
     button.classList.toggle('active', button.id === ({
-      home:'homeNav', shops:'localShopNav', shopdetail:'localShopNav', cart:'cartNav', orders:'ordersNav', admin:'adminNav'
+      home:'homeNav', shops:'localShopNav', shopdetail:'localShopNav', cart:'cartNav', orders:'ordersNav', profile:'profileButton', admin:'adminNav'
     })[view]);
   });
   resizeActiveView();
@@ -1262,6 +1284,7 @@ async function switchView(view) {
 }
 
 async function navigateToView(view) {
+  if (view === 'profile') { await openCustomerProfile(); return; }
   if (view === 'orders') {
     if (!user) {
       showNotice('No orders yet', 'Place an order first on this device. Your guest order history will be available here.');
@@ -1281,6 +1304,10 @@ async function navigateToView(view) {
 function bindEvents() {
   $('customerAuthForm').addEventListener('submit', customerAuthSubmit);
   $('customerLoginButton').addEventListener('click', handleAccount);
+  $('profileButton').addEventListener('click', openCustomerProfile);
+  $('closeProfile').addEventListener('click', () => switchView('home'));
+  $('profileAccountAction').addEventListener('click', () => openCustomerAuth());
+  $('profileSignOut').addEventListener('click', async () => { await db.auth.signOut({scope:'local'}); await refreshSession(); await openCustomerProfile(); });
   $('customerAuthMode').addEventListener('click', () => setCustomerAuthMode(customerAuthMode==='login'?'signup':'login'));
   $('shopOwnerMode').addEventListener('click', () => setCustomerAuthMode('shop_signup'));
   $('openShopDirectory').addEventListener('click', openShopDirectory);
