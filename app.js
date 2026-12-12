@@ -585,26 +585,55 @@ function initDeliveryMap() {
 }
 
 function useCurrentLocation() {
-  if (!navigator.geolocation) {
-    showNotice('Location unavailable', 'Your browser does not support location. Enter your address manually or choose on the map.');
+  const button = $('useCurrentLocation');
+  const status = $('deliveryQuoteStatus');
+  if (!window.isSecureContext) {
+    status.textContent = 'Location needs a secure HTTPS connection. Use the map or enter your address manually.';
+    showNotice('Secure connection required', 'Open Liliya Mart using its HTTPS website address, then allow location access in your browser.');
     return;
   }
-  $('deliveryQuoteStatus').textContent = 'Finding your current location...';
+  if (!navigator.geolocation) {
+    status.textContent = 'Location is not supported by this browser. Choose your point on the map or enter the address.';
+    showNotice('Location unavailable', 'Your browser does not provide location access.');
+    return;
+  }
+
+  const originalLabel = button?.textContent || '◎ Use my current location';
+  if (button) { button.disabled = true; button.textContent = 'Finding your location…'; }
+  status.textContent = 'Requesting location permission…';
+
   navigator.geolocation.getCurrentPosition(async position => {
-    const lat = position.coords.latitude;
-    const lon = position.coords.longitude;
-    selectedDeliveryCoords = [lon, lat];
-    initDeliveryMap();
-    deliveryMap.setView([lat, lon], 16);
-    if (deliveryMarker) deliveryMarker.setLatLng([lat, lon]);
-    else deliveryMarker = L.marker([lat, lon]).addTo(deliveryMap);
-    try { await reverseGeocode(lat, lon); }
-    catch (error) { $('deliveryQuoteStatus').textContent = error.message; await calculateDelivery(); }
+    try {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+      selectedDeliveryCoords = [lon, lat];
+      initDeliveryMap();
+      if (!deliveryMap) throw new Error('The map is still loading. Please try again.');
+      deliveryMap.setView([lat, lon], 17);
+      if (deliveryMarker) deliveryMarker.setLatLng([lat, lon]);
+      else deliveryMarker = L.marker([lat, lon]).addTo(deliveryMap);
+      status.textContent = 'Location found. Getting your address…';
+      try {
+        await reverseGeocode(lat, lon);
+      } catch (error) {
+        status.textContent = 'Your location is pinned. Please enter your house/street address manually.';
+        await calculateDelivery();
+      }
+    } catch (error) {
+      status.textContent = error.message || 'Could not use this location. Choose a point on the map.';
+    } finally {
+      if (button) { button.disabled = false; button.textContent = originalLabel; }
+    }
   }, error => {
-    $('deliveryQuoteStatus').textContent = error.code === 1
-      ? 'Location permission was denied. Enter the address manually or choose on the map.'
-      : 'Could not get your location. Try again or enter the address manually.';
-  }, { enableHighAccuracy:true, timeout:15000, maximumAge:60000 });
+    const message = error.code === 1
+      ? 'Location permission is blocked. In Chrome, tap the site icon beside the address, open Permissions, allow Location, then try again.'
+      : error.code === 2
+        ? 'Your phone could not determine its location. Turn on device Location/GPS and try again.'
+        : 'Location request timed out. Turn on GPS, move outdoors or near a window, and try again.';
+    status.textContent = message;
+    showNotice('Could not get current location', message);
+    if (button) { button.disabled = false; button.textContent = originalLabel; }
+  }, { enableHighAccuracy:false, timeout:30000, maximumAge:120000 });
 }
 
 // ==========================================
