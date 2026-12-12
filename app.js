@@ -183,6 +183,7 @@ function openCustomerAuth() {
 async function customerAuthSubmit(e) {
   e.preventDefault();
   const email=$('customerEmail').value.trim(), password=$('customerPassword').value;
+  if(customerAuthMode==='login') ownerShop=null;
   const fullName=$('customerName').value.trim(), phone=$('customerPhone').value.trim();
   const shopName=$('ownerShopName').value.trim(), shopAddress=$('ownerShopAddress').value.trim();
   const isSignup=customerAuthMode!=='login', isShopSignup=customerAuthMode==='shop_signup';
@@ -202,7 +203,6 @@ async function customerAuthSubmit(e) {
       return;
     }
     await refreshSession();
-    if(customerAuthMode==='login' && !profile?.is_admin) await loadOwnerPortal();
     if(isShopSignup) {
       const {error:shopError}=await db.from('shops').insert({owner_id:user.id,name:shopName,phone,address:shopAddress,village:'Liliya Mota',status:'pending'});
       if(shopError) throw shopError;
