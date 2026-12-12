@@ -287,7 +287,7 @@
 
 <dialog id="checkoutDialog" class="modal">
   <form class="modal-card" id="checkoutForm">
-    <button class="close-button" type="button" data-close="checkoutDialog" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
+    <button class="close-button" type="button" data-close="checkoutDialog" aria-label="Close" onclick="closeDialog('noticeDialog')">×</button>
 
     <p class="eyebrow">DELIVERY DETAILS</p>
     <h2>Where should we deliver?</h2>
@@ -413,7 +413,7 @@
     <h2 id="noticeTitle">Notice</h2>
     <p id="noticeText"></p>
     <button class="primary-button full-width" type="button"
-            data-close="noticeDialog">OK</button>
+            onclick="closeDialog('noticeDialog')">OK</button>
   </div>
 </dialog>
 
@@ -422,7 +422,7 @@
   <p>Local shopping • Liliya Mota, Gujarat</p>
 </footer>
 
-<script src="/app.js?v=34"></script>
+<script src="/app.js?v=35"></script>
 
 <dialog id="ownerPortalDialog" class="modal"><div class="modal-card"><button id="ownerPortalClose" class="close-button" type="button">×</button><p class="eyebrow">SHOP OWNER PANEL</p><h2 id="ownerShopTitle">My shop</h2><p id="ownerShopStatus" class="fine-print"></p><div class="admin-toolbar"><strong>My products</strong><button id="ownerAddProduct" class="primary-button" type="button">+ Add product</button></div><div id="ownerProductList"></div></div></dialog>
 </body>
