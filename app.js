@@ -429,9 +429,9 @@ function renderDeliveryTotals() {
   if ($('cartTotal')) $('cartTotal').textContent = money(subtotal);
   if ($('checkoutSubtotal')) $('checkoutSubtotal').textContent = money(subtotal);
   if ($('deliveryFee')) $('deliveryFee').textContent =
-    deliveryQuoteReady ? money(deliveryFee) : 'Calculating…';
+    deliveryQuoteReady ? money(deliveryFee) : 'Choose location';
   if ($('checkoutTotal')) $('checkoutTotal').textContent =
-    deliveryQuoteReady ? money(cartTotal()) : money(subtotal);
+    deliveryQuoteReady ? money(cartTotal()) : 'Choose location';
 }
 
 async function calculateDelivery() {
@@ -439,8 +439,11 @@ async function calculateDelivery() {
   const village = $('deliveryVillage')?.value.trim() || '';
   const address = $('deliveryAddress')?.value.trim() || '';
   if (!village || (!address && !selectedDeliveryCoords)) {
-    if (/^liliya\s*mota$/i.test(village)) { deliveryDistanceKm=0; deliveryFee=20; deliveryQuoteReady=true; $('deliveryQuoteStatus').textContent='Within Liliya Mota: flat ₹20 delivery.'; renderDeliveryTotals(); return; }
-    $('deliveryQuoteStatus').textContent='Choose your location on the map or enter your address to calculate delivery.';
+    deliveryDistanceKm = 0;
+    deliveryFee = 0;
+    deliveryQuoteReady = false;
+    $('deliveryQuoteStatus').textContent = 'Enter your house/street address or choose your exact delivery point on the map.';
+    renderDeliveryTotals();
     return;
   }
 
@@ -594,12 +597,12 @@ function openCheckout() {
   const saved = pendingCheckoutData || {};
   pendingCheckoutData = null;
   pendingPayment = false;
-  deliveryFee = saved.deliveryFee == null ? 20 : Number(saved.deliveryFee);
+  deliveryFee = saved.deliveryFee == null ? 0 : Number(saved.deliveryFee);
   deliveryDistanceKm = Number(saved.deliveryDistanceKm || 0);
-  deliveryQuoteReady = saved.deliveryQuoteReady == null ? true : Boolean(saved.deliveryQuoteReady);
+  deliveryQuoteReady = saved.deliveryQuoteReady == null ? false : Boolean(saved.deliveryQuoteReady);
   $('deliveryQuoteStatus').textContent = deliveryQuoteReady
     ? (deliveryDistanceKm ? 'Road distance: '+deliveryDistanceKm.toFixed(1)+' km. Delivery: '+money(deliveryFee) : 'Within Liliya Mota: ₹20 delivery')
-    : 'Choose your delivery location. The delivery fee will calculate automatically.';
+    : 'Enter your delivery address or use your current location. Delivery charge will calculate automatically.';
   renderDeliveryTotals();
   $('deliveryName').value = saved.name || customerDetails?.name || '';
   $('deliveryPhone').value = saved.phone || customerDetails?.phone || '';
@@ -619,10 +622,8 @@ function openCheckout() {
   },250);
   $('payButton').textContent='Place order';
   $('checkoutDialog').showModal();
-  if (!saved.deliveryQuoteReady && !selectedDeliveryCoords && /^liliya\s*mota$/i.test($('deliveryVillage').value.trim())) {
-    deliveryFee=20; deliveryDistanceKm=0; deliveryQuoteReady=true;
-    $('deliveryQuoteStatus').textContent='Within Liliya Mota: flat ₹20 delivery.';
-    renderDeliveryTotals();
+  if (!deliveryQuoteReady && ($('deliveryAddress').value.trim() || selectedDeliveryCoords)) {
+    calculateDelivery();
   }
 }
 
@@ -662,12 +663,18 @@ async function submitManualOrder(e) {
   e.preventDefault();
 
   if (!cart.length) { showNotice('Empty cart','Add products before checkout.'); return; }
+  const addressText = $('deliveryAddress').value.trim();
+  const villageText = $('deliveryVillage').value.trim();
+  if (!villageText || (!addressText && !selectedDeliveryCoords)) {
+    showNotice('Delivery location required', 'Enter your house/street address or tap Use my current location and confirm the map point.');
+    return;
+  }
   if (!deliveryQuoteReady) {
-    showNotice('Calculate delivery first', 'Enter your address and tap Calculate delivery before placing the order.');
+    showNotice('Delivery charge not ready', 'Wait for the delivery charge to calculate. Check the address or choose your map location again.');
     return;
   }
   const customerName=$('deliveryName').value.trim();
-  const customerPhone=$('deliveryPhone').value.replace(/\\D/g,'');
+  const customerPhone=$('deliveryPhone').value.replace(/\D/g,'');
   if(customerName.length<2 || customerPhone.length!==10) {
     showNotice('Delivery details required','Enter the customer name and a valid 10-digit mobile number.');
     return;
@@ -1111,6 +1118,13 @@ async function loadAdminOrders() {
     }).join('');
     const status = o.status || 'pending';
     const customer=customerById.get(o.user_id);
+    const shipping = o.shipping_address && typeof o.shipping_address === 'object' ? o.shipping_address : {};
+    const deliveryLabel = [shipping.address, shipping.village, shipping.landmark].filter(Boolean).join(', ');
+    const deliveryPhone = shipping.phone || customer?.phone || '';
+    const mapQuery = shipping.latitude != null && shipping.longitude != null
+      ? shipping.latitude + ',' + shipping.longitude
+      : [shipping.address, shipping.village, shipping.landmark, 'Amreli, Gujarat, India'].filter(Boolean).join(', ');
+    const deliveryMapUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(mapQuery);
     const canCancel=!['cancelled','delivered','completed'].includes(status);
     const nextAction=status==='pending_availability'||status==='pending'
       ? '<button data-order-status="'+safe(o.id)+'" data-status="confirmed">Confirm available</button>'
@@ -1119,10 +1133,12 @@ async function loadAdminOrders() {
         : '';
     return '<div class="order-card"><div><strong>Order ' + safe(String(o.id).slice(0,8)) +
       '</strong><small>' + safe(new Date(o.created_at).toLocaleString()) +
-      '</small><small>Customer: ' + safe(customer?.full_name || 'Customer') + ' • ' + safe(customer?.phone || 'Phone unavailable') + '</small>' +
-      '<small>Total: ' + money(o.total_amount) + '</small>' +
+      '</small><small>Customer: ' + safe(shipping.name || customer?.full_name || 'Customer') + ' • ' + safe(deliveryPhone || 'Phone unavailable') + '</small>' +
+      '<small>Total: ' + money(o.total_amount) + ' (including delivery ' + money(Number(shipping.delivery_fee || 0)) + ')</small>' +
       '<div class="order-line-items">' + (lines || '<small>Items unavailable</small>') + '</div>' +
-      '<small>Delivery: ' + safe(o.shipping_address || '') + '</small>' +
+      '<small>Deliver to: ' + safe(deliveryLabel || 'Address not provided') + '</small>' +
+      (shipping.latitude != null && shipping.longitude != null ? '<small>GPS: ' + safe(String(shipping.latitude)) + ', ' + safe(String(shipping.longitude)) + '</small>' : '') +
+      '<a class="text-button" href="' + safe(deliveryMapUrl) + '" target="_blank" rel="noopener">Open delivery location in Maps ↗</a>' +
       (customer?.is_banned?'<small class="admin-warning">Customer is blocked</small>':'') +
       '</div><div class="admin-actions"><span class="status-pill">' + safe(status) + '</span>' +
       nextAction + (canCancel?'<button data-order-status="' + safe(o.id) + '" data-status="cancelled">Cancel</button>':'') +
