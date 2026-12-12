@@ -1105,7 +1105,7 @@ async function deleteCategory(id) {
   selectedCategory = 'all'; await loadStore(); await loadAdminCategories();
 }
 
-let activeView = 'cart';
+let activeView = 'home';
 const viewOrder = ['home','cart','orders','admin','product'];
 
 function resizeActiveView() {
@@ -1219,7 +1219,7 @@ function bindEvents() {
 
 async function initStore() {
   $('year').textContent = new Date().getFullYear();
-  await switchView('cart');
+  await switchView('home');
   renderCart();
   bindEvents();
   await refreshSession();
