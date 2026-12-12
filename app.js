@@ -304,6 +304,8 @@ async function loadStore() {
   renderCategories();
   renderProducts();
   applyTheme();
+  // Recalculate Home panel height after async products/categories load.
+  resizeActiveView();
 }
 
 // ==========================================
@@ -336,6 +338,7 @@ function renderCategories() {
       applyTheme();
       renderCategories();
       renderProducts();
+      resizeActiveView();
     };
   });
 }
@@ -1219,7 +1222,7 @@ function bindEvents() {
   $('deliveryAddress').addEventListener('input', () => { selectedDeliveryCoords = null; deliveryQuoteReady = false; deliveryFee = 0; renderDeliveryTotals(); });
   $('deliveryAddress').addEventListener('blur', () => calculateDelivery());
   $('languageToggle').addEventListener('click', () => setLanguage(language === 'en' ? 'gu' : 'en'));
-  $('searchInput').addEventListener('input', renderProducts);
+  $('searchInput').addEventListener('input', () => { renderProducts(); resizeActiveView(); });
   $('homeNav').addEventListener('click', () => navigateToView('home'));
   $('cartNav').addEventListener('click', () => navigateToView('cart'));
   $('ordersNav').addEventListener('click', () => navigateToView('orders'));
