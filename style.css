@@ -1166,3 +1166,6 @@ main > #adminPanel.hidden { display:none !important; }
 .modal-card .close-button{width:48px;height:48px;min-width:48px;min-height:48px;top:10px;right:10px;z-index:10;display:grid;place-items:center;font-size:27px;line-height:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .modal-card .close-button:active{background:#dedede;transform:scale(.96)}
 #customerAuthMode{margin-top:10px;min-height:46px;padding:11px 14px;border-radius:10px;border:1px solid var(--border);background:#f7f8f7;color:var(--ink);font-size:14px;font-weight:700}
+
+/* Launch on the Home panel; JavaScript changes the track only after navigation. */
+#viewTrack{transform:translate3d(0,0,0)}
