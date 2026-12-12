@@ -412,13 +412,13 @@ async function calculateDelivery() {
 }
 
 function renderCart(){
- const count=cart.length,label=String(count);
+ const count=cart.reduce((sum,item)=>sum+Number(item.quantity||0),0),label=String(Number.isInteger(count)?count:count.toFixed(2));
  $('cartCount').textContent=label;$('navCartCount').textContent=label;$('navCartCount').classList.toggle('hidden',count<=0);
  $('cartTotal').textContent=money(cartTotal());renderDeliveryTotals();
  if(!cart.length){$('cartItems').innerHTML='<p class="cart-empty">Your cart is empty.</p>';return;}
  $('cartItems').innerHTML=cart.map(item=>{const p=products.find(x=>x.id===item.id),image=p?.image_url?`<img class="cart-product-image" src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.style.visibility='hidden'">`:'<span class="cart-product-image cart-product-placeholder">🛍️</span>';
- return `<div class="cart-row">${image}<div class="cart-row-name"><strong>${safe(p?.name||'Product')}</strong><small>${money(p?.price)} × ${safe(formatQuantity(p,item.quantity))}</small><strong class="cart-line-total">${money(Number(p?.price||0)*item.quantity)}</strong></div><div class="quantity-controls"><button data-minus="${safe(item.id)}" aria-label="Decrease quantity">−</button><strong>${safe(formatQuantity(p,item.quantity))}</strong><button data-plus="${safe(item.id)}" aria-label="Increase quantity">+</button></div></div>`;}).join('');
- document.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>changeQty(b.dataset.minus,-1));document.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>changeQty(b.dataset.plus,1));
+ return `<div class="cart-row">${image}<div class="cart-row-name"><strong>${safe(p?.name||'Product')}</strong><small>${money(p?.price)} × ${safe(formatQuantity(p,item.quantity))}</small><strong class="cart-line-total">${money(Number(p?.price||0)*item.quantity)}</strong></div><div class="quantity-controls"><button data-minus="${safe(item.id)}" aria-label="Decrease quantity">−</button><strong>${safe(formatQuantity(p,item.quantity))}</strong><button data-plus="${safe(item.id)}" aria-label="Increase quantity">+</button><button class="cart-remove-button" data-remove="${safe(item.id)}" aria-label="Remove ${safe(p?.name||"product")}">×</button></div></div>`;}).join('');
+ document.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>changeQty(b.dataset.minus,-1));document.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>changeQty(b.dataset.plus,1));document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cart=cart.filter(item=>item.id!==b.dataset.remove);renderCart();});
 }
 
 function setLanguage(next) {
