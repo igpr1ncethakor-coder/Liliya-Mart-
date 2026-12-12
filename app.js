@@ -1299,6 +1299,7 @@ function bindEvents() {
   $('languageToggle').addEventListener('click', () => setLanguage(language === 'en' ? 'gu' : 'en'));
   $('searchInput').addEventListener('input', () => { renderProducts(); resizeActiveView(); });
   $('homeNav').addEventListener('click', () => navigateToView('home'));
+  $('localShopNav').addEventListener('click', openShopDirectory);
   $('cartNav').addEventListener('click', () => navigateToView('cart'));
   $('ordersNav').addEventListener('click', () => navigateToView('orders'));
   $('adminNav').addEventListener('click', () => navigateToView('admin'));
