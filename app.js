@@ -373,6 +373,24 @@ function renderCategories() {
 // PRODUCTS
 // ==========================================
 
+function localizedUnit(unit) {
+  if (language !== 'gu') return unit || '1 piece';
+  return String(unit || '1 piece')
+    .replace(/kilograms?/gi, 'કિલો').replace(/\bkg\b/gi, 'કિલો')
+    .replace(/\bml\b/gi, 'મિ.લી.').replace(/\bl\b/gi, 'લિટર')
+    .replace(/\bgrams?\b/gi, 'ગ્રામ').replace(/\bg\b/gi, 'ગ્રામ')
+    .replace(/\bpieces?\b/gi, 'નંગ').replace(/\bpack of\b/gi, 'પેકેટ')
+    .replace(/\bpack\b/gi, 'પેકેટ').replace(/\bbar\b/gi, 'બાર')
+    .replace(/\bbunch\b/gi, 'ઝૂડો').replace(/\bdozen\b/gi, 'ડઝન')
+    .replace(/\bsachet\b/gi, 'સેચેટ');
+}
+function localizedCategory(product) {
+  const category = categories.find(c => c.id === product?.category_id) ||
+    categories.find(c => c.name?.toLowerCase() === product?.category?.toLowerCase());
+  if (language === 'gu') return category?.name_gu || category?.name || 'વસ્તુ';
+  return category?.name || product?.category || 'Product';
+}
+
 function productMatches(product, query) {
   return !query || [
     product.name,
@@ -387,9 +405,9 @@ function productMatches(product, query) {
 function renderProducts(gridId='productGrid', countId='productCount', emptyId='emptyState'){
  const query=gridId==='shopProductGrid'?'':$('searchInput').value.trim().toLowerCase(),category=categories.find(c=>c.id===selectedCategory);
  const list=products.filter(p=>(selectedCategory==='all'||p.category_id===selectedCategory||p.category===category?.name)&&(selectedShopFilter==='all'||p.shop_id===selectedShopFilter)&&productMatches(p,query)).filter(p=>p.active!==false);
- $(countId).textContent=`${list.length} items`;
+ $(countId).textContent=language==='gu'?`${list.length} વસ્તુઓ`:`${list.length} items`;
  $(gridId).innerHTML=list.map(p=>{const image=p.image_url?`<img src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.remove()">`:emojiFor(p.category);
- return `<article class="product-card" data-product-card="${safe(p.id)}" tabindex="0" role="button"><div class="product-visual">${image}</div><h3>${safe(language==='gu'?p.name_gu||p.name:p.name)}</h3><div class="product-unit">${safe(p.unit||'1 piece')}</div>${p.shop_id&&shops.find(s=>s.id===p.shop_id)?'<div class="product-shop-name">🏪 '+safe(shops.find(s=>s.id===p.shop_id).name)+'</div>':''}<div class="product-bottom"><span class="product-price">${money(p.price)}</span><button class="add-button" data-add="${safe(p.id)}" type="button">Choose</button></div></article>`;}).join('');
+ return `<article class="product-card" data-product-card="${safe(p.id)}" tabindex="0" role="button"><div class="product-visual">${image}</div><h3>${safe(language==='gu'?p.name_gu||p.name:p.name)}</h3><div class="product-unit">${safe(localizedUnit(p.unit))}</div>${p.shop_id&&shops.find(s=>s.id===p.shop_id)?'<div class="product-shop-name">🏪 '+safe(shops.find(s=>s.id===p.shop_id).name)+'</div>':''}<div class="product-bottom"><span class="product-price">${money(p.price)}</span><button class="add-button" data-add="${safe(p.id)}" type="button">${language==='gu'?'પસંદ કરો':'Choose'}</button></div></article>`;}).join('');
  $(emptyId).classList.toggle('hidden',list.length>0);
  document.querySelectorAll('[data-product-card]').forEach(card=>{card.addEventListener('click',e=>{if(!e.target.closest('button'))openProductDetails(card.dataset.productCard);});card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openProductDetails(card.dataset.productCard);}});});
  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=e=>{e.stopPropagation();openProductDetails(b.dataset.add);});
@@ -402,9 +420,9 @@ let selectedDetailProduct=null,selectedDetailQuantity=1;
 function openProductDetails(id){
  const p=products.find(x=>x.id===id);if(!p)return;selectedDetailProduct=p;selectedDetailQuantity=isWeightProduct(p)?0.25:1;
  $('detailImage').src=p.image_url||'';$('detailImage').classList.toggle('hidden',!p.image_url);
- $('detailName').textContent=language==='gu'?p.name_gu||p.name:p.name;$('detailCategory').textContent=p.category||'Product';
- $('detailDescription').textContent=p.description||'Quality product sourced from local shops after your order.';
- $('detailPrice').textContent=money(p.price);$('detailUnit').textContent='per '+(p.unit||'unit');
+ $('detailName').textContent=language==='gu'?p.name_gu||p.name:p.name;$('detailCategory').textContent=localizedCategory(p);
+ $('detailDescription').textContent=language==='gu'?(p.description==='Starter catalogue item. Price can be edited by store admin.'?'સ્થાનિક દુકાનમાંથી ઉપલબ્ધતા મુજબ આપવામાં આવશે.':(p.description||'ઓર્ડર મળ્યા પછી સ્થાનિક દુકાનમાંથી વસ્તુ મેળવવામાં આવશે.')):(p.description||'Quality product sourced from local shops after your order.');
+ $('detailPrice').textContent=money(p.price);$('detailUnit').textContent=language==='gu'?'પ્રતિ '+localizedUnit(p.unit):'per '+(p.unit||'unit');
  const opts=isWeightProduct(p)?[{q:.25,l:'250 g'},{q:.5,l:'500 g'},{q:.75,l:'750 g'},{q:1,l:'1 kg'},{q:2,l:'2 kg'},{q:5,l:'5 kg'}]:[{q:1,l:'1'},{q:2,l:'2'},{q:3,l:'3'},{q:4,l:'4'},{q:5,l:'5'}];
  $('detailQuantityOptions').innerHTML=opts.map(o=>`<button type="button" class="quantity-option ${o.q===selectedDetailQuantity?'selected':''}" data-detail-qty="${o.q}">${o.l}</button>`).join('');
  document.querySelectorAll('[data-detail-qty]').forEach(b=>b.onclick=()=>{selectedDetailQuantity=Number(b.dataset.detailQty);document.querySelectorAll('[data-detail-qty]').forEach(x=>x.classList.toggle('selected',x===b));updateDetailTotal();});
@@ -527,6 +545,7 @@ function setLanguage(next) {
   renderCategories();
   renderProducts();
   renderCart();
+  if (selectedDetailProduct) openProductDetails(selectedDetailProduct.id);
 }
 
 
@@ -1236,8 +1255,8 @@ async function saveEditor(e) {
       shop_id:profile?.is_admin ? (editingProductShopId || null) : ownerShop.id
     };
     table = 'products';
-    if (!payload.name || !Number.isFinite(payload.price) || payload.price < 0) {
-      showNotice('Check product details', 'Enter a product name and valid price.'); return;
+    if (!payload.name || !payload.name_gu || !Number.isFinite(payload.price) || payload.price < 0) {
+      showNotice('Check product details', 'Enter the product name in both English and Gujarati, and a valid price.'); return;
     }
   } else {
     payload = {
