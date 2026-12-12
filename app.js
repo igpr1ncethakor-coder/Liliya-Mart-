@@ -201,6 +201,7 @@ async function customerAuthSubmit(e) {
       return;
     }
     await refreshSession();
+    if(customerAuthMode==='login' && !profile?.is_admin) await loadOwnerPortal();
     if(isShopSignup) {
       const {error:shopError}=await db.from('shops').insert({owner_id:user.id,name:shopName,phone,address:shopAddress,village:'Liliya Mota',status:'pending'});
       if(shopError) throw shopError;
@@ -232,7 +233,7 @@ async function loadProfile() {
 }
 
 function renderAccountButton() {
-  $('customerLoginButton').textContent = profile?.is_admin ? 'Admin' : (user ? 'Account' : 'Login');
+  $('customerLoginButton').textContent = profile?.is_admin ? 'Admin' : (ownerShop ? 'My Shop' : (user ? 'Account' : 'Login'));
   $('adminNav').classList.toggle('hidden', !profile?.is_admin);
 }
 
@@ -280,7 +281,8 @@ async function handleAccount() {
     await switchView('admin');
     return;
   }
-  openAuth();
+  if (ownerShop) { await loadOwnerPortal(); return; }
+  openCustomerAuth();
 }
 
 // LOAD STORE
@@ -1167,7 +1169,8 @@ async function uploadProductPhoto() {
 
 async function saveEditor(e) {
   e.preventDefault();
-  if (!profile?.is_admin) return;
+  if (!profile?.is_admin && !ownerShop) return;
+  if (!profile?.is_admin && editingType !== 'product') return;
   const id = $('editId').value;
   let table, payload;
   if (editingType === 'product') {
