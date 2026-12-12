@@ -1329,13 +1329,20 @@ function resizeActiveView() {
 
 async function switchView(view) {
   if (!viewOrder.includes(view)) view = 'home';
-  activeView = view;
+  const previousIndex = viewOrder.indexOf(activeView);
   const index = viewOrder.indexOf(view);
+  const direction = index >= previousIndex ? 'view-slide-from-right' : 'view-slide-from-left';
+  activeView = view;
   $('viewTrack').style.transform = 'none';
   document.querySelectorAll('.app-view').forEach((panel, i) => {
     const isActive = i === index;
+    panel.classList.remove('view-slide-from-left', 'view-slide-from-right');
     panel.setAttribute('aria-hidden', isActive ? 'false' : 'true');
     panel.inert = !isActive;
+    if (isActive && previousIndex !== index) {
+      void panel.offsetWidth;
+      panel.classList.add(direction);
+    }
   });
   document.querySelectorAll('.bottom-nav .nav-item').forEach(button => {
     button.classList.toggle('active', button.id === ({
@@ -1417,17 +1424,7 @@ function bindEvents() {
   $('adminCustomerSearch').addEventListener('input', () => loadAdminCustomers());
   $('manageCustomersFromDashboard').addEventListener('click', () => openCustomerManagement(null));
 
-  let touchStartX=0, touchStartY=0;
-  $('viewTrack').addEventListener('touchstart',event=>{
-    const t=event.changedTouches[0];touchStartX=t.clientX;touchStartY=t.clientY;
-  },{passive:true});
-  $('viewTrack').addEventListener('touchend',event=>{
-    const t=event.changedTouches[0];
-    const dx=t.clientX-touchStartX,dy=t.clientY-touchStartY;
-    if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.25)return;
-    const nextIndex=Math.max(0,Math.min(viewOrder.length-1,viewOrder.indexOf(activeView)+(dx<0?1:-1)));
-    if(nextIndex!==viewOrder.indexOf(activeView))navigateToView(viewOrder[nextIndex]);
-  },{passive:true});
+  // Page changes happen only through navigation controls, never touch swipes.
   // Dialog close buttons use native close() actions directly.
   document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', async () => {
     document.querySelectorAll('[data-tab]').forEach(x => x.classList.remove('active'));
