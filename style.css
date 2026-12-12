@@ -1076,10 +1076,11 @@ main > #adminPanel.hidden { display:none !important; }
 #pStock{width:100%;min-height:44px;padding:11px 12px;border:1px solid #dfe5df;border-radius:10px;background:#fff;color:#252525;font-size:14px}
 
 
-/* Horizontal page navigation for Home, Cart, Orders and Admin */
+/* Stable single-page navigation: show one screen at a time. */
 #home{overflow:hidden}
-.view-track{display:flex;align-items:flex-start;width:100%;max-width:100%;overflow:hidden;transition:transform .32s cubic-bezier(.22,.7,.2,1);will-change:transform}
-.app-view{flex:0 0 100%;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden}
+.view-track{display:block;width:100%;max-width:100%;overflow:hidden;transform:none!important;transition:none;will-change:auto}
+.view-track>.app-view{display:none;flex:none;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden}
+.view-track>.app-view[aria-hidden="false"]{display:block}
 #cartSection.app-view,#ordersPanel.app-view,#adminPanel.app-view{margin-top:18px;min-height:55vh}
 .view-track .app-view[aria-hidden="true"]{pointer-events:none}
 .admin-insight-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:18px 0}
