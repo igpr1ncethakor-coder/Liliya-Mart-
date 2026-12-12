@@ -180,7 +180,13 @@ async function customerAuthSubmit(e) {
     }
     await refreshSession();
     $('customerAuthDialog').close();
-    showNotice(customerAuthMode==='login'?'Welcome back':'Account created','You are signed in to Liliya Mart.');
+    if (profile?.is_admin) {
+      await loadAdmin();
+      await switchView('admin');
+      showNotice('Admin signed in','Welcome back. Store management is ready.');
+    } else {
+      showNotice(customerAuthMode==='login'?'Welcome back':'Account created','You are signed in to Liliya Mart.');
+    }
   } catch(error) {
     $('customerAuthMessage').textContent=error.message||'Could not sign in.';
   } finally {button.disabled=false;}
@@ -195,7 +201,7 @@ async function loadProfile() {
 }
 
 function renderAccountButton() {
-  $('accountButton').textContent = profile?.is_admin ? (profile.full_name || 'Admin') : 'Admin';
+  $('customerLoginButton').textContent = profile?.is_admin ? 'Admin' : (user ? 'Account' : 'Login');
   $('adminNav').classList.toggle('hidden', !profile?.is_admin);
 }
 
@@ -1187,13 +1193,11 @@ async function navigateToView(view) {
 }
 
 function bindEvents() {
-  $('authForm').addEventListener('submit', authSubmit);
   $('customerAuthForm').addEventListener('submit', customerAuthSubmit);
   $('customerLoginButton').addEventListener('click', openCustomerAuth);
   $('customerAuthMode').addEventListener('click', () => { customerAuthMode=customerAuthMode==='login'?'signup':'login'; $('customerAuthTitle').textContent=customerAuthMode==='login'?'Customer login':'Create account'; $('customerAuthSubmit').textContent=customerAuthMode==='login'?'Sign in':'Create account'; $('customerAuthMode').textContent=customerAuthMode==='login'?'Create a new account':'Already have an account? Sign in'; $('customerAuthMessage').textContent=''; });
   $('checkoutForm').addEventListener('submit', submitManualOrder);
   $('editForm').addEventListener('submit', saveEditor);
-  $('accountButton').addEventListener('click', handleAccount);
   $('checkoutButton').addEventListener('click', openCheckout);
   $('detailAddButton').addEventListener('click', () => { if (!selectedDetailProduct) return; addToCart(selectedDetailProduct.id, selectedDetailQuantity); switchView('home'); });
   $('detailBackButton').addEventListener('click', () => switchView('home'));
