@@ -332,8 +332,8 @@ function updateDetailTotal(){if(selectedDetailProduct)$('detailTotal').textConte
 function addToCart(id,quantity=1){
  const p=products.find(x=>x.id===id);if(!p)return;const item=cart.find(x=>x.id===id);
  if(!item)cart.push({id,quantity});else item.quantity=Number((item.quantity+quantity).toFixed(3));
- renderCart();const toast=$('cartToast');toast.textContent=p.name+' • '+formatQuantity(p,quantity)+' added to cart';toast.classList.add('visible');
- clearTimeout(window.__cartToastTimer);window.__cartToastTimer=setTimeout(()=>toast.classList.remove('visible'),2400);
+ renderCart();const totalItems=cart.reduce((sum,item)=>sum+Number(item.quantity||0),0);const toast=$('cartToast');toast.textContent='🛒 '+(Number.isInteger(totalItems)?totalItems:totalItems.toFixed(2));toast.classList.add('visible');
+ clearTimeout(window.__cartToastTimer);window.__cartToastTimer=setTimeout(()=>toast.classList.remove('visible'),2200);
 }
 function changeQty(id,direction){const item=cart.find(x=>x.id===id),p=products.find(x=>x.id===id);if(!item||!p)return;item.quantity=Number((item.quantity+direction*quantityStep(p)).toFixed(3));cart=cart.filter(x=>x.quantity>0.0001);renderCart();}
 function cartSubtotal(){return cart.reduce((sum,item)=>{const p=products.find(x=>x.id===item.id);return sum+Number(p?.price||0)*item.quantity;},0);}
@@ -600,7 +600,7 @@ async function submitManualOrder(e) {
   try {
     if (!user) {
       const {data:anonymousSession,error:anonymousError}=await db.auth.signInAnonymously();
-      if(anonymousError) throw new Error('Guest checkout could not start. Enable Anonymous Sign-Ins in Supabase Authentication settings. '+anonymousError.message);
+      if(anonymousError) throw new Error('Checkout needs Supabase Anonymous Sign-Ins enabled. In Supabase open Authentication → Sign In / Providers → Anonymous Sign-Ins, turn it ON, then retry. '+anonymousError.message);
       user=anonymousSession.user;
     }
 
@@ -1157,7 +1157,7 @@ function bindEvents() {
   $('editForm').addEventListener('submit', saveEditor);
   $('accountButton').addEventListener('click', handleAccount);
   $('checkoutButton').addEventListener('click', openCheckout);
-  $('detailAddButton').addEventListener('click', () => { if (!selectedDetailProduct) return; addToCart(selectedDetailProduct.id, selectedDetailQuantity); switchView('cart'); });
+  $('detailAddButton').addEventListener('click', () => { if (!selectedDetailProduct) return; addToCart(selectedDetailProduct.id, selectedDetailQuantity); switchView('home'); });
   $('detailBackButton').addEventListener('click', () => switchView('home'));
   $('useCurrentLocation').addEventListener('click', useCurrentLocation);
   $('deliveryVillage').addEventListener('change', () => { selectedDeliveryCoords = null; calculateDelivery(); });
