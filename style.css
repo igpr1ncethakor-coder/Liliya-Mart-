@@ -1211,3 +1211,31 @@ main > #adminPanel.hidden { display:none !important; }
 .detail-page-card .detail-add-row{position:sticky!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;z-index:5;background:#fff!important;padding:9px 0 4px!important;margin-top:5px!important;box-shadow:0 -6px 12px #ffffffd9!important}
 .detail-add-row .primary-button{min-height:44px!important;padding:10px 16px!important}
 @media(min-width:700px){.detail-page-image-wrap{width:190px!important;height:190px!important}.product-detail-page{max-width:620px;margin:0 auto}}
+
+
+/* Product detail: show the complete product photo at a useful inspection size. */
+.detail-page-image-wrap{
+  width:min(100%,300px)!important;
+  height:auto!important;
+  aspect-ratio:1/1!important;
+  margin:0 auto 16px!important;
+  background:#fff!important;
+  border-radius:18px!important;
+}
+.detail-page-image-wrap .detail-image{
+  width:100%!important;
+  height:100%!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  padding:8px!important;
+}
+
+/* Smooth page movement is triggered by bottom-nav / in-app buttons only. */
+.view-track>.app-view.view-slide-from-right{animation:liliyaPageFromRight .24s ease-out both}
+.view-track>.app-view.view-slide-from-left{animation:liliyaPageFromLeft .24s ease-out both}
+@keyframes liliyaPageFromRight{from{opacity:.72;transform:translate3d(28px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes liliyaPageFromLeft{from{opacity:.72;transform:translate3d(-28px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@media(prefers-reduced-motion:reduce){
+  .view-track>.app-view.view-slide-from-right,
+  .view-track>.app-view.view-slide-from-left{animation:none}
+}
