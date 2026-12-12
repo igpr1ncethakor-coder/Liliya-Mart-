@@ -1078,8 +1078,8 @@ main > #adminPanel.hidden { display:none !important; }
 
 /* Horizontal page navigation for Home, Cart, Orders and Admin */
 #home{overflow:hidden}
-.view-track{display:flex;align-items:flex-start;width:600%;transition:transform .32s cubic-bezier(.22,.7,.2,1);will-change:transform}
-.app-view{flex:0 0 16.666667%;width:16.666667%;min-width:0;box-sizing:border-box}
+.view-track{display:flex;align-items:flex-start;width:700%;transition:transform .32s cubic-bezier(.22,.7,.2,1);will-change:transform}
+.app-view{flex:0 0 14.285714%;width:14.285714%;min-width:0;box-sizing:border-box}
 #cartSection.app-view,#ordersPanel.app-view,#adminPanel.app-view{margin-top:18px;min-height:55vh}
 .view-track .app-view[aria-hidden="true"]{pointer-events:none}
 .admin-insight-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:18px 0}
@@ -1181,3 +1181,13 @@ main > #adminPanel.hidden { display:none !important; }
 .bottom-nav #localShopNav small { white-space: nowrap; }
 
 .shop-directory-page{padding:22px 20px 35px;min-height:55vh}.shop-page-intro{color:var(--muted);margin:4px 0 18px}.shop-directory-list{display:grid;grid-template-columns:1fr;gap:12px}.shop-directory-page .shop-directory-card{margin:0;min-height:82px;padding:17px;border-radius:16px;box-shadow:0 2px 9px rgba(0,0,0,.035)}
+
+.shop-detail-page{padding:18px 20px 34px;min-height:55vh}
+.shop-detail-banner{position:relative;overflow:hidden;border-radius:20px;margin:14px 0 24px;min-height:190px;aspect-ratio:16/6;background:linear-gradient(135deg,#273449,#64748b)}
+.shop-detail-banner img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+.shop-detail-banner-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.65),rgba(0,0,0,.08))}
+.shop-detail-banner-title{position:absolute;left:20px;right:16px;bottom:18px;color:white}
+.shop-detail-banner-title p{font-size:11px;letter-spacing:2px;font-weight:800;margin:0 0 5px}
+.shop-detail-banner-title h2{font-size:25px;margin:0 0 4px;color:white}
+.shop-detail-banner-title span{font-size:13px;color:#fff}
+.shop-detail-products-heading{margin:20px 0}
