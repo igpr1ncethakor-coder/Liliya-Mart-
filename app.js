@@ -1268,7 +1268,7 @@ async function switchView(view) {
   if (!viewOrder.includes(view)) view = 'home';
   activeView = view;
   const index = viewOrder.indexOf(view);
-  $('viewTrack').style.transform = 'translate3d(-' + (index * (100 / viewOrder.length)) + '%,0,0)';
+  $('viewTrack').style.transform = 'translate3d(-' + (index * 100) + '%,0,0)';
   document.querySelectorAll('.app-view').forEach((panel, i) => {
     const isActive = i === index;
     panel.setAttribute('aria-hidden', isActive ? 'false' : 'true');
