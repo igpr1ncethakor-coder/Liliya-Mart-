@@ -1078,8 +1078,8 @@ main > #adminPanel.hidden { display:none !important; }
 
 /* Horizontal page navigation for Home, Cart, Orders and Admin */
 #home{overflow:hidden}
-.view-track{display:flex;align-items:flex-start;width:500%;transition:transform .32s cubic-bezier(.22,.7,.2,1);will-change:transform}
-.app-view{flex:0 0 20%;width:20%;min-width:0;box-sizing:border-box}
+.view-track{display:flex;align-items:flex-start;width:600%;transition:transform .32s cubic-bezier(.22,.7,.2,1);will-change:transform}
+.app-view{flex:0 0 16.666667%;width:16.666667%;min-width:0;box-sizing:border-box}
 #cartSection.app-view,#ordersPanel.app-view,#adminPanel.app-view{margin-top:18px;min-height:55vh}
 .view-track .app-view[aria-hidden="true"]{pointer-events:none}
 .admin-insight-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:18px 0}
@@ -1179,3 +1179,5 @@ main > #adminPanel.hidden { display:none !important; }
 .bottom-nav .nav-item { min-width: 0; }
 .bottom-nav #localShopNav span { font-size: 20px; }
 .bottom-nav #localShopNav small { white-space: nowrap; }
+
+.shop-directory-page{padding:22px 20px 35px;min-height:55vh}.shop-page-intro{color:var(--muted);margin:4px 0 18px}.shop-directory-list{display:grid;grid-template-columns:1fr;gap:12px}.shop-directory-page .shop-directory-card{margin:0;min-height:82px;padding:17px;border-radius:16px;box-shadow:0 2px 9px rgba(0,0,0,.035)}
