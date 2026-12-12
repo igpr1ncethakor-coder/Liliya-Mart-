@@ -74,6 +74,10 @@
     <div id="categoryGrid" class="category-grid"></div>
   </section>
 
+  <section class="section">
+    <div class="section-heading"><h2>Local shops</h2><button id="openShopDirectory" class="text-button" type="button">View all shops</button></div>
+    <div class="shop-directory-preview" id="shopDirectoryPreview">Browse approved shops around Liliya Mota.</div>
+  </section>
   <section class="section products-section">
     <div class="section-heading">
       <h2 data-en="Products" data-gu="વસ્તુઓ">Products</h2>
@@ -132,7 +136,7 @@
       <button class="tab-button" data-tab="adminProducts">Products</button>
       <button class="tab-button" data-tab="adminOrders">Orders</button>
       <button class="tab-button" data-tab="adminCustomers">Customers</button>
-      <button class="tab-button" data-tab="adminCategories">Categories</button>
+      <button class="tab-button" data-tab="adminCategories">Categories</button><button class="tab-button" data-tab="adminShops">Shops</button>
 
     </div>
 
@@ -169,6 +173,7 @@
       <div id="adminCustomerList"></div>
     </div>
 
+    <div id="adminShops" class="admin-tab hidden"><h3>Shop applications</h3><div id="adminShopList"></div></div>
     <div id="adminCategories" class="admin-tab hidden">
       <div class="admin-toolbar">
         <strong>Categories</strong>
@@ -254,6 +259,9 @@
     <input id="customerPassword" type="password" autocomplete="new-password" minlength="6" required>
     <button id="customerAuthSubmit" class="primary-button full-width" type="submit">Create account</button>
     <button id="customerAuthMode" class="secondary-button full-width" type="button">Already have an account? Sign in</button>
+    <div id="ownerShopNameField" class="hidden"><label class="field-label" for="ownerShopName">Shop name</label><input id="ownerShopName" maxlength="120"></div>
+    <div id="ownerShopAddressField" class="hidden"><label class="field-label" for="ownerShopAddress">Shop address</label><input id="ownerShopAddress" maxlength="240" placeholder="Shop address, Liliya Mota"></div>
+    <button id="shopOwnerMode" class="secondary-button full-width" type="button">Register as a shop owner</button>
     <p id="customerAuthMessage" class="fine-print" aria-live="polite"></p>
   </form>
 </dialog>
@@ -311,7 +319,10 @@
   </form>
 </dialog>
 
-<!-- PRODUCT AND CATEGORY EDITOR -->
+
+<dialog id="shopDirectoryDialog" class="modal"><div class="modal-card"><button id="shopDirectoryClose" class="close-button" type="button">×</button><h2>Local shops in Liliya Mota</h2><div id="shopDirectoryList"></div></div></dialog>
+<dialog id="ownerPortalDialog" class="modal"><div class="modal-card"><button id="ownerPortalClose" class="close-button" type="button">×</button><p class="eyebrow">SHOP OWNER PANEL</p><h2 id="ownerShopTitle">My shop</h2><p id="ownerShopStatus" class="fine-print"></p><div class="admin-toolbar"><strong>My products</strong><button id="ownerAddProduct" class="primary-button" type="button">+ Add product</button></div><div id="ownerProductList"></div></div></dialog>
+\n<!-- PRODUCT AND CATEGORY EDITOR -->
 
 <dialog id="editDialog" class="modal">
   <form class="modal-card" id="editForm">
