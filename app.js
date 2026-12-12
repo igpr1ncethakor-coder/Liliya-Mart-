@@ -152,33 +152,49 @@ function openAuth() {
   if (!$('authDialog').open) $('authDialog').showModal();
 }
 
-let customerAuthMode = 'login';
+let customerAuthMode = 'signup';
+function setCustomerAuthMode(mode) {
+  customerAuthMode=mode;
+  const isSignup=mode==='signup';
+  $('customerAuthTitle').textContent=isSignup?'Create your account':'Customer login';
+  $('customerAuthSubmit').textContent=isSignup?'Create account':'Sign in';
+  $('customerAuthMode').textContent=isSignup?'Already have an account? Sign in':'Create a new account';
+  $('customerNameField').classList.toggle('hidden',!isSignup);
+  $('customerPhoneField').classList.toggle('hidden',!isSignup);
+  $('customerName').required=isSignup;
+  $('customerPhone').required=isSignup;
+  $('customerPassword').autocomplete=isSignup?'new-password':'current-password';
+  $('customerAuthMessage').textContent='';
+}
 function openCustomerAuth() {
-  customerAuthMode = 'login';
-  $('customerAuthTitle').textContent = 'Customer login';
-  $('customerAuthSubmit').textContent = 'Sign in';
-  $('customerAuthMode').textContent = 'Create a new account';
-  $('customerAuthMessage').textContent = '';
-  $('customerPassword').value = '';
+  $('customerAuthForm').reset();
+  setCustomerAuthMode('signup');
   if (!$('customerAuthDialog').open) $('customerAuthDialog').showModal();
 }
 async function customerAuthSubmit(e) {
   e.preventDefault();
   const email=$('customerEmail').value.trim(), password=$('customerPassword').value;
+  const fullName=$('customerName').value.trim(), phone=$('customerPhone').value.trim();
   const button=$('customerAuthSubmit');
   if(!email || password.length<6){$('customerAuthMessage').textContent='Enter a valid email and password (at least 6 characters).';return;}
+  if(customerAuthMode==='signup' && (!fullName || !/^[0-9+() -]{10,16}$/.test(phone))){$('customerAuthMessage').textContent='Enter your full name and a valid phone number.';return;}
   button.disabled=true;
   $('customerAuthMessage').textContent=customerAuthMode==='login'?'Signing in...':'Creating account...';
   try {
     const result=customerAuthMode==='login'
       ? await db.auth.signInWithPassword({email,password})
-      : await db.auth.signUp({email,password});
+      : await db.auth.signUp({email,password,options:{data:{full_name:fullName,phone}}});
     if(result.error) throw result.error;
     if(customerAuthMode==='signup' && !result.data.session) {
-      $('customerAuthMessage').textContent='Supabase is still requiring email confirmation. Turn OFF Confirm email in Authentication settings to allow password-only registration.';
+      $('customerAuthMessage').textContent='Email confirmation is still enabled in Supabase. Turn OFF Confirm email in Authentication settings to allow registration without verification.';
       return;
     }
     await refreshSession();
+    if(customerAuthMode==='signup') {
+      const {error:profileError}=await db.from('profiles').update({full_name:fullName,phone}).eq('id',user.id);
+      if(profileError) console.warn('Profile details could not be saved:',profileError.message);
+      await loadProfile();
+    }
     $('customerAuthDialog').close();
     if (profile?.is_admin) {
       await loadAdmin();
@@ -1195,7 +1211,7 @@ async function navigateToView(view) {
 function bindEvents() {
   $('customerAuthForm').addEventListener('submit', customerAuthSubmit);
   $('customerLoginButton').addEventListener('click', openCustomerAuth);
-  $('customerAuthMode').addEventListener('click', () => { customerAuthMode=customerAuthMode==='login'?'signup':'login'; $('customerAuthTitle').textContent=customerAuthMode==='login'?'Customer login':'Create account'; $('customerAuthSubmit').textContent=customerAuthMode==='login'?'Sign in':'Create account'; $('customerAuthMode').textContent=customerAuthMode==='login'?'Create a new account':'Already have an account? Sign in'; $('customerAuthMessage').textContent=''; });
+  $('customerAuthMode').addEventListener('click', () => setCustomerAuthMode(customerAuthMode==='signup'?'login':'signup'));
   $('checkoutForm').addEventListener('submit', submitManualOrder);
   $('editForm').addEventListener('submit', saveEditor);
   $('checkoutButton').addEventListener('click', openCheckout);
