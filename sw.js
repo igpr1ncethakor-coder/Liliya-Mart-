@@ -1,4 +1,4 @@
-const CACHE_NAME = 'liliya-mart-v27';
+const CACHE_NAME = 'liliya-mart-v28';
 
 const APP_FILES = [
   '/',
