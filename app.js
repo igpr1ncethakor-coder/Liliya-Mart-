@@ -968,7 +968,7 @@ async function loadOwnerPortal(openDialog=true) {
   $('ownerProductList').innerHTML=ownerProducts.map(p=>'<div class="admin-row"><div><strong>'+safe(p.name)+'</strong><small>'+money(p.price)+' • '+(p.active?'Active':'Hidden')+'</small></div><button data-owner-edit="'+safe(p.id)+'">Edit</button><button data-owner-delete="'+safe(p.id)+'">Delete</button></div>').join('')||'<p>No products added yet.</p>';
   document.querySelectorAll('[data-owner-edit]').forEach(b=>b.onclick=()=>editProduct(b.dataset.ownerEdit));
   document.querySelectorAll('[data-owner-delete]').forEach(b=>b.onclick=()=>deleteProduct(b.dataset.ownerDelete));
-  if(openDialog) await switchView('admin');
+  if(openDialog && !$('ownerPortalDialog').open) $('ownerPortalDialog').showModal();
 }
 function renderShopDirectory() {
   const target=$('shopDirectoryList');
@@ -1286,6 +1286,7 @@ function bindEvents() {
   $('openShopDirectory').addEventListener('click', openShopDirectory);
   $('shopPageBack').addEventListener('click', () => switchView('home'));
   $('ownerAddProduct')?.addEventListener('click', () => editProduct(null));
+  $('ownerPortalClose').addEventListener('click', () => $('ownerPortalDialog').close());
   $('checkoutForm').addEventListener('submit', submitManualOrder);
   $('editForm').addEventListener('submit', saveEditor);
   $('checkoutButton').addEventListener('click', openCheckout);
