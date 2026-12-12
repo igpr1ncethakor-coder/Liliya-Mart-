@@ -1265,7 +1265,12 @@ function bindEvents() {
 
 async function initStore() {
   $('year').textContent = new Date().getFullYear();
+  // Always reset the horizontal page track to Home on a fresh app launch.
+  activeView = 'home';
+  $('viewTrack').style.transition = 'none';
+  $('viewTrack').style.transform = 'translate3d(0,0,0)';
   await switchView('home');
+  requestAnimationFrame(() => { $('viewTrack').style.transition = ''; });
   renderCart();
   bindEvents();
   await refreshSession();
