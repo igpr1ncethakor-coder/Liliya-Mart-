@@ -190,11 +190,7 @@ async function customerAuthSubmit(e) {
       return;
     }
     await refreshSession();
-    if(customerAuthMode==='signup') {
-      const {error:profileError}=await db.from('profiles').update({full_name:fullName,phone}).eq('id',user.id);
-      if(profileError) console.warn('Profile details could not be saved:',profileError.message);
-      await loadProfile();
-    }
+    if(customerAuthMode==='signup') await loadProfile();
     $('customerAuthDialog').close();
     if (profile?.is_admin) {
       await loadAdmin();
