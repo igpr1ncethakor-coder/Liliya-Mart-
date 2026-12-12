@@ -149,8 +149,43 @@ function openAuth() {
   $('authMessage').textContent = '';
   $('authSubmit').disabled = false;
   $('authSubmit').textContent = 'Sign in';
-  $('authDialog').showModal();
+  if (!$('authDialog').open) $('authDialog').showModal();
 }
+
+let customerAuthMode = 'login';
+function openCustomerAuth() {
+  customerAuthMode = 'login';
+  $('customerAuthTitle').textContent = 'Customer login';
+  $('customerAuthSubmit').textContent = 'Sign in';
+  $('customerAuthMode').textContent = 'Create a new account';
+  $('customerAuthMessage').textContent = '';
+  $('customerPassword').value = '';
+  if (!$('customerAuthDialog').open) $('customerAuthDialog').showModal();
+}
+async function customerAuthSubmit(e) {
+  e.preventDefault();
+  const email=$('customerEmail').value.trim(), password=$('customerPassword').value;
+  const button=$('customerAuthSubmit');
+  if(!email || password.length<6){$('customerAuthMessage').textContent='Enter a valid email and password (at least 6 characters).';return;}
+  button.disabled=true;
+  $('customerAuthMessage').textContent=customerAuthMode==='login'?'Signing in...':'Creating account...';
+  try {
+    const result=customerAuthMode==='login'
+      ? await db.auth.signInWithPassword({email,password})
+      : await db.auth.signUp({email,password});
+    if(result.error) throw result.error;
+    if(customerAuthMode==='signup' && !result.data.session) {
+      $('customerAuthMessage').textContent='Supabase is still requiring email confirmation. Turn OFF Confirm email in Authentication settings to allow password-only registration.';
+      return;
+    }
+    await refreshSession();
+    $('customerAuthDialog').close();
+    showNotice(customerAuthMode==='login'?'Welcome back':'Account created','You are signed in to Liliya Mart.');
+  } catch(error) {
+    $('customerAuthMessage').textContent=error.message||'Could not sign in.';
+  } finally {button.disabled=false;}
+}
+
 
 async function loadProfile() {
   if (!user) { profile = null; return; }
@@ -1153,6 +1188,9 @@ async function navigateToView(view) {
 
 function bindEvents() {
   $('authForm').addEventListener('submit', authSubmit);
+  $('customerAuthForm').addEventListener('submit', customerAuthSubmit);
+  $('customerLoginButton').addEventListener('click', openCustomerAuth);
+  $('customerAuthMode').addEventListener('click', () => { customerAuthMode=customerAuthMode==='login'?'signup':'login'; $('customerAuthTitle').textContent=customerAuthMode==='login'?'Customer login':'Create account'; $('customerAuthSubmit').textContent=customerAuthMode==='login'?'Sign in':'Create account'; $('customerAuthMode').textContent=customerAuthMode==='login'?'Create a new account':'Already have an account? Sign in'; $('customerAuthMessage').textContent=''; });
   $('checkoutForm').addEventListener('submit', submitManualOrder);
   $('editForm').addEventListener('submit', saveEditor);
   $('accountButton').addEventListener('click', handleAccount);
@@ -1194,15 +1232,7 @@ function bindEvents() {
     const nextIndex=Math.max(0,Math.min(viewOrder.length-1,viewOrder.indexOf(activeView)+(dx<0?1:-1)));
     if(nextIndex!==viewOrder.indexOf(activeView))navigateToView(viewOrder[nextIndex]);
   },{passive:true});
-  // Delegate close-button clicks so dialogs opened later are always closable.
-  document.addEventListener('click', event => {
-    const closeButton = event.target.closest('[data-close]');
-    if (closeButton) {
-      event.preventDefault();
-      event.stopPropagation();
-      closeDialog(closeButton.dataset.close);
-    }
-  });
+  // Dialog close buttons use native close() actions directly.
   document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', async () => {
     document.querySelectorAll('[data-tab]').forEach(x => x.classList.remove('active'));
     b.classList.add('active');
