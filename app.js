@@ -978,10 +978,10 @@ function renderShopDirectory() {
   if(!shops.length) target.innerHTML='<p class="empty-state">No approved local shops yet. Check back soon.</p>';
   target.querySelectorAll('[data-shop-filter]').forEach(b=>b.onclick=async()=>{selectedShopFilter=b.dataset.shopFilter;await switchView('home');renderProducts();resizeActiveView();});
 }
-function openShopDirectory() {
+async function openShopDirectory() {
   selectedShopFilter='all';
   renderShopDirectory();
-  $('shopDirectoryDialog').showModal();
+  await switchView('shops');
 }
 async function loadAdminShops() {
   const {data,error}=await db.from('shops').select('*').order('created_at',{ascending:false});
