@@ -29,6 +29,7 @@
   </a>
 
   <div class="top-actions">
+    <button id="profileButton" class="profile-icon-button" type="button" aria-label="Customer profile" title="My profile">👤</button>
     <button id="languageToggle" class="lang-button">ગુજરાતી</button>
     <button id="customerLoginButton" class="account-button" type="button">Login</button>
   </div>
@@ -136,6 +137,13 @@
       </div>
     </div>
     <div id="myOrders"></div>
+  </section>
+  <section id="profilePanel" class="account-panel app-view">
+    <div class="section-heading"><h2>My profile</h2><button id="closeProfile" class="text-button" type="button">Home</button></div>
+    <div class="profile-summary"><div class="profile-avatar">👤</div><div><h3 id="profileCustomerName">Guest customer</h3><p id="profileCustomerContact">Your account details</p></div></div>
+    <div class="profile-details"><h3>Personal details</h3><p><span>Name</span><strong id="profileNameValue">Not added</strong></p><p><span>Mobile</span><strong id="profilePhoneValue">Not added</strong></p><p><span>Email</span><strong id="profileEmailValue">Not added</strong></p></div>
+    <div class="profile-actions"><button id="profileAccountAction" class="primary-button full-width" type="button">Sign in / Create account</button><button id="profileSignOut" class="secondary-button full-width hidden" type="button">Sign out</button></div>
+    <div class="section-heading profile-history-heading"><h2>Order history</h2></div><div id="profileOrderHistory"></div>
   </section>
 
   <section id="adminPanel" class="admin-panel app-view">
@@ -422,7 +430,7 @@
   <p>Local shopping • Liliya Mota, Gujarat</p>
 </footer>
 
-<script src="/app.js?v=35"></script>
+<script src="/app.js?v=36"></script>
 
 <dialog id="ownerPortalDialog" class="modal"><div class="modal-card"><button id="ownerPortalClose" class="close-button" type="button">×</button><p class="eyebrow">SHOP OWNER PANEL</p><h2 id="ownerShopTitle">My shop</h2><p id="ownerShopStatus" class="fine-print"></p><div class="admin-toolbar"><strong>My products</strong><button id="ownerAddProduct" class="primary-button" type="button">+ Add product</button></div><div id="ownerProductList"></div></div></dialog>
 </body>
