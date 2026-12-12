@@ -1078,8 +1078,8 @@ main > #adminPanel.hidden { display:none !important; }
 
 /* Horizontal page navigation for Home, Cart, Orders and Admin */
 #home{overflow:hidden}
-.view-track{display:flex;align-items:flex-start;width:700%;transition:transform .32s cubic-bezier(.22,.7,.2,1);will-change:transform}
-.app-view{flex:0 0 14.285714%;width:14.285714%;min-width:0;box-sizing:border-box}
+.view-track{display:flex;align-items:flex-start;width:800%;transition:transform .32s cubic-bezier(.22,.7,.2,1);will-change:transform}
+.app-view{flex:0 0 12.5%;width:12.5%;min-width:0;box-sizing:border-box}
 #cartSection.app-view,#ordersPanel.app-view,#adminPanel.app-view{margin-top:18px;min-height:55vh}
 .view-track .app-view[aria-hidden="true"]{pointer-events:none}
 .admin-insight-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:18px 0}
