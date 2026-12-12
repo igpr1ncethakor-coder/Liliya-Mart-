@@ -1191,7 +1191,7 @@ async function saveEditor(e) {
     catch(error) { showNotice('Photo upload failed',error.message); return; }
     payload = {
       name:$('pName').value.trim(), name_gu:$('pNameGu').value.trim() || null,
-      category_id:categoryId || null, category:category?.name || null,
+      category_id:categoryId || null, category:category?.name ? category.name.toLowerCase().trim().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'') : null,
       price:Number($('pPrice').value), unit:$('pUnit').value.trim() || '1 piece',
       stock_quantity:stock, stock:stock, image_url:imageUrl,
       description:$('pDescription').value.trim() || null, active:active, is_available:active,
