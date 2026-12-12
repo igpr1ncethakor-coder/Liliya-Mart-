@@ -559,7 +559,7 @@ function initDeliveryMap() {
       if (deliveryMarker) deliveryMarker.setLatLng(event.latlng);
       else deliveryMarker = L.marker(event.latlng).addTo(deliveryMap);
       try { await reverseGeocode(event.latlng.lat, event.latlng.lng); }
-      catch (error) { $('deliveryQuoteStatus').textContent = error.message; }
+      catch (error) { $('deliveryQuoteStatus').textContent = error.message; await calculateDelivery(); }
     });
   }
   setTimeout(() => deliveryMap.invalidateSize(), 150);
@@ -580,7 +580,7 @@ function useCurrentLocation() {
     if (deliveryMarker) deliveryMarker.setLatLng([lat, lon]);
     else deliveryMarker = L.marker([lat, lon]).addTo(deliveryMap);
     try { await reverseGeocode(lat, lon); }
-    catch (error) { $('deliveryQuoteStatus').textContent = error.message; }
+    catch (error) { $('deliveryQuoteStatus').textContent = error.message; await calculateDelivery(); }
   }, error => {
     $('deliveryQuoteStatus').textContent = error.code === 1
       ? 'Location permission was denied. Enter the address manually or choose on the map.'
