@@ -1379,6 +1379,15 @@ function bindEvents() {
   $('ownerAddProduct')?.addEventListener('click', () => editProduct(null));
   $('ownerPortalClose').addEventListener('click', () => $('ownerPortalDialog').close());
   $('checkoutForm').addEventListener('submit', submitManualOrder);
+  $('checkoutDialog').querySelector('.close-button').addEventListener('click', event => {
+    event.preventDefault();
+    event.stopPropagation();
+    closeDialog('checkoutDialog');
+  });
+  $('checkoutDialog').addEventListener('cancel', event => {
+    event.preventDefault();
+    closeDialog('checkoutDialog');
+  });
   $('editForm').addEventListener('submit', saveEditor);
   $('checkoutButton').addEventListener('click', openCheckout);
   $('detailAddButton').addEventListener('click', () => { if (!selectedDetailProduct) return; addToCart(selectedDetailProduct.id, selectedDetailQuantity); switchView('home'); });
