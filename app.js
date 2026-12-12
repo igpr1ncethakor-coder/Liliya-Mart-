@@ -1215,7 +1215,7 @@ async function saveEditor(e) {
   $('editDialog').close();
   await loadStore();
   if(profile?.is_admin) await loadAdmin(); else await loadOwnerPortal();
-  showNotice('Saved', 'Your changes have been saved.');
+  // Save quietly; close the editor without showing a redundant success popup.
 }
 
 async function deleteProduct(id) {
