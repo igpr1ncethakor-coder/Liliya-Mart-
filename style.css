@@ -1159,3 +1159,5 @@ main > #adminPanel.hidden { display:none !important; }
 
 /* Remove item from cart */
 .quantity-controls .cart-remove-button{background:#fff0f0;color:#c62828;border:1px solid #f2c4c4;font-size:22px;line-height:1;}
+
+.top-actions{flex-wrap:wrap}.top-actions #customerLoginButton{white-space:nowrap}
