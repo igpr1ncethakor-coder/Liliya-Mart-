@@ -39,6 +39,10 @@ const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({
 let language = 'en';
 let categories = [];
 let products = [];
+let shops = [];
+let ownerShop = null;
+let ownerProducts = [];
+let selectedShopFilter = 'all';
 let selectedCategory = 'all';
 let cart = [];
 let user = null;
@@ -155,14 +159,18 @@ function openAuth() {
 let customerAuthMode = 'signup';
 function setCustomerAuthMode(mode) {
   customerAuthMode=mode;
-  const isSignup=mode==='signup';
-  $('customerAuthTitle').textContent=isSignup?'Create your account':'Customer login';
-  $('customerAuthSubmit').textContent=isSignup?'Create account':'Sign in';
+  const isSignup=mode==='signup'||mode==='shop_signup', isShop=mode==='shop_signup';
+  $('customerAuthTitle').textContent=isShop?'Register your shop':isSignup?'Create your account':'Customer login';
+  $('customerAuthSubmit').textContent=isShop?'Register shop':isSignup?'Create account':'Sign in';
   $('customerAuthMode').textContent=isSignup?'Already have an account? Sign in':'Create a new account';
   $('customerNameField').classList.toggle('hidden',!isSignup);
   $('customerPhoneField').classList.toggle('hidden',!isSignup);
+  $('ownerShopNameField').classList.toggle('hidden',!isShop);
+  $('ownerShopAddressField').classList.toggle('hidden',!isShop);
   $('customerName').required=isSignup;
   $('customerPhone').required=isSignup;
+  $('ownerShopName').required=isShop;
+  $('ownerShopAddress').required=isShop;
   $('customerPassword').autocomplete=isSignup?'new-password':'current-password';
   $('customerAuthMessage').textContent='';
 }
@@ -175,9 +183,12 @@ async function customerAuthSubmit(e) {
   e.preventDefault();
   const email=$('customerEmail').value.trim(), password=$('customerPassword').value;
   const fullName=$('customerName').value.trim(), phone=$('customerPhone').value.trim();
+  const shopName=$('ownerShopName').value.trim(), shopAddress=$('ownerShopAddress').value.trim();
+  const isSignup=customerAuthMode!=='login', isShopSignup=customerAuthMode==='shop_signup';
   const button=$('customerAuthSubmit');
   if(!email || password.length<6){$('customerAuthMessage').textContent='Enter a valid email and password (at least 6 characters).';return;}
-  if(customerAuthMode==='signup' && (!fullName || !/^[0-9+() -]{10,16}$/.test(phone))){$('customerAuthMessage').textContent='Enter your full name and a valid phone number.';return;}
+  if(isSignup && (!fullName || !/^[0-9+() -]{10,16}$/.test(phone))){$('customerAuthMessage').textContent='Enter your full name and a valid phone number.';return;}
+  if(isShopSignup && (!shopName || !shopAddress)){$('customerAuthMessage').textContent='Enter your shop name and full address.';return;}
   button.disabled=true;
   $('customerAuthMessage').textContent=customerAuthMode==='login'?'Signing in...':'Creating account...';
   try {
@@ -185,19 +196,27 @@ async function customerAuthSubmit(e) {
       ? await db.auth.signInWithPassword({email,password})
       : await db.auth.signUp({email,password,options:{data:{full_name:fullName,phone}}});
     if(result.error) throw result.error;
-    if(customerAuthMode==='signup' && !result.data.session) {
-      $('customerAuthMessage').textContent='Email confirmation is still enabled in Supabase. Turn OFF Confirm email in Authentication settings to allow registration without verification.';
+    if(isSignup && !result.data.session) {
+      $('customerAuthMessage').textContent='Supabase email confirmation is still enabled. Turn OFF Confirm email to register without verification.';
       return;
     }
     await refreshSession();
-    if(customerAuthMode==='signup') await loadProfile();
+    if(isShopSignup) {
+      const {error:shopError}=await db.from('shops').insert({owner_id:user.id,name:shopName,phone,address:shopAddress,village:'Liliya Mota',status:'pending'});
+      if(shopError) throw shopError;
+      await loadOwnerPortal();
+    } else if(customerAuthMode==='signup') {
+      await loadProfile();
+    }
     $('customerAuthDialog').close();
     if (profile?.is_admin) {
       await loadAdmin();
       await switchView('admin');
       showNotice('Admin signed in','Welcome back. Store management is ready.');
+    } else if (ownerShop) {
+      await loadOwnerPortal();
     } else {
-      showNotice(customerAuthMode==='login'?'Welcome back':'Account created','You are signed in to Liliya Mart.');
+      showNotice(customerAuthMode==='login'?'Welcome back':isShopSignup?'Shop application submitted':'Account created',isShopSignup?'Your shop will appear after admin approval.':'You are signed in to Liliya Mart.');
     }
   } catch(error) {
     $('customerAuthMessage').textContent=error.message||'Could not sign in.';
@@ -271,15 +290,16 @@ async function loadStore() {
   $('loadStatus').textContent = 'Loading store...';
   const request = Promise.all([
     db.from('categories').select('*').eq('is_active', true).order('created_at'),
-    db.from('products').select('*').eq('active', true).order('created_at', { ascending:false })
+    db.from('products').select('*').eq('active', true).order('created_at', { ascending:false }),
+    db.from('shops').select('*').eq('status','active').order('name')
   ]);
-  let catRes, prodRes;
+  let catRes, prodRes, shopRes;
   try {
     const result = await Promise.race([
       request,
       new Promise((_, reject) => setTimeout(() => reject(new Error('The store server did not respond within 15 seconds. Check the Supabase connection and try again.')), 15000))
     ]);
-    [catRes, prodRes] = result;
+    [catRes, prodRes, shopRes] = result;
   } catch (error) {
     console.error('Store loading failed:', error);
     categories = categories.length ? categories : [{id:'all',name:'All',name_gu:'બધી',icon:'🛍️'}];
@@ -293,6 +313,8 @@ async function loadStore() {
   }
   categories = catRes.data || [];
   products = prodRes.data || [];
+  shops = shopRes?.data || [];
+  renderShopDirectory();
   if (!categories.length) categories = [{id:'all',name:'All',name_gu:'બધી',icon:'🛍️'}];
   $('loadStatus').textContent = catRes.error || prodRes.error ? 'Store connection issue' : 'Live products';
   if (catRes.error) console.error('Category load failed:', catRes.error);
@@ -360,10 +382,10 @@ function productMatches(product, query) {
 
 function renderProducts(){
  const query=$('searchInput').value.trim().toLowerCase(),category=categories.find(c=>c.id===selectedCategory);
- const list=products.filter(p=>(selectedCategory==='all'||p.category_id===selectedCategory||p.category===category?.name)&&productMatches(p,query)).filter(p=>p.active!==false);
+ const list=products.filter(p=>(selectedCategory==='all'||p.category_id===selectedCategory||p.category===category?.name)&&(selectedShopFilter==='all'||p.shop_id===selectedShopFilter)&&productMatches(p,query)).filter(p=>p.active!==false);
  $('productCount').textContent=`${list.length} items`;
  $('productGrid').innerHTML=list.map(p=>{const image=p.image_url?`<img src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.remove()">`:emojiFor(p.category);
- return `<article class="product-card" data-product-card="${safe(p.id)}" tabindex="0" role="button"><div class="product-visual">${image}</div><h3>${safe(language==='gu'?p.name_gu||p.name:p.name)}</h3><div class="product-unit">${safe(p.unit||'1 piece')}</div><div class="product-bottom"><span class="product-price">${money(p.price)}</span><button class="add-button" data-add="${safe(p.id)}" type="button">Choose</button></div></article>`;}).join('');
+ return `<article class="product-card" data-product-card="${safe(p.id)}" tabindex="0" role="button"><div class="product-visual">${image}</div><h3>${safe(language==='gu'?p.name_gu||p.name:p.name)}</h3><div class="product-unit">${safe(p.unit||'1 piece')}</div>${p.shop_id&&shops.find(s=>s.id===p.shop_id)?'<div class="product-shop-name">🏪 '+safe(shops.find(s=>s.id===p.shop_id).name)+'</div>':''}<div class="product-bottom"><span class="product-price">${money(p.price)}</span><button class="add-button" data-add="${safe(p.id)}" type="button">Choose</button></div></article>`;}).join('');
  $('emptyState').classList.toggle('hidden',list.length>0);
  document.querySelectorAll('[data-product-card]').forEach(card=>{card.addEventListener('click',e=>{if(!e.target.closest('button'))openProductDetails(card.dataset.productCard);});card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openProductDetails(card.dataset.productCard);}});});
  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=e=>{e.stopPropagation();openProductDetails(b.dataset.add);});
@@ -805,7 +827,8 @@ async function loadAdmin() {
     loadAdminProducts(),
     loadAdminCategories(),
     loadAdminOrders(),
-    loadAdminCustomers()]);
+    loadAdminCustomers(),
+    loadAdminShops()]);
 }
 
 async function loadAdminDashboard() {
@@ -922,6 +945,42 @@ async function showCustomerOrders(profileId) {
   if(error){showNotice('Could not load customer orders',error.message);return;}
   const total=(orders||[]).reduce((sum,o)=>sum+Number(o.total_amount||0),0);
   showNotice('Customer order history',(orders||[]).length+' orders • Total order value '+money(total)+'\\n'+(orders||[]).map(o=>String(o.id).slice(0,8)+' • '+o.status+' • '+money(o.total_amount)+' • '+new Date(o.created_at).toLocaleDateString('en-IN')).join('\\n'));
+}
+
+
+async function loadOwnerPortal() {
+  if(!user || profile?.is_admin) return;
+  const {data,error}=await db.from('shops').select('*').eq('owner_id',user.id).maybeSingle();
+  if(error){console.error('Shop lookup failed',error);return;}
+  ownerShop=data||null;
+  if(!ownerShop) return;
+  $('ownerShopTitle').textContent=ownerShop.name;
+  $('ownerShopStatus').textContent=ownerShop.status==='active'?'Your shop is live':'Application status: '+ownerShop.status+'. Admin approval is required before products can be published.';
+  $('ownerAddProduct').disabled=ownerShop.status!=='active';
+  const {data:rows,error:productError}=await db.from('products').select('*').eq('shop_id',ownerShop.id).order('created_at',{ascending:false});
+  if(productError){$('ownerProductList').textContent=productError.message;return;}
+  ownerProducts=rows||[];
+  $('ownerProductList').innerHTML=ownerProducts.map(p=>'<div class="admin-row"><div><strong>'+safe(p.name)+'</strong><small>'+money(p.price)+' • '+(p.active?'Active':'Hidden')+'</small></div><button data-owner-edit="'+safe(p.id)+'">Edit</button><button data-owner-delete="'+safe(p.id)+'">Delete</button></div>').join('')||'<p>No products added yet.</p>';
+  document.querySelectorAll('[data-owner-edit]').forEach(b=>b.onclick=()=>editProduct(b.dataset.ownerEdit));
+  document.querySelectorAll('[data-owner-delete]').forEach(b=>b.onclick=()=>deleteProduct(b.dataset.ownerDelete));
+  if(!$('ownerPortalDialog').open) $('ownerPortalDialog').showModal();
+}
+function renderShopDirectory() {
+  const target=$('shopDirectoryList');
+  if(!target)return;
+  target.innerHTML=shops.map(shop=>'<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'"><strong>🏪 '+safe(shop.name)+'</strong><small>'+safe(shop.address||shop.village||'Liliya Mota')+'</small></button>').join('')||'<p>No approved local shops yet. Check back soon.</p>';
+  document.querySelectorAll('[data-shop-filter]').forEach(b=>b.onclick=()=>{selectedShopFilter=b.dataset.shopFilter;$('shopDirectoryDialog').close();renderProducts();resizeActiveView();document.getElementById('productGrid').scrollIntoView({behavior:'smooth',block:'start'});});
+}
+function openShopDirectory() {
+  selectedShopFilter='all';
+  renderShopDirectory();
+  $('shopDirectoryDialog').showModal();
+}
+async function loadAdminShops() {
+  const {data,error}=await db.from('shops').select('*').order('created_at',{ascending:false});
+  if(error){$('adminShopList').textContent=error.message;return;}
+  $('adminShopList').innerHTML=(data||[]).map(shop=>'<div class="admin-row"><div><strong>'+safe(shop.name)+'</strong><small>'+safe(shop.address||'')+' • '+safe(shop.status)+'</small></div>'+(shop.status==='pending'?'<button data-approve-shop="'+safe(shop.id)+'">Approve</button>':'')+'</div>').join('')||'<p>No shop applications yet.</p>';
+  document.querySelectorAll('[data-approve-shop]').forEach(b=>b.onclick=async()=>{const {error}=await db.from('shops').update({status:'active',updated_at:new Date().toISOString()}).eq('id',b.dataset.approveShop);if(error){showNotice('Could not approve shop',error.message);return;}await loadAdminShops();await loadStore();showNotice('Shop approved','The shop and its products can now appear in the marketplace.');});
 }
 
 async function loadAdminProducts() {
@@ -1045,7 +1104,7 @@ async function loadAdminOrders() {
 }
 
 async function updateOrderStatus(id, status) {
-  if (!profile?.is_admin) return;
+  if (!profile?.is_admin && !ownerShop) return;
   if(status==='cancelled' && !confirm('Cancel this order?')) return;
   const { error } = await db.from('orders').update({ status }).eq('id', id);
   if (error) { showNotice('Could not update order', error.message); return; }
@@ -1055,7 +1114,7 @@ async function updateOrderStatus(id, status) {
 
 function editProduct(id) {
   editingType = 'product';
-  const p = products.find(x => x.id === id);
+  const p = products.find(x => x.id === id) || ownerProducts.find(x => x.id === id);
   $('editTitle').textContent = p ? 'Edit product' : 'Add product';
   $('editId').value = p?.id || '';
   $('editProductFields').classList.remove('hidden');
@@ -1124,7 +1183,8 @@ async function saveEditor(e) {
       category_id:categoryId || null, category:category?.name || null,
       price:Number($('pPrice').value), unit:$('pUnit').value.trim() || '1 piece',
       stock_quantity:stock, stock:stock, image_url:imageUrl,
-      description:$('pDescription').value.trim() || null, active:active, is_available:active
+      description:$('pDescription').value.trim() || null, active:active, is_available:active,
+      shop_id:profile?.is_admin ? (products.find(p=>p.id===id)?.shop_id || null) : ownerShop.id
     };
     table = 'products';
     if (!payload.name || !Number.isFinite(payload.price) || payload.price < 0) {
@@ -1143,15 +1203,15 @@ async function saveEditor(e) {
   if (result.error) { showNotice('Could not save', result.error.message); return; }
   $('editDialog').close();
   await loadStore();
-  await loadAdmin();
+  if(profile?.is_admin) await loadAdmin(); else await loadOwnerPortal();
   showNotice('Saved', 'Your changes have been saved.');
 }
 
 async function deleteProduct(id) {
-  if (!profile?.is_admin || !confirm('Delete this product?')) return;
+  if ((!profile?.is_admin && !ownerShop) || !confirm('Delete this product?')) return;
   const { error } = await db.from('products').delete().eq('id', id);
   if (error) { showNotice('Could not delete product', error.message); return; }
-  await loadStore(); await loadAdminProducts();
+  await loadStore(); if(profile?.is_admin) await loadAdminProducts(); else await loadOwnerPortal();
 }
 
 async function deleteCategory(id) {
@@ -1210,7 +1270,12 @@ async function navigateToView(view) {
 function bindEvents() {
   $('customerAuthForm').addEventListener('submit', customerAuthSubmit);
   $('customerLoginButton').addEventListener('click', openCustomerAuth);
-  $('customerAuthMode').addEventListener('click', () => setCustomerAuthMode(customerAuthMode==='signup'?'login':'signup'));
+  $('customerAuthMode').addEventListener('click', () => setCustomerAuthMode(customerAuthMode==='login'?'signup':'login'));
+  $('shopOwnerMode').addEventListener('click', () => setCustomerAuthMode('shop_signup'));
+  $('openShopDirectory').addEventListener('click', openShopDirectory);
+  $('ownerAddProduct').addEventListener('click', () => editProduct(null));
+  $('shopDirectoryClose').addEventListener('click', () => $('shopDirectoryDialog').close());
+  $('ownerPortalClose').addEventListener('click', () => $('ownerPortalDialog').close());
   $('checkoutForm').addEventListener('submit', submitManualOrder);
   $('editForm').addEventListener('submit', saveEditor);
   $('checkoutButton').addEventListener('click', openCheckout);
