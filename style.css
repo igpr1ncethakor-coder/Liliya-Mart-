@@ -1174,3 +1174,8 @@ main > #adminPanel.hidden { display:none !important; }
 .shop-directory-card{display:flex;width:100%;flex-direction:column;gap:5px;text-align:left;padding:14px;margin:8px 0;border:1px solid var(--border);border-radius:12px;background:#fff;color:var(--ink)}
 .shop-directory-card small,.product-shop-name{font-size:12px;color:var(--muted)}
 .product-shop-name{margin-top:4px;font-weight:700}
+
+/* Local shop shortcut in bottom navigation */
+.bottom-nav .nav-item { min-width: 0; }
+.bottom-nav #localShopNav span { font-size: 20px; }
+.bottom-nav #localShopNav small { white-space: nowrap; }
