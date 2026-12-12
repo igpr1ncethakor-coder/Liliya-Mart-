@@ -1258,17 +1258,16 @@ let activeView = 'home';
 const viewOrder = ['home','shops','shopdetail','cart','orders','profile','admin','product'];
 
 function resizeActiveView() {
-  const index=viewOrder.indexOf(activeView);
-  const activePanel=document.querySelectorAll('.app-view')[index];
+  const activePanel=document.querySelector('.view-track>.app-view[aria-hidden="false"]');
   if(!activePanel)return;
-  requestAnimationFrame(()=>$('viewTrack').style.height=activePanel.scrollHeight+'px');
+  $('viewTrack').style.height='auto';
 }
 
 async function switchView(view) {
   if (!viewOrder.includes(view)) view = 'home';
   activeView = view;
   const index = viewOrder.indexOf(view);
-  $('viewTrack').style.transform = 'translate3d(-' + (index * 100) + '%,0,0)';
+  $('viewTrack').style.transform = 'none';
   document.querySelectorAll('.app-view').forEach((panel, i) => {
     const isActive = i === index;
     panel.setAttribute('aria-hidden', isActive ? 'false' : 'true');
