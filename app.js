@@ -999,6 +999,8 @@ async function loadAdminProducts() {
     $('adminProductList').textContent = error.message;
     return;
   }
+  // Keep the admin's full product records available to the editor, including hidden shop items.
+  products = [...products.filter(p => !(data || []).some(row => row.id === p.id)), ...(data || [])];
 
   $('adminProductList').innerHTML = (data || []).map(p => `
     <div class="admin-row">
