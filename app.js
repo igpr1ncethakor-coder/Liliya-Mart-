@@ -952,7 +952,7 @@ async function showCustomerOrders(profileId) {
 }
 
 
-async function loadOwnerPortal() {
+async function loadOwnerPortal(openDialog=true) {
   if(!user || profile?.is_admin) return;
   const {data,error}=await db.from('shops').select('*').eq('owner_id',user.id).maybeSingle();
   if(error){console.error('Shop lookup failed',error);return;}
@@ -968,7 +968,7 @@ async function loadOwnerPortal() {
   $('ownerProductList').innerHTML=ownerProducts.map(p=>'<div class="admin-row"><div><strong>'+safe(p.name)+'</strong><small>'+money(p.price)+' • '+(p.active?'Active':'Hidden')+'</small></div><button data-owner-edit="'+safe(p.id)+'">Edit</button><button data-owner-delete="'+safe(p.id)+'">Delete</button></div>').join('')||'<p>No products added yet.</p>';
   document.querySelectorAll('[data-owner-edit]').forEach(b=>b.onclick=()=>editProduct(b.dataset.ownerEdit));
   document.querySelectorAll('[data-owner-delete]').forEach(b=>b.onclick=()=>deleteProduct(b.dataset.ownerDelete));
-  if(!$('ownerPortalDialog').open) $('ownerPortalDialog').showModal();
+  if(openDialog && !$('ownerPortalDialog').open) $('ownerPortalDialog').showModal();
 }
 function renderShopDirectory() {
   const target=$('shopDirectoryList');
@@ -1353,6 +1353,7 @@ async function initStore() {
   renderCart();
   bindEvents();
   await refreshSession();
+  if(user && !profile?.is_admin) await loadOwnerPortal(false);
   await loadStore();
 }
 
