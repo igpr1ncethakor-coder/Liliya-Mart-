@@ -30,6 +30,7 @@
 
   <div class="top-actions">
     <button id="languageToggle" class="lang-button">ગુજરાતી</button>
+    <button id="customerLoginButton" class="lang-button" type="button">Customer login</button>
     <button id="accountButton" class="account-button">Admin</button>
   </div>
 </header>
@@ -216,10 +217,10 @@
 </nav>
 
 <div id="cartToast" class="cart-toast" role="status" aria-live="polite"></div>
-<!-- ADMIN SIGN IN ONLY. Customers check out as guests. -->
+<!-- ADMIN SIGN IN -->
 <dialog id="authDialog" class="modal">
   <form class="modal-card" id="authForm">
-    <button class="close-button" type="button" data-close="authDialog" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
+    <button class="close-button" type="button" aria-label="Close" onclick="document.getElementById('authDialog').close()">×</button>
     <p class="eyebrow">LILIYA MART</p>
     <h2 id="authTitle">Admin sign in</h2>
     <div id="adminFields">
@@ -230,6 +231,23 @@
     </div>
     <button id="authSubmit" class="primary-button full-width" type="submit">Sign in</button>
     <p id="authMessage" class="fine-print" aria-live="polite"></p>
+  </form>
+</dialog>
+
+
+<!-- CUSTOMER EMAIL LOGIN, NO OTP -->
+<dialog id="customerAuthDialog" class="modal">
+  <form class="modal-card" id="customerAuthForm">
+    <button class="close-button" type="button" aria-label="Close" onclick="document.getElementById('customerAuthDialog').close()">×</button>
+    <p class="eyebrow">LILIYA MART</p>
+    <h2 id="customerAuthTitle">Customer login</h2>
+    <label class="field-label" for="customerEmail">Email</label>
+    <input id="customerEmail" type="email" autocomplete="email" required>
+    <label class="field-label" for="customerPassword">Password</label>
+    <input id="customerPassword" type="password" autocomplete="current-password" minlength="6" required>
+    <button id="customerAuthSubmit" class="primary-button full-width" type="submit">Sign in</button>
+    <button id="customerAuthMode" class="secondary-button full-width" type="button">Create a new account</button>
+    <p id="customerAuthMessage" class="fine-print" aria-live="polite"></p>
   </form>
 </dialog>
 
