@@ -384,13 +384,13 @@ function productMatches(product, query) {
   );
 }
 
-function renderProducts(){
- const query=$('searchInput').value.trim().toLowerCase(),category=categories.find(c=>c.id===selectedCategory);
+function renderProducts(gridId='productGrid', countId='productCount', emptyId='emptyState'){
+ const query=gridId==='shopProductGrid'?'':$('searchInput').value.trim().toLowerCase(),category=categories.find(c=>c.id===selectedCategory);
  const list=products.filter(p=>(selectedCategory==='all'||p.category_id===selectedCategory||p.category===category?.name)&&(selectedShopFilter==='all'||p.shop_id===selectedShopFilter)&&productMatches(p,query)).filter(p=>p.active!==false);
- $('productCount').textContent=`${list.length} items`;
- $('productGrid').innerHTML=list.map(p=>{const image=p.image_url?`<img src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.remove()">`:emojiFor(p.category);
+ $(countId).textContent=`${list.length} items`;
+ $(gridId).innerHTML=list.map(p=>{const image=p.image_url?`<img src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.remove()">`:emojiFor(p.category);
  return `<article class="product-card" data-product-card="${safe(p.id)}" tabindex="0" role="button"><div class="product-visual">${image}</div><h3>${safe(language==='gu'?p.name_gu||p.name:p.name)}</h3><div class="product-unit">${safe(p.unit||'1 piece')}</div>${p.shop_id&&shops.find(s=>s.id===p.shop_id)?'<div class="product-shop-name">🏪 '+safe(shops.find(s=>s.id===p.shop_id).name)+'</div>':''}<div class="product-bottom"><span class="product-price">${money(p.price)}</span><button class="add-button" data-add="${safe(p.id)}" type="button">Choose</button></div></article>`;}).join('');
- $('emptyState').classList.toggle('hidden',list.length>0);
+ $(emptyId).classList.toggle('hidden',list.length>0);
  document.querySelectorAll('[data-product-card]').forEach(card=>{card.addEventListener('click',e=>{if(!e.target.closest('button'))openProductDetails(card.dataset.productCard);});card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openProductDetails(card.dataset.productCard);}});});
  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=e=>{e.stopPropagation();openProductDetails(b.dataset.add);});
 }
@@ -976,7 +976,7 @@ function renderShopDirectory() {
   const preview=$('shopDirectoryPreview'); if(preview) preview.textContent=shops.length?shops.slice(0,3).map(s=>s.name).join(' • ')+(shops.length>3?' • + more':''):'No approved local shops yet.';
   target.innerHTML='<button class="shop-directory-card" type="button" data-shop-filter="all"><strong>🛍️ All products</strong><small>Show products from every shop</small></button>'+shops.map(shop=>'<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'"><strong>🏪 '+safe(shop.name)+'</strong><small>'+safe(shop.address||shop.village||'Liliya Mota')+'</small></button>').join('');
   if(!shops.length) target.innerHTML='<p class="empty-state">No approved local shops yet. Check back soon.</p>';
-  target.querySelectorAll('[data-shop-filter]').forEach(b=>b.onclick=async()=>{selectedShopFilter=b.dataset.shopFilter;await switchView('home');renderProducts();resizeActiveView();});
+  target.querySelectorAll('[data-shop-filter]').forEach(b=>b.onclick=async()=>{selectedShopFilter=b.dataset.shopFilter;if(selectedShopFilter==='all'){selectedCategory='all';renderProducts();await switchView('home');return;}selectedCategory='all';const shop=shops.find(s=>s.id===selectedShopFilter);if(!shop)return;$('shopDetailName').textContent=shop.name;$('shopDetailAddress').textContent=shop.address||shop.village||'Liliya Mota';const banner=$('shopDetailBanner');banner.src=shop.logo_url||'';banner.style.display=shop.logo_url?'block':'none';banner.alt=shop.name+' shop banner';renderProducts('shopProductGrid','shopProductCount','shopEmptyState');await switchView('shopdetail');});
 }
 async function openShopDirectory() {
   selectedShopFilter='all';
@@ -1233,7 +1233,7 @@ async function deleteCategory(id) {
 }
 
 let activeView = 'home';
-const viewOrder = ['home','shops','cart','orders','admin','product'];
+const viewOrder = ['home','shops','shopdetail','cart','orders','admin','product'];
 
 function resizeActiveView() {
   const index=viewOrder.indexOf(activeView);
@@ -1254,7 +1254,7 @@ async function switchView(view) {
   });
   document.querySelectorAll('.bottom-nav .nav-item').forEach(button => {
     button.classList.toggle('active', button.id === ({
-      home:'homeNav', shops:'localShopNav', cart:'cartNav', orders:'ordersNav', admin:'adminNav'
+      home:'homeNav', shops:'localShopNav', shopdetail:'localShopNav', cart:'cartNav', orders:'ordersNav', admin:'adminNav'
     })[view]);
   });
   resizeActiveView();
@@ -1285,6 +1285,7 @@ function bindEvents() {
   $('shopOwnerMode').addEventListener('click', () => setCustomerAuthMode('shop_signup'));
   $('openShopDirectory').addEventListener('click', openShopDirectory);
   $('shopPageBack').addEventListener('click', () => switchView('home'));
+  $('shopDetailBack').addEventListener('click', () => switchView('shops'));
   $('ownerAddProduct')?.addEventListener('click', () => editProduct(null));
   $('ownerPortalClose').addEventListener('click', () => $('ownerPortalDialog').close());
   $('checkoutForm').addEventListener('submit', submitManualOrder);
