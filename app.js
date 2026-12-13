@@ -528,7 +528,23 @@ function addToCart(id,quantity=1){
  clearTimeout(window.__cartToastTimer);window.__cartToastTimer=setTimeout(()=>toast.classList.remove('visible'),2200);
 }
 function changeQty(id,direction){const item=cart.find(x=>x.id===id),p=products.find(x=>x.id===id);if(!item||!p)return;item.quantity=Number((item.quantity+direction*quantityStep(p)).toFixed(3));cart=cart.filter(x=>x.quantity>0.0001);renderCart();}
-function cartSubtotal(){return cart.reduce((sum,item)=>{const p=products.find(x=>x.id===item.id);return sum+Number(p?.price||0)*item.quantity;},0);}
+function baseCartSubtotal(){return cart.reduce((sum,item)=>{const p=products.find(x=>x.id===item.id);return sum+Number(p?.price||0)*item.quantity;},0);}
+function cartDiscountData(){
+ const base=baseCartSubtotal(),now=Date.now();
+ for(const campaign of [...liveDiscounts].sort((a,b)=>Number(a.sort_order)-Number(b.sort_order))){
+  if(new Date(campaign.starts_at).getTime()>now||new Date(campaign.ends_at).getTime()<=now||!campaign.is_active||base<Number(campaign.min_order_amount||0))continue;
+  const eligible=cart.map(item=>{const p=products.find(x=>x.id===item.id);if(!p)return null;const match=campaign.scope_type==='store'||(campaign.scope_type==='category'&&p.category_id===campaign.scope_id)||(campaign.scope_type==='shop'&&p.shop_id===campaign.scope_id)||(campaign.scope_type==='product'&&p.id===campaign.scope_id);return match?{item,p,line:Number(p.price||0)*Number(item.quantity||0)}:null;}).filter(Boolean);
+  const eligibleTotal=eligible.reduce((s,x)=>s+x.line,0);if(!eligibleTotal)continue;
+  let discount=campaign.discount_type==='percent'?eligibleTotal*Number(campaign.discount_value)/100:Number(campaign.discount_value);
+  if(campaign.max_discount_amount!=null)discount=Math.min(discount,Number(campaign.max_discount_amount));
+  discount=Math.min(eligibleTotal,Math.max(0,discount));if(discount<=0)continue;
+  const allocations={};eligible.forEach(x=>{allocations[x.item.id]=discount*(x.line/eligibleTotal);});
+  return{campaign,discount,allocations};
+ }
+ return{campaign:null,discount:0,allocations:{}};
+}
+function cartSubtotal(){return Math.max(0,baseCartSubtotal()-cartDiscountData().discount);}
+function discountedUnitPrice(item){const p=products.find(x=>x.id===item.id);if(!p)return 0;const data=cartDiscountData(),line=Number(p.price||0)*Number(item.quantity||0),share=Number(data.allocations[item.id]||0);return Number(item.quantity)?Math.max(0,(line-share)/Number(item.quantity)):Number(p.price||0);}
 
 function cartTotal() {
   return cartSubtotal() + deliveryFee;
@@ -536,8 +552,13 @@ function cartTotal() {
 
 function renderDeliveryTotals() {
   const subtotal = cartSubtotal();
+  const promo=cartDiscountData();
   if ($('cartTotal')) $('cartTotal').textContent = money(subtotal);
   if ($('checkoutSubtotal')) $('checkoutSubtotal').textContent = money(subtotal);
+  if ($('cartDiscountRow')) $('cartDiscountRow').classList.toggle('hidden',promo.discount<=0);
+  if ($('checkoutDiscountRow')) $('checkoutDiscountRow').classList.toggle('hidden',promo.discount<=0);
+  if ($('cartDiscount')) $('cartDiscount').textContent = '−'+money(promo.discount);
+  if ($('checkoutDiscount')) $('checkoutDiscount').textContent = '−'+money(promo.discount);
   if ($('deliveryFee')) $('deliveryFee').textContent =
     deliveryQuoteReady ? money(deliveryFee) : 'Choose location';
   if ($('checkoutTotal')) $('checkoutTotal').textContent =
@@ -612,7 +633,8 @@ function renderCart(){
  $('cartTotal').textContent=money(cartTotal());renderDeliveryTotals();
  if(!cart.length){$('cartItems').innerHTML='<p class="cart-empty">Your cart is empty.</p>';return;}
  $('cartItems').innerHTML=cart.map(item=>{const p=products.find(x=>x.id===item.id),image=p?.image_url?`<img class="cart-product-image" src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.style.visibility='hidden'">`:'<span class="cart-product-image cart-product-placeholder">🛍️</span>';
- return `<div class="cart-row">${image}<div class="cart-row-name"><strong>${safe(p?.name||'Product')}</strong><small>${money(p?.price)} × ${safe(formatQuantity(p,item.quantity))}</small><strong class="cart-line-total">${money(Number(p?.price||0)*item.quantity)}</strong></div><div class="quantity-controls"><button data-minus="${safe(item.id)}" aria-label="Decrease quantity">−</button><strong>${safe(formatQuantity(p,item.quantity))}</strong><button data-plus="${safe(item.id)}" aria-label="Increase quantity">+</button><button class="cart-remove-button" data-remove="${safe(item.id)}" aria-label="Remove ${safe(p?.name||"product")}">×</button></div></div>`;}).join('');
+ const unit=discountedUnitPrice(item),line=unit*item.quantity;
+ return `<div class="cart-row">${image}<div class="cart-row-name"><strong>${safe(p?.name||'Product')}</strong><small>${money(p?.price)} × ${safe(formatQuantity(p,item.quantity))}</small><strong class="cart-line-total">${money(line)}</strong></div><div class="quantity-controls"><button data-minus="${safe(item.id)}" aria-label="Decrease quantity">−</button><strong>${safe(formatQuantity(p,item.quantity))}</strong><button data-plus="${safe(item.id)}" aria-label="Increase quantity">+</button><button class="cart-remove-button" data-remove="${safe(item.id)}" aria-label="Remove ${safe(p?.name||"product")}">×</button></div></div>`;}).join('');
  document.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>changeQty(b.dataset.minus,-1));document.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>changeQty(b.dataset.plus,1));document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cart=cart.filter(item=>item.id!==b.dataset.remove);renderCart();});
 }
 
@@ -866,7 +888,7 @@ async function submitManualOrder(e) {
 
     const rows = orderItems.map(item => {
       const product=products.find(p=>p.id===item.product_id);
-      return {order_id:order.id,product_id:item.product_id,product_name:product?.name||'Product',unit_price:Number(product?.price||0),quantity:item.quantity};
+      return {order_id:order.id,product_id:item.product_id,product_name:product?.name||'Product',unit_price:Number(discountedUnitPrice({id:item.product_id,quantity:item.quantity}).toFixed(2)),quantity:item.quantity};
     });
 
     const { error: itemsError } = await db
