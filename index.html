@@ -64,6 +64,8 @@
     </label>
   </section>
 
+  <section id="homeBannerSection" class="home-banner-section hidden"><div id="homeBannerTrack" class="home-banner-track"></div><div id="homeBannerDots" class="home-banner-dots"></div></section>
+  <section id="homeDiscountSection" class="section home-discount-section hidden"><div class="section-heading"><h2>Special offers</h2></div><div id="homeDiscountGrid" class="home-discount-grid"></div></section>
   <section class="section">
     <div class="section-heading">
       <h2 data-en="Shop by category" data-gu="કેટેગરી પ્રમાણે ખરીદી">
@@ -157,7 +159,7 @@
       <button class="tab-button" data-tab="adminProducts">Products</button>
       <button class="tab-button" data-tab="adminOrders">Orders</button>
       <button class="tab-button" data-tab="adminCustomers">Customers</button>
-      <button class="tab-button" data-tab="adminCategories">Categories</button><button class="tab-button" data-tab="adminShops">Shops</button>
+      <button class="tab-button" data-tab="adminCategories">Categories</button><button class="tab-button" data-tab="adminShops">Shops</button><button class="tab-button" data-tab="adminPromotions">Promotions</button>
 
     </div>
 
@@ -203,6 +205,10 @@
       <div id="adminCategoryList"></div>
     </div>
 
+    <div id="adminPromotions" class="admin-tab hidden">
+      <div class="admin-promo-section"><div class="admin-toolbar"><strong>Banner settings</strong><button id="addBannerButton" class="primary-button" type="button">+ Add banner</button></div><p class="fine-print">Upload images, set category, priority, schedule, stay time and destination.</p><div id="adminBannerList"></div></div>
+      <div class="admin-promo-section"><div class="admin-toolbar"><strong>Discount settings</strong><button id="addDiscountButton" class="primary-button" type="button">+ Add discount</button></div><p class="fine-print">Create scheduled store, shop, product or category offers.</p><div id="adminDiscountList"></div></div>
+    </div>
     <div id="adminOrders" class="admin-tab hidden">
       <div id="adminOrderList"></div>
     </div>
@@ -250,6 +256,26 @@
 </nav>
 
 <div id="cartToast" class="cart-toast" role="status" aria-live="polite"></div>
+<!-- PROMOTION EDITORS -->
+<dialog id="bannerDialog" class="modal"><form id="bannerForm" class="modal-card promo-form"><button class="close-button" type="button" data-close-dialog="bannerDialog">×</button><p class="eyebrow">LILIYA MART</p><h2 id="bannerDialogTitle">Add banner</h2><input id="bannerId" type="hidden">
+<label class="field-label" for="bannerTitle">Banner title</label><input id="bannerTitle" maxlength="100" required>
+<label class="field-label" for="bannerImageFile">Banner image (JPG, PNG, WebP, max 20 MB)</label><input id="bannerImageFile" type="file" accept="image/jpeg,image/png,image/webp"><img id="bannerImagePreview" class="promo-image-preview hidden" alt="Banner preview">
+<label class="field-label" for="bannerCategory">Show for category</label><select id="bannerCategory"><option value="">All categories</option></select>
+<div class="promo-two-col"><div><label class="field-label" for="bannerOrder">Priority order</label><input id="bannerOrder" type="number" min="1" value="1" required></div><div><label class="field-label" for="bannerDuration">Stay time (seconds)</label><input id="bannerDuration" type="number" min="2" max="60" value="5" required></div></div>
+<div class="promo-two-col"><div><label class="field-label" for="bannerStarts">Starts (India time)</label><input id="bannerStarts" type="datetime-local" required></div><div><label class="field-label" for="bannerEnds">Ends (India time)</label><input id="bannerEnds" type="datetime-local" required></div></div>
+<label class="field-label" for="bannerLinkType">Banner click action</label><select id="bannerLinkType"><option value="none">No link</option><option value="shop">Shop page</option><option value="product">Product page</option><option value="category">Category page</option><option value="external">External website</option></select>
+<label class="field-label" for="bannerLinkTarget">Destination (choose an item or paste URL)</label><input id="bannerLinkTarget" list="bannerTargetOptions" placeholder="Choose destination"><datalist id="bannerTargetOptions"></datalist>
+<label class="promo-check"><input id="bannerActive" type="checkbox" checked> Active</label><button class="primary-button full-width" type="submit">Save banner</button><p id="bannerFormMessage" class="fine-print" aria-live="polite"></p></form></dialog>
+<dialog id="discountDialog" class="modal"><form id="discountForm" class="modal-card promo-form"><button class="close-button" type="button" data-close-dialog="discountDialog">×</button><p class="eyebrow">LILIYA MART</p><h2 id="discountDialogTitle">Add discount</h2><input id="discountId" type="hidden">
+<label class="field-label" for="discountTitle">Offer title</label><input id="discountTitle" maxlength="100" required><label class="field-label" for="discountDescription">Description</label><input id="discountDescription" maxlength="180>
+<div class="promo-two-col"><div><label class="field-label" for="discountType">Discount type</label><select id="discountType"><option value="percent">Percentage (%)</option><option value="fixed">Fixed amount (₹)</option></select></div><div><label class="field-label" for="discountValue">Discount value</label><input id="discountValue" type="number" min="0.01" step="0.01" required></div></div>
+<label class="field-label" for="discountScope">Apply to</label><select id="discountScope"><option value="store">Entire store</option><option value="category">Category</option><option value="shop">Shop</option><option value="product">Product</option></select><label class="field-label" for="discountScopeTarget">Choose category / shop / product</label><select id="discountScopeTarget"><option value="">Entire store</option></select>
+<div class="promo-two-col"><div><label class="field-label" for="discountMinOrder">Minimum order (₹)</label><input id="discountMinOrder" type="number" min="0" value="0"></div><div><label class="field-label" for="discountMax">Maximum discount (₹, optional)</label><input id="discountMax" type="number" min="0"></div></div>
+<label class="field-label" for="discountOrder">Priority order</label><input id="discountOrder" type="number" min="1" value="1" required>
+<div class="promo-two-col"><div><label class="field-label" for="discountStarts">Starts (India time)</label><input id="discountStarts" type="datetime-local" required></div><div><label class="field-label" for="discountEnds">Ends (India time)</label><input id="discountEnds" type="datetime-local" required></div></div>
+<label class="field-label" for="discountLinkType">Offer click action</label><select id="discountLinkType"><option value="none">No link</option><option value="shop">Shop page</option><option value="product">Product page</option><option value="category">Category page</option><option value="external">External website</option></select><label class="field-label" for="discountLinkTarget">Destination (choose an item or paste URL)</label><input id="discountLinkTarget" list="discountTargetOptions" placeholder="Choose destination"><datalist id="discountTargetOptions"></datalist>
+<label class="promo-check"><input id="discountActive" type="checkbox" checked> Active</label><button class="primary-button full-width" type="submit">Save discount</button><p id="discountFormMessage" class="fine-print" aria-live="polite"></p></form></dialog>
+
 <!-- ADMIN SIGN IN -->
 <dialog id="authDialog" class="modal">
   <form class="modal-card" id="authForm">
