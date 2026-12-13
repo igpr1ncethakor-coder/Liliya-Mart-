@@ -1547,8 +1547,99 @@ function bindEvents() {
     if (b.dataset.tab === 'adminShops') await loadAdminShops();
     resizeActiveView();
   }));
-  db.auth.onAuthStateChange(async () => { await refreshSession(); });
+  db.auth.onAuthStateChange(async () => { await refreshSession(); startLiliyaLiveSync(); });
 }
+
+// ==========================================
+ // LIVE STORE SYNC
+ // Updates open pages from Supabase without a manual refresh.
+ // ==========================================
+ let liliyaLiveChannel = null;
+ let liveSyncTimer = null;
+ let liveSyncPending = new Set();
+ let liveSyncStatus = 'connecting';
+
+ function setLiveSyncStatus(status) {
+   liveSyncStatus = status;
+   const el = $('loadStatus');
+   if (!el) return;
+   if (status === 'connected') el.textContent = '● Live';
+   else if (status === 'connecting') el.textContent = 'Connecting…';
+   else if (status === 'offline') el.textContent = 'Offline • reconnecting';
+   else el.textContent = 'Live sync reconnecting…';
+ }
+
+ function queueLiveRefresh(table) {
+   liveSyncPending.add(table);
+   clearTimeout(liveSyncTimer);
+   liveSyncTimer = setTimeout(async () => {
+     const changed = new Set(liveSyncPending);
+     liveSyncPending.clear();
+     try {
+       if (changed.has('products') || changed.has('categories') || changed.has('shops')) {
+         await loadStore();
+         if (activeView === 'shopdetail') {
+           renderProducts('shopProductGrid', 'shopProductCount', 'shopEmptyState');
+         }
+         if (profile?.is_admin) {
+           if (changed.has('products') && activeAdminTab() === 'adminProducts') await loadAdminProducts();
+           if (changed.has('categories') && activeAdminTab() === 'adminCategories') await loadAdminCategories();
+           if (changed.has('shops') && activeAdminTab() === 'adminShops') await loadAdminShops();
+           if (changed.has('products') || changed.has('shops')) await loadAdminDashboard();
+         }
+         if (ownerShop && changed.has('products')) await loadOwnerPortal(false);
+       }
+       if (changed.has('orders') || changed.has('order_items')) {
+         if (profile?.is_admin) {
+           if (activeView === 'admin') {
+             const tab = activeAdminTab();
+             if (tab === 'adminOrders') await loadAdminOrders();
+             if (tab === 'adminDashboard') await loadAdminDashboard();
+           }
+         } else if (user) {
+           if (activeView === 'orders') await loadMyOrders();
+           if (activeView === 'profile') await openCustomerProfile();
+         }
+       }
+     } catch (error) {
+       console.error('Live update failed:', error);
+     }
+   }, 350);
+ }
+
+ function activeAdminTab() {
+   return document.querySelector('.admin-tab:not(.hidden)')?.id || 'adminDashboard';
+ }
+
+ function startLiliyaLiveSync() {
+   if (liliyaLiveChannel) {
+     db.removeChannel(liliyaLiveChannel);
+     liliyaLiveChannel = null;
+   }
+   const channel = db.channel('liliya-mart-live-sync')
+     .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => queueLiveRefresh('products'))
+     .on('postgres_changes', { event: '*', schema: 'public', table: 'categories' }, () => queueLiveRefresh('categories'))
+     .on('postgres_changes', { event: '*', schema: 'public', table: 'shops' }, () => queueLiveRefresh('shops'))
+     .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => {
+       const row = payload.new || payload.old || {};
+       if (profile?.is_admin || (user && row.user_id === user.id)) queueLiveRefresh('orders');
+     })
+     .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, () => {
+       if (profile?.is_admin || user) queueLiveRefresh('order_items');
+     })
+     .subscribe(status => {
+       if (status === 'SUBSCRIBED') setLiveSyncStatus('connected');
+       else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setLiveSyncStatus('retrying');
+       else if (status === 'CLOSED') setLiveSyncStatus(navigator.onLine ? 'retrying' : 'offline');
+     });
+   liliyaLiveChannel = channel;
+ }
+
+ window.addEventListener('online', () => {
+   setLiveSyncStatus('connecting');
+   startLiliyaLiveSync();
+ });
+ window.addEventListener('offline', () => setLiveSyncStatus('offline'));
 
 async function initStore() {
   $('year').textContent = new Date().getFullYear();
@@ -1564,6 +1655,7 @@ async function initStore() {
   await refreshSession();
   if(user && !profile?.is_admin) await loadOwnerPortal(false);
   await loadStore();
+  startLiliyaLiveSync();
   // Restore only after products, shops and the login session have loaded.
   if (savedView?.view && savedView.view !== 'home') {
     try { await restoreLastView(); }
