@@ -373,6 +373,14 @@ function renderCategories() {
 // PRODUCTS
 // ==========================================
 
+function productImageList(value){
+ if(!value)return [];
+ if(Array.isArray(value))return value.filter(Boolean).slice(0,5);
+ const raw=String(value).trim();
+ if(!raw)return [];
+ try{const parsed=JSON.parse(raw);if(Array.isArray(parsed))return parsed.filter(Boolean).slice(0,5);}catch{}
+ return [raw];
+}
 function localizedUnit(unit) {
   if (language !== 'gu') return unit || '1 piece';
   return String(unit || '1 piece')
@@ -406,7 +414,7 @@ function renderProducts(gridId='productGrid', countId='productCount', emptyId='e
  const query=gridId==='shopProductGrid'?'':$('searchInput').value.trim().toLowerCase(),category=categories.find(c=>c.id===selectedCategory);
  const list=products.filter(p=>(selectedCategory==='all'||p.category_id===selectedCategory||p.category===category?.name)&&(selectedShopFilter==='all'||p.shop_id===selectedShopFilter)&&productMatches(p,query)).filter(p=>p.active!==false);
  $(countId).textContent=language==='gu'?`${list.length} વસ્તુઓ`:`${list.length} items`;
- $(gridId).innerHTML=list.map(p=>{const image=p.image_url?`<img src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.remove()">`:emojiFor(p.category);
+ $(gridId).innerHTML=list.map(p=>{const firstImage=productImageList(p.image_url)[0];const image=firstImage?`<img src="${safe(firstImage)}" alt="${safe(p.name)}" loading="lazy" onerror="this.remove()">`:emojiFor(p.category);
  return `<article class="product-card" data-product-card="${safe(p.id)}" tabindex="0" role="button"><div class="product-visual">${image}</div><h3>${safe(language==='gu'?p.name_gu||p.name:p.name)}</h3><div class="product-unit">${safe(localizedUnit(p.unit))}</div>${p.shop_id&&shops.find(s=>s.id===p.shop_id)?'<div class="product-shop-name">🏪 '+safe(shops.find(s=>s.id===p.shop_id).name)+'</div>':''}<div class="product-bottom"><span class="product-price">${money(p.price)}</span><button class="add-button" data-add="${safe(p.id)}" type="button">${language==='gu'?'પસંદ કરો':'Choose'}</button></div></article>`;}).join('');
  $(emptyId).classList.toggle('hidden',list.length>0);
  document.querySelectorAll('[data-product-card]').forEach(card=>{card.addEventListener('click',e=>{if(!e.target.closest('button'))openProductDetails(card.dataset.productCard);});card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openProductDetails(card.dataset.productCard);}});});
@@ -416,19 +424,27 @@ function renderProducts(gridId='productGrid', countId='productCount', emptyId='e
 function isWeightProduct(p){return /(^|[^a-z])kg([^a-z]|$)|kilogram/i.test(String(p?.unit||''));}
 function quantityStep(p){return isWeightProduct(p)?0.25:1;}
 function formatQuantity(p,q){if(isWeightProduct(p)){const g=Math.round(q*1000);return g>=1000?(g/1000).toLocaleString('en-IN')+' kg':g+' g';}return (Number.isInteger(q)?String(q):String(q))+' × '+String(p?.unit||'unit');}
-let selectedDetailProduct=null,selectedDetailQuantity=1;
+let selectedDetailProduct=null,selectedDetailQuantity=1,detailGalleryIndex=0;
+function renderDetailGallery(){
+ const images=productImageList(selectedDetailProduct?.image_url);
+ $('detailGallery').innerHTML=images.length?images.map((url,i)=>`<div class="detail-gallery-slide"><img src="${safe(url)}" alt="${safe(selectedDetailProduct.name)} photo ${i+1}" loading="${i===0?'eager':'lazy'}"></div>`).join(''):`<div class="detail-gallery-empty">${safe(emojiFor(selectedDetailProduct?.category))}</div>`;
+ $('detailGalleryDots').innerHTML=images.length>1?images.map((_,i)=>`<button type="button" class="gallery-dot ${i===0?'active':''}" data-gallery-dot="${i}" aria-label="Show photo ${i+1}"></button>`).join(''):'';
+ document.querySelectorAll('[data-gallery-dot]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.galleryDot);$('detailGallery').children[i]?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'start'});});
+ $('detailPhotoCount').textContent=images.length>1?`1 / ${images.length}`:'';
+ $('detailGallery').onscroll=()=>{const w=$('detailGallery').clientWidth;detailGalleryIndex=w?Math.round($('detailGallery').scrollLeft/w):0;$('detailPhotoCount').textContent=images.length>1?`${detailGalleryIndex+1} / ${images.length}`:'';document.querySelectorAll('[data-gallery-dot]').forEach((b,i)=>b.classList.toggle('active',i===detailGalleryIndex));};
+}
 function openProductDetails(id){
- const p=products.find(x=>x.id===id);if(!p)return;selectedDetailProduct=p;selectedDetailQuantity=isWeightProduct(p)?0.25:1;
- $('detailImage').src=p.image_url||'';$('detailImage').classList.toggle('hidden',!p.image_url);
+ const p=products.find(x=>x.id===id);if(!p)return;selectedDetailProduct=p;selectedDetailQuantity=isWeightProduct(p)?0.25:1;detailGalleryIndex=0;
+ renderDetailGallery();
  $('detailName').textContent=language==='gu'?p.name_gu||p.name:p.name;$('detailCategory').textContent=localizedCategory(p);
  $('detailDescription').textContent=language==='gu'?(p.description==='Starter catalogue item. Price can be edited by store admin.'?'સ્થાનિક દુકાનમાંથી ઉપલબ્ધતા મુજબ આપવામાં આવશે.':(p.description||'ઓર્ડર મળ્યા પછી સ્થાનિક દુકાનમાંથી વસ્તુ મેળવવામાં આવશે.')):(p.description||'Quality product sourced from local shops after your order.');
  $('detailPrice').textContent=money(p.price);$('detailUnit').textContent=language==='gu'?'પ્રતિ '+localizedUnit(p.unit):'per '+(p.unit||'unit');
- const opts=isWeightProduct(p)?[{q:.25,l:'250 g'},{q:.5,l:'500 g'},{q:.75,l:'750 g'},{q:1,l:'1 kg'},{q:2,l:'2 kg'},{q:5,l:'5 kg'}]:[{q:1,l:'1'},{q:2,l:'2'},{q:3,l:'3'},{q:4,l:'4'},{q:5,l:'5'}];
- $('detailQuantityOptions').innerHTML=opts.map(o=>`<button type="button" class="quantity-option ${o.q===selectedDetailQuantity?'selected':''}" data-detail-qty="${o.q}">${o.l}</button>`).join('');
- document.querySelectorAll('[data-detail-qty]').forEach(b=>b.onclick=()=>{selectedDetailQuantity=Number(b.dataset.detailQty);document.querySelectorAll('[data-detail-qty]').forEach(x=>x.classList.toggle('selected',x===b));updateDetailTotal();});
+ $('detailQuantityValue').textContent=formatQuantity(p,selectedDetailQuantity);
+ $('detailQuantityMinus').onclick=()=>{selectedDetailQuantity=Math.max(quantityStep(p),Number((selectedDetailQuantity-quantityStep(p)).toFixed(3)));updateDetailTotal();};
+ $('detailQuantityPlus').onclick=()=>{selectedDetailQuantity=Number((selectedDetailQuantity+quantityStep(p)).toFixed(3));updateDetailTotal();};
  updateDetailTotal();switchView('product');
 }
-function updateDetailTotal(){if(selectedDetailProduct)$('detailTotal').textContent=money(Number(selectedDetailProduct.price||0)*selectedDetailQuantity);}
+function updateDetailTotal(){if(selectedDetailProduct){$('detailTotal').textContent=money(Number(selectedDetailProduct.price||0)*selectedDetailQuantity);$('detailQuantityValue').textContent=formatQuantity(selectedDetailProduct,selectedDetailQuantity);}}
 function addToCart(id,quantity=1){
  const p=products.find(x=>x.id===id);if(!p)return;const item=cart.find(x=>x.id===id);
  if(!item)cart.push({id,quantity});else item.quantity=Number((item.quantity+quantity).toFixed(3));
@@ -1223,10 +1239,13 @@ function editProduct(id) {
   $('pPrice').value = p?.price ?? '';
   $('pUnit').value = p?.unit || '1 piece';
   $('pStock').value = p?.stock_quantity ?? p?.stock ?? 0;
-  $('pImage').value = p?.image_url || '';
+  const existingImages=productImageList(p?.image_url);
+  $('pImage').value = existingImages.length===1?existingImages[0]:'';
   $('pImageFile').value = '';
-  $('pImagePreview').src = p?.image_url || '';
-  $('pImagePreview').classList.toggle('hidden', !p?.image_url);
+  $('pImagePreview').src = existingImages[0] || '';
+  $('pImagePreview').classList.toggle('hidden', !existingImages.length);
+  $('pImagePreview').dataset.existingImages=JSON.stringify(existingImages);
+  $('pImageCount').textContent=existingImages.length?`${existingImages.length} photo(s) saved. Add up to ${5-existingImages.length} more.`:'No photos selected.';
   $('pDescription').value = p?.description || '';
   $('pActive').checked = p ? p.active !== false && p.is_available !== false : true;
   $('editDialog').showModal();
@@ -1247,18 +1266,24 @@ function editCategory(id) {
   $('editDialog').showModal();
 }
 
-async function uploadProductPhoto() {
-  const file=$('pImageFile').files?.[0];
-  if(!file)return $('pImage').value.trim()||null;
-  if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error('Choose a JPG, PNG or WebP image.');
-  if(file.size>5*1024*1024)throw new Error('Product photo must be 5 MB or smaller.');
-  if(!profile?.is_admin && (!ownerShop || ownerShop.status!=='active'))throw new Error('An approved shop account is required to upload product photos.');
+async function uploadProductPhotos(){
+ const files=Array.from($('pImageFile').files||[]);
+ const existing=productImageList($('pImagePreview').dataset.existingImages||'');
+ const pasted=$('pImage').value.trim();
+ if(files.length+existing.length+(pasted&&!existing.includes(pasted)?1:0)>5)throw new Error('A product can have a maximum of 5 photos.');
+ if(files.length&& !profile?.is_admin && (!ownerShop||ownerShop.status!=='active'))throw new Error('An approved shop account is required to upload product photos.');
+ const uploaded=[];
+ for(const file of files){
+  if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error('Choose JPG, PNG or WebP photos.');
+  if(file.size>5*1024*1024)throw new Error('Each product photo must be 5 MB or smaller.');
   const extension=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
   const path=(profile?.is_admin?'':('shop-'+ownerShop.id+'/'))+Date.now()+'-'+crypto.randomUUID()+'.'+extension;
   const {error}=await db.storage.from('product-images').upload(path,file,{contentType:file.type,upsert:false});
   if(error)throw new Error('Photo upload failed: '+error.message+' Make sure the admin-upgrade.sql storage setup has been run.');
-  const {data}=db.storage.from('product-images').getPublicUrl(path);
-  return data.publicUrl;
+  uploaded.push(db.storage.from('product-images').getPublicUrl(path).data.publicUrl);
+ }
+ const all=[...existing,...(pasted&&!existing.includes(pasted)?[pasted]:[]),...uploaded].slice(0,5);
+ return all.length>1?JSON.stringify(all):(all[0]||null);
 }
 
 async function saveEditor(e) {
@@ -1273,7 +1298,7 @@ async function saveEditor(e) {
     const active = $('pActive').checked;
     const stock = Number($('pStock').value || 0);
     let imageUrl;
-    try { imageUrl = await uploadProductPhoto(); }
+    try { imageUrl = await uploadProductPhotos(); }
     catch(error) { showNotice('Photo upload failed',error.message); return; }
     payload = {
       name:$('pName').value.trim(), name_gu:$('pNameGu').value.trim() || null,
@@ -1416,10 +1441,12 @@ function bindEvents() {
   $('addProduct').addEventListener('click', () => editProduct(null));
   $('addCategory').addEventListener('click', () => editCategory(null));
   $('pImageFile').addEventListener('change', () => {
-    const file=$('pImageFile').files?.[0];
-    if(!file){$('pImagePreview').classList.add('hidden');return;}
-    $('pImagePreview').src=URL.createObjectURL(file);
-    $('pImagePreview').classList.remove('hidden');
+    const files=Array.from($('pImageFile').files||[]);
+    const existing=productImageList($('pImagePreview').dataset.existingImages||'');
+    if(files.length+existing.length>5){$('pImageFile').value='';showNotice('Maximum 5 photos','Remove some saved photos before adding more.');return;}
+    const file=files[0];
+    if(file){$('pImagePreview').src=URL.createObjectURL(file);$('pImagePreview').classList.remove('hidden');}
+    $('pImageCount').textContent=`${existing.length+files.length} of 5 photos selected`;
   });
   $('adminCustomerSearch').addEventListener('input', () => loadAdminCustomers());
   $('manageCustomersFromDashboard').addEventListener('click', () => openCustomerManagement(null));
