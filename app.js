@@ -380,7 +380,35 @@ function fillDiscountScopeTarget(){
  select.innerHTML=type==='store'?'<option value="">Entire store</option>':'<option value="">Choose target</option>'+rows.map(([id,name])=>'<option value="'+safe(id)+'">'+safe(name)+'</option>').join('');
 }
 function previewBannerImage(){const file=$('bannerImageFile').files?.[0],img=$('bannerImagePreview');if(!file){img.classList.add('hidden');return;}if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>20*1024*1024){$('bannerImageFile').value='';showNotice('Invalid image','Choose JPG, PNG or WebP up to 20 MB.');return;}img.src=URL.createObjectURL(file);img.classList.remove('hidden');}
-async function uploadPromotionImage(file){if(!file)return null;if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>20*1024*1024)throw new Error('Choose JPG, PNG or WebP up to 20 MB.');const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg',path=Date.now()+'-'+crypto.randomUUID()+'.'+ext;const {error}=await db.storage.from('promotion-images').upload(path,file,{contentType:file.type,upsert:false});if(error)throw new Error('Image upload failed: '+error.message);return db.storage.from('promotion-images').getPublicUrl(path).data.publicUrl;}
+async function compressPromotionImage(file){
+ if(!file)return null;
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>20*1024*1024)throw new Error('Choose JPG, PNG or WebP up to 20 MB.');
+ if(!('createImageBitmap' in window))return file;
+ let bitmap;
+ try{
+  bitmap=await createImageBitmap(file);
+  const scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
+  if(scale===1&&file.size<3*1024*1024)return file;
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.82));
+  if(!blob)throw new Error('The browser could not prepare this banner image. Try another photo.');
+  return new File([blob],'banner-'+Date.now()+'.webp',{type:'image/webp'});
+ }catch(error){if(error?.message?.includes('could not prepare'))throw error;return file;}
+ finally{bitmap?.close?.();}
+}
+async function uploadPromotionImage(file){
+ if(!file)return null;
+ const ready=await compressPromotionImage(file);
+ const path=Date.now()+'-'+crypto.randomUUID()+'.'+(ready.type==='image/png'?'png':ready.type==='image/jpeg'?'jpg':'webp');
+ let result;
+ for(let attempt=0;attempt<2;attempt++){
+  try{result=await db.storage.from('promotion-images').upload(path,ready,{contentType:ready.type,upsert:false});break;}
+  catch(error){if(attempt===1)throw new Error('Image upload could not reach Supabase. Check your internet connection and try again. Details: '+(error?.message||'Network request failed'));}
+ }
+ if(result?.error)throw new Error('Image upload failed: '+result.error.message);
+ return db.storage.from('promotion-images').getPublicUrl(path).data.publicUrl;
+}
 let adminBannerRows=[],adminDiscountRows=[];
 function openBannerEditor(id=null){
  if(!profile?.is_admin)return;const b=id?adminBannerRows.find(x=>x.id===id):null;$('bannerForm').reset();$('bannerId').value=b?.id||'';$('bannerDialogTitle').textContent=b?'Edit banner':'Add banner';$('bannerTitle').value=b?.title||'';$('bannerOrder').value=b?.sort_order||1;$('bannerDuration').value=b?.duration_seconds||5;$('bannerStarts').value=localDateInput(b?.starts_at||new Date());$('bannerEnds').value=localDateInput(b?.ends_at||new Date(Date.now()+86400000));$('bannerActive').checked=b?b.is_active!==false:true;$('bannerCategory').innerHTML='<option value="">All categories</option>'+categories.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.name)+'</option>').join('');$('bannerCategory').value=b?.category_id||'';$('bannerLinkType').value=b?.link_type||'none';fillPromotionTarget('banner');$('bannerLinkTarget').value=b?.link_target||'';$('bannerImagePreview').src=b?.image_url||'';$('bannerImagePreview').classList.toggle('hidden',!b?.image_url);$('bannerFormMessage').textContent='';if(!$('bannerDialog').open)$('bannerDialog').showModal();
