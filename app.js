@@ -1376,10 +1376,14 @@ function resizeActiveView() {
 
 function saveCurrentViewState() {
   try {
-    sessionStorage.setItem('liliya_last_view', JSON.stringify({
+    const previous = JSON.parse(localStorage.getItem('liliya_last_view') || 'null') || {};
+    localStorage.setItem('liliya_last_view', JSON.stringify({
+      ...previous,
       view: activeView,
-      productId: selectedDetailProduct?.id || null,
-      shopId: selectedShopFilter || 'all'
+      productId: selectedDetailProduct?.id || previous.productId || null,
+      shopId: selectedShopFilter || previous.shopId || 'all',
+      scrollY: window.scrollY || 0,
+      savedAt: Date.now()
     }));
   } catch (error) {
     console.warn('Could not save current page:', error);
@@ -1388,15 +1392,15 @@ function saveCurrentViewState() {
 
 function readLastViewState() {
   try {
-    const saved = JSON.parse(sessionStorage.getItem('liliya_last_view') || 'null');
-    return saved && viewOrder.includes(saved.view) ? saved : {view:'home'};
+    const saved = JSON.parse(localStorage.getItem('liliya_last_view') || 'null');
+    return saved && viewOrder.includes(saved.view) ? saved : {view:'home',scrollY:0};
   } catch {
-    return {view:'home'};
+    return {view:'home',scrollY:0};
   }
 }
 
-async function restoreLastView() {
-  const saved = readLastViewState();
+async function restoreLastView(savedState = readLastViewState()) {
+  const saved = savedState || {view:'home',scrollY:0};
   const view = saved.view || 'home';
   if (view === 'product') {
     const product = products.find(p => p.id === saved.productId);
@@ -1657,10 +1661,16 @@ async function initStore() {
   await loadStore();
   startLiliyaLiveSync();
   // Restore only after products, shops and the login session have loaded.
-  if (savedView?.view && savedView.view !== 'home') {
-    try { await restoreLastView(); }
-    catch (error) { console.error('Could not restore last page:', error); await switchView('home'); }
+  try {
+    await restoreLastView(savedView);
+    requestAnimationFrame(() => {
+      window.scrollTo({top: Number(savedView.scrollY) || 0, behavior:'instant'});
+    });
+  } catch (error) {
+    console.error('Could not restore last page:', error);
+    await switchView('home');
   }
 }
 
+window.addEventListener('pagehide', saveCurrentViewState);
 document.addEventListener('DOMContentLoaded', initStore);
