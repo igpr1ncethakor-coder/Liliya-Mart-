@@ -1272,14 +1272,17 @@ async function uploadProductPhotos(){
  const existing=productImageList($('pImagePreview').dataset.existingImages||'');
  const pasted=$('pImage').value.trim();
  if(files.length+existing.length+(pasted&&!existing.includes(pasted)?1:0)>5)throw new Error('A product can have a maximum of 5 photos.');
- if(files.length&& !profile?.is_admin && (!ownerShop||ownerShop.status!=='active'))throw new Error('An approved shop account is required to upload product photos.');
+ if(files.length&& !profile?.is_admin && (!ownerShop||ownerShop.status!=='active'))throw new Error('Your account is not approved to upload product photos. Sign in with the store admin account or use an approved shop-owner account.');
  const uploaded=[];
- for(const file of files){
-  if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error('Choose JPG, PNG or WebP photos.');
+ for(let i=0;i<files.length;i++){
+  const file=files[i];
+  if(!/^image\\/(jpeg|png|webp)$/.test(file.type))throw new Error('Photo '+(i+1)+': choose JPG, PNG or WebP.');
+  if(file.size>20*1024*1024)throw new Error('Photo '+(i+1)+' is larger than 20 MB. Choose a smaller image.');
   const extension=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
   const path=(profile?.is_admin?'':('shop-'+ownerShop.id+'/'))+Date.now()+'-'+crypto.randomUUID()+'.'+extension;
+  $('pImageCount').textContent='Uploading photo '+(i+1)+' of '+files.length+'…';
   const {error}=await db.storage.from('product-images').upload(path,file,{contentType:file.type,upsert:false});
-  if(error)throw new Error('Photo upload failed: '+error.message+' Make sure the admin-upgrade.sql storage setup has been run.');
+  if(error)throw new Error('Photo upload failed: '+error.message+'. Check the product-images bucket and its upload permissions in Supabase.');
   uploaded.push(db.storage.from('product-images').getPublicUrl(path).data.publicUrl);
  }
  const all=[...existing,...(pasted&&!existing.includes(pasted)?[pasted]:[]),...uploaded].slice(0,5);
@@ -1288,45 +1291,64 @@ async function uploadProductPhotos(){
 
 async function saveEditor(e) {
   e.preventDefault();
-  if (!profile?.is_admin && !ownerShop) return;
-  if (!profile?.is_admin && editingType !== 'product') return;
-  const id = $('editId').value;
-  let table, payload;
-  if (editingType === 'product') {
-    const categoryId = $('pCategory').value;
-    const category = categories.find(c => c.id === categoryId);
-    const active = $('pActive').checked;
-    const stock = Number($('pStock').value || 0);
-    let imageUrl;
-    try { imageUrl = await uploadProductPhotos(); }
-    catch(error) { showNotice('Photo upload failed',error.message); return; }
-    payload = {
-      name:$('pName').value.trim(), name_gu:$('pNameGu').value.trim() || null,
-      category_id:categoryId || null, category:category?.name ? category.name.toLowerCase().trim().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'') : null,
-      price:Number($('pPrice').value), unit:$('pUnit').value.trim() || '1 piece',
-      stock_quantity:stock, stock:stock, image_url:imageUrl,
-      description:$('pDescription').value.trim() || null, active:active, is_available:active,
-      shop_id:profile?.is_admin ? (editingProductShopId || null) : ownerShop.id
-    };
-    table = 'products';
-    if (!payload.name || !payload.name_gu || !Number.isFinite(payload.price) || payload.price < 0) {
-      showNotice('Check product details', 'Enter the product name in both English and Gujarati, and a valid price.'); return;
-    }
-  } else {
-    payload = {
-      name:$('cName').value.trim(), name_gu:$('cNameGu').value.trim() || null,
-      icon:$('cIcon').value.trim() || '🛍️', theme_color:$('cColor').value,
-      is_active:$('cActive').checked
-    };
-    table = 'categories';
-    if (!payload.name) { showNotice('Category name required', 'Enter a category name.'); return; }
+  const form=$('editForm');
+  const saveButton=form.querySelector('button[type="submit"]');
+  const originalLabel=saveButton?.textContent||'Save';
+  if (!profile?.is_admin && !ownerShop) {
+    showNotice('Sign-in required','Your admin session was not recognised. Close this window, sign in again using the store admin account, then retry.');
+    return;
   }
-  const result = id ? await db.from(table).update(payload).eq('id', id) : await db.from(table).insert(payload);
-  if (result.error) { showNotice('Could not save', result.error.message); return; }
-  $('editDialog').close();
-  await loadStore();
-  if(profile?.is_admin) await loadAdmin(); else await loadOwnerPortal();
-  // Save quietly; close the editor without showing a redundant success popup.
+  if (!profile?.is_admin && editingType !== 'product') {
+    showNotice('Admin access required','Only the store admin can edit categories.');
+    return;
+  }
+  if(saveButton){saveButton.disabled=true;saveButton.textContent='Saving…';}
+  try {
+    const id = $('editId').value;
+    let table, payload;
+    if (editingType === 'product') {
+      const categoryId = $('pCategory').value;
+      const category = categories.find(c => c.id === categoryId);
+      const active = $('pActive').checked;
+      const stock = Number($('pStock').value || 0);
+      let imageUrl;
+      if(saveButton)saveButton.textContent='Uploading photos…';
+      imageUrl = await uploadProductPhotos();
+      payload = {
+        name:$('pName').value.trim(), name_gu:$('pNameGu').value.trim() || null,
+        category_id:categoryId || null, category:category?.name ? category.name.toLowerCase().trim().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'') : null,
+        price:Number($('pPrice').value), unit:$('pUnit').value.trim() || '1 piece',
+        stock_quantity:stock, stock:stock, image_url:imageUrl,
+        description:$('pDescription').value.trim() || null, active:active, is_available:active,
+        shop_id:profile?.is_admin ? (editingProductShopId || null) : ownerShop.id
+      };
+      table = 'products';
+      if (!payload.name || !payload.name_gu || !Number.isFinite(payload.price) || payload.price < 0) {
+        showNotice('Check product details', 'Enter the product name in both English and Gujarati, and a valid price.'); return;
+      }
+    } else {
+      payload = {
+        name:$('cName').value.trim(), name_gu:$('cNameGu').value.trim() || null,
+        icon:$('cIcon').value.trim() || '🛍️', theme_color:$('cColor').value,
+        is_active:$('cActive').checked
+      };
+      table = 'categories';
+      if (!payload.name) { showNotice('Category name required', 'Enter a category name.'); return; }
+    }
+    if(saveButton)saveButton.textContent='Saving product…';
+    const result = id ? await db.from(table).update(payload).eq('id', id) : await db.from(table).insert(payload);
+    if (result.error) throw new Error(result.error.message);
+    $('editDialog').close();
+    await loadStore();
+    if(profile?.is_admin) await loadAdmin(); else await loadOwnerPortal();
+    showNotice('Saved successfully','Your product details and photos have been saved.');
+  } catch(error) {
+    console.error('Liliya Mart save failed:',error);
+    showNotice('Could not save product',error?.message||'Unknown error. Check your internet connection and Supabase permissions.');
+  } finally {
+    if(saveButton){saveButton.disabled=false;saveButton.textContent=originalLabel;}
+    if($('pImageCount'))$('pImageCount').textContent='Up to 5 JPG, PNG or WebP photos. Maximum 20 MB each.';
+  }
 }
 
 async function deleteProduct(id) {
