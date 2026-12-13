@@ -1564,3 +1564,19 @@ main > #adminPanel.hidden { display:none !important; }
     font-size:13px!important;
   }
 }
+
+
+/* Image-only correction: show the complete uploaded product photo, never crop it. */
+@media(max-width:600px){
+  #productDetailView .detail-gallery{
+    height:clamp(250px,38svh,330px)!important;
+    min-height:250px!important;
+  }
+  #productDetailView .detail-gallery-slide img{
+    width:100%!important;
+    height:100%!important;
+    object-fit:contain!important;
+    object-position:center center!important;
+    padding:6px!important;
+  }
+}
