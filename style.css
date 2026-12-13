@@ -1472,3 +1472,10 @@ main > #adminPanel.hidden { display:none !important; }
   #productDetailView .gallery-thumb{flex-basis:64px!important;width:64px!important;height:64px!important}
   #productDetailView #detailAddButton{padding:11px 14px!important}
 }
+
+
+/* Admin product editor: preview all selected photos as a compact gallery. */
+.product-image-preview-list{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.admin-photo-thumb{position:relative;width:64px;height:64px;flex:0 0 64px;border:1px solid var(--border);border-radius:10px;background:#fff;overflow:hidden}
+.admin-photo-thumb img{width:100%;height:100%;display:block;object-fit:contain;padding:3px}
+.admin-photo-thumb span{position:absolute;right:3px;bottom:3px;min-width:17px;height:17px;padding:0 4px;border-radius:8px;background:#183b27dd;color:#fff;font-size:10px;line-height:17px;text-align:center;font-weight:700}
