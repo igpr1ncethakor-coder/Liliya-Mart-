@@ -428,7 +428,7 @@ let selectedDetailProduct=null,selectedDetailQuantity=1,detailGalleryIndex=0;
 function renderDetailGallery(){
  const images=productImageList(selectedDetailProduct?.image_url);
  $('detailGallery').innerHTML=images.length?images.map((url,i)=>`<div class="detail-gallery-slide"><img src="${safe(url)}" alt="${safe(selectedDetailProduct.name)} photo ${i+1}" loading="${i===0?'eager':'lazy'}"></div>`).join(''):`<div class="detail-gallery-empty">${safe(emojiFor(selectedDetailProduct?.category))}</div>`;
- $('detailGalleryDots').innerHTML=images.length>1?images.map((_,i)=>`<button type="button" class="gallery-dot ${i===0?'active':''}" data-gallery-dot="${i}" aria-label="Show photo ${i+1}"></button>`).join(''):'';
+ $('detailGalleryDots').innerHTML=images.length>1?images.map((url,i)=>`<button type="button" class="gallery-thumb ${i===0?'active':''}" data-gallery-dot="${i}" aria-label="Show photo ${i+1}"><img src="${safe(url)}" alt="" loading="lazy"></button>`).join(''):'';
  document.querySelectorAll('[data-gallery-dot]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.galleryDot);$('detailGallery').children[i]?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'start'});});
  $('detailPhotoCount').textContent=images.length>1?`1 / ${images.length}`:'';
  $('detailGallery').onscroll=()=>{const w=$('detailGallery').clientWidth;detailGalleryIndex=w?Math.round($('detailGallery').scrollLeft/w):0;$('detailPhotoCount').textContent=images.length>1?`${detailGalleryIndex+1} / ${images.length}`:'';document.querySelectorAll('[data-gallery-dot]').forEach((b,i)=>b.classList.toggle('active',i===detailGalleryIndex));};
