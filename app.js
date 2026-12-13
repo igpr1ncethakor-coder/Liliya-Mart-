@@ -410,18 +410,14 @@ async function compressPromotionImage(file){
 }
 async function uploadPromotionImage(file){
  if(!file)return null;
- const ready=await compressPromotionImage(file);
- const path='promotions/'+Date.now()+'-'+crypto.randomUUID()+'.'+(ready.type==='image/png'?'png':ready.type==='image/jpeg'?'jpg':'webp');
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>20*1024*1024)throw new Error('Choose JPG, PNG or WebP up to 20 MB.');
+ // Match the known-working product uploader: same bucket, root-level object path, original MIME type.
+ const extension=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+ const path='banner-'+Date.now()+'-'+crypto.randomUUID()+'.'+extension;
  let result;
- try{
-  result=await db.storage.from('product-images').upload(path,ready,{contentType:ready.type,upsert:false});
- }catch(error){
-  throw new Error('Banner upload could not reach the working product image storage. '+(error?.message||'Network request failed')+'. Please check connection and retry.');
- }
- if(result?.error){
-  const message=result.error.message||'Unknown storage error';
-  throw new Error(message.toLowerCase().includes('failed to fetch')?'Banner upload connection failed before Supabase received the image. Reload the latest site and retry.':('Banner upload failed: '+message));
- }
+ try{result=await db.storage.from('product-images').upload(path,file,{contentType:file.type,upsert:false});}
+ catch(error){throw new Error('Storage request failed before Supabase received the banner. '+(error?.message||'Network error'));}
+ if(result.error)throw new Error('Banner image upload failed: '+result.error.message);
  return db.storage.from('product-images').getPublicUrl(path).data.publicUrl;
 }
 let adminBannerRows=[],adminDiscountRows=[];
@@ -429,11 +425,34 @@ function openBannerEditor(id=null){
  if(!profile?.is_admin)return;const b=id?adminBannerRows.find(x=>x.id===id):null;$('bannerForm').reset();$('bannerId').value=b?.id||'';$('bannerDialogTitle').textContent=b?'Edit banner':'Add banner';$('bannerTitle').value=b?.title||'';$('bannerOrder').value=b?.sort_order||1;$('bannerDuration').value=b?.duration_seconds||5;$('bannerStarts').value=localDateInput(b?.starts_at||new Date());$('bannerEnds').value=localDateInput(b?.ends_at||new Date(Date.now()+86400000));$('bannerActive').checked=b?b.is_active!==false:true;$('bannerCategory').innerHTML='<option value="">All categories</option>'+categories.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.name)+'</option>').join('');$('bannerCategory').value=b?.category_id||'';$('bannerLinkType').value=b?.link_type||'none';fillPromotionTarget('banner',b?.link_target||'');$('bannerLinkTarget').value=b?.link_type==='external'?(b?.link_target||''):'';$('bannerImagePreview').src=b?.image_url||'';$('bannerImagePreview').classList.toggle('hidden',!b?.image_url);$('bannerFormMessage').textContent='';if(!$('bannerDialog').open)$('bannerDialog').showModal();
 }
 async function saveBanner(e){
- e.preventDefault();const btn=$('saveBannerButton');btn.disabled=true;btn.textContent='Uploading and saving…';
- try{const id=$('bannerId').value,old=id?adminBannerRows.find(x=>x.id===id):null,image=await uploadPromotionImage($('bannerImageFile').files?.[0])||old?.image_url;if(!image)throw new Error('Choose a banner image before saving.');
- const window=promotionWindow($('bannerStarts').value,$('bannerEnds').value),type=$('bannerLinkType').value,target=getPromotionTarget('banner');if(type!=='none'&&!target)throw new Error('Choose a destination.');if(type==='external'&&!/^https?:\/\//i.test(target))throw new Error('Enter a full https:// URL.');
- const payload={title:$('bannerTitle').value.trim(),image_url:image,category_id:$('bannerCategory').value||null,sort_order:Number($('bannerOrder').value),duration_seconds:Number($('bannerDuration').value),link_type:type,link_target:target||null,is_active:$('bannerActive').checked,...window};const r=id?await db.from('promotional_banners').update(payload).eq('id',id):await db.from('promotional_banners').insert(payload);if(r.error)throw r.error;closeDialog('bannerDialog');await loadAdminPromotions();await loadLivePromotions();
- }catch(err){$('bannerFormMessage').textContent=err.message||'Could not save banner.';}finally{btn.disabled=false;btn.textContent='Save banner';}
+ e?.preventDefault?.();
+ const btn=$('saveBannerButton'),message=$('bannerFormMessage');
+ if(btn?.disabled)return;
+ if(!profile?.is_admin){showNotice('Admin sign-in required','Your admin session is not active. Sign in again with the store admin account.');return;}
+ btn.disabled=true;btn.textContent='Saving banner…';message.textContent='Saving banner. Please wait…';message.scrollIntoView({block:'nearest',behavior:'smooth'});
+ try{
+  const id=$('bannerId').value,old=id?adminBannerRows.find(x=>x.id===id):null;
+  const file=$('bannerImageFile').files?.[0];
+  if(!file&&!old?.image_url)throw new Error('Select a banner image from your gallery first.');
+  const image=await uploadPromotionImage(file)||old.image_url;
+  const schedule=promotionWindow($('bannerStarts').value,$('bannerEnds').value);
+  const type=$('bannerLinkType').value,target=getPromotionTarget('banner');
+  if(type!=='none'&&!target)throw new Error('Choose the destination for this banner.');
+  if(type==='external'&&!/^https?:\/\//i.test(target))throw new Error('Enter a full https:// URL.');
+  const payload={title:$('bannerTitle').value.trim(),image_url:image,category_id:$('bannerCategory').value||null,sort_order:Number($('bannerOrder').value),duration_seconds:Number($('bannerDuration').value),link_type:type,link_target:target||null,is_active:$('bannerActive').checked,...schedule};
+  if(!payload.title)throw new Error('Enter a banner title.');
+  const result=id?await db.from('promotional_banners').update(payload).eq('id',id):await db.from('promotional_banners').insert(payload);
+  if(result.error)throw result.error;
+  message.textContent='Banner saved successfully.';
+  await loadAdminPromotions();await loadLivePromotions();
+  closeDialog('bannerDialog');
+  showNotice('Banner saved','Your banner has been saved and will appear during its scheduled time.');
+ }catch(err){
+  console.error('Banner save failed:',err);
+  message.textContent=err?.message||'Could not save banner.';
+  message.scrollIntoView({block:'nearest',behavior:'smooth'});
+  showNotice('Banner not saved',message.textContent);
+ }finally{btn.disabled=false;btn.textContent='Save banner';}
 }
 function openDiscountEditor(id=null){
  if(!profile?.is_admin)return;const d=id?adminDiscountRows.find(x=>x.id===id):null;$('discountForm').reset();$('discountId').value=d?.id||'';$('discountDialogTitle').textContent=d?'Edit discount':'Add discount';$('discountTitle').value=d?.title||'';$('discountDescription').value=d?.description||'';$('discountType').value=d?.discount_type||'percent';$('discountValue').value=d?.discount_value||'';$('discountScope').value=d?.scope_type||'store';fillDiscountScopeTarget();$('discountScopeTarget').value=d?.scope_id||'';$('discountMinOrder').value=d?.min_order_amount??0;$('discountMax').value=d?.max_discount_amount??'';$('discountOrder').value=d?.sort_order||1;$('discountStarts').value=localDateInput(d?.starts_at||new Date());$('discountEnds').value=localDateInput(d?.ends_at||new Date(Date.now()+86400000));$('discountLinkType').value=d?.link_type||'none';fillPromotionTarget('discount',d?.link_target||'');$('discountLinkTarget').value=d?.link_type==='external'?(d?.link_target||''):'';$('discountActive').checked=d?d.is_active!==false:true;$('discountFormMessage').textContent='';if(!$('discountDialog').open)$('discountDialog').showModal();
@@ -1679,7 +1698,6 @@ function bindEvents() {
   $('discountForm')?.addEventListener('submit', saveDiscount);
   $('saveBannerButton')?.addEventListener('click', async () => {
     const form=$('bannerForm');if(!form.reportValidity())return;
-    const button=$('saveBannerButton');if(button.disabled)return;
     await saveBanner({preventDefault(){}});
   });
   $('saveDiscountButton')?.addEventListener('click', async () => {
