@@ -1422,7 +1422,7 @@ function bindEvents() {
   });
   $('editForm').addEventListener('submit', saveEditor);
   $('checkoutButton').addEventListener('click', openCheckout);
-  $('detailAddButton').addEventListener('click', () => { if (!selectedDetailProduct) return; addToCart(selectedDetailProduct.id, selectedDetailQuantity); switchView('home'); });
+  $('detailAddButton').addEventListener('click', () => { if (!selectedDetailProduct) return; addToCart(selectedDetailProduct.id, selectedDetailQuantity); });
   $('detailBackButton').addEventListener('click', () => switchView('home'));
   $('useCurrentLocation').addEventListener('click', useCurrentLocation);
   $('deliveryVillage').addEventListener('change', () => { selectedDeliveryCoords = null; calculateDelivery(); });
