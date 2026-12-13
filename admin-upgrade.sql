@@ -8,10 +8,10 @@ alter table public.profiles
 
 -- Publicly readable product photos; only admins can upload, replace or delete.
 insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
-values ('product-images','product-images',true,5242880,array['image/jpeg','image/png','image/webp'])
+values ('product-images','product-images',true,20971520,array['image/jpeg','image/png','image/webp'])
 on conflict (id) do update set
   public = true,
-  file_size_limit = 5242880,
+  file_size_limit = 20971520,
   allowed_mime_types = array['image/jpeg','image/png','image/webp'];
 
 drop policy if exists "Liliya product photos public read" on storage.objects;
