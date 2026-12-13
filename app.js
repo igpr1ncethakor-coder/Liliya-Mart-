@@ -1245,6 +1245,7 @@ function editProduct(id) {
   $('pImagePreview').src = existingImages[0] || '';
   $('pImagePreview').classList.toggle('hidden', !existingImages.length);
   $('pImagePreview').dataset.existingImages=JSON.stringify(existingImages);
+  $('pImagePreviewList').innerHTML=existingImages.map((url,i)=>`<div class="admin-photo-thumb"><img src="${safe(url)}" alt="Saved product photo ${i+1}"><span>${i+1}</span></div>`).join('');
   $('pImageCount').textContent=existingImages.length?`${existingImages.length} photo(s) saved. Add up to ${5-existingImages.length} more.`:'No photos selected.';
   $('pDescription').value = p?.description || '';
   $('pActive').checked = p ? p.active !== false && p.is_available !== false : true;
@@ -1446,6 +1447,8 @@ function bindEvents() {
     if(files.length+existing.length>5){$('pImageFile').value='';showNotice('Maximum 5 photos','Remove some saved photos before adding more.');return;}
     const file=files[0];
     if(file){$('pImagePreview').src=URL.createObjectURL(file);$('pImagePreview').classList.remove('hidden');}
+    const previewUrls=[...existing,...files.map(f=>URL.createObjectURL(f))];
+    $('pImagePreviewList').innerHTML=previewUrls.map((url,i)=>`<div class="admin-photo-thumb"><img src="${safe(url)}" alt="Product photo ${i+1}"><span>${i+1}</span></div>`).join('');
     $('pImageCount').textContent=`${existing.length+files.length} of 5 photos selected`;
   });
   $('adminCustomerSearch').addEventListener('input', () => loadAdminCustomers());
