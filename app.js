@@ -1276,7 +1276,6 @@ async function uploadProductPhotos(){
  const uploaded=[];
  for(const file of files){
   if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error('Choose JPG, PNG or WebP photos.');
-  if(file.size>5*1024*1024)throw new Error('Each product photo must be 5 MB or smaller.');
   const extension=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
   const path=(profile?.is_admin?'':('shop-'+ownerShop.id+'/'))+Date.now()+'-'+crypto.randomUUID()+'.'+extension;
   const {error}=await db.storage.from('product-images').upload(path,file,{contentType:file.type,upsert:false});
