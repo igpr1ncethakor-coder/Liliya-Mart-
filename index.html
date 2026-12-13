@@ -263,7 +263,7 @@
 <div class="promo-two-col"><div><label class="field-label" for="bannerStarts">Starts (India time)</label><input id="bannerStarts" type="datetime-local" required></div><div><label class="field-label" for="bannerEnds">Ends (India time)</label><input id="bannerEnds" type="datetime-local" required></div></div>
 <label class="field-label" for="bannerLinkType">Banner click action</label><select id="bannerLinkType"><option value="none">No link</option><option value="shop">Shop page</option><option value="product">Product page</option><option value="category">Category page</option><option value="external">External website</option></select>
 <label class="field-label" id="bannerDestinationLabel" for="bannerLinkSelect">Choose the exact destination</label><select id="bannerLinkSelect"><option value="">Select a destination</option></select><input id="bannerLinkTarget" type="url" placeholder="https://example.com" hidden>
-<label class="promo-check"><input id="bannerActive" type="checkbox" checked> Active</label><button class="primary-button full-width" type="submit">Save banner</button><p id="bannerFormMessage" class="fine-print" aria-live="polite"></p></form></dialog>
+<label class="promo-check"><input id="bannerActive" type="checkbox" checked> Active</label><button id="saveBannerButton" class="primary-button full-width" type="button">Save banner</button><p id="bannerFormMessage" class="fine-print" aria-live="polite"></p></form></dialog>
 <dialog id="discountDialog" class="modal"><form id="discountForm" class="modal-card promo-form"><button class="close-button" type="button" data-close-dialog="discountDialog">×</button><p class="eyebrow">LILIYA MART</p><h2 id="discountDialogTitle">Add discount</h2><input id="discountId" type="hidden">
 <label class="field-label" for="discountTitle">Offer title</label><input id="discountTitle" maxlength="100" required><label class="field-label" for="discountDescription">Description</label><input id="discountDescription" maxlength="180">
 <div class="promo-two-col"><div><label class="field-label" for="discountType">Discount type</label><select id="discountType"><option value="percent">Percentage (%)</option><option value="fixed">Fixed amount (₹)</option></select></div><div><label class="field-label" for="discountValue">Discount value</label><input id="discountValue" type="number" min="0.01" step="0.01" required></div></div>
@@ -272,7 +272,7 @@
 <label class="field-label" for="discountOrder">Priority order</label><input id="discountOrder" type="number" min="1" value="1" required>
 <div class="promo-two-col"><div><label class="field-label" for="discountStarts">Starts (India time)</label><input id="discountStarts" type="datetime-local" required></div><div><label class="field-label" for="discountEnds">Ends (India time)</label><input id="discountEnds" type="datetime-local" required></div></div>
 <label class="field-label" for="discountLinkType">Offer click action</label><select id="discountLinkType"><option value="none">No link</option><option value="shop">Shop page</option><option value="product">Product page</option><option value="category">Category page</option><option value="external">External website</option></select><label class="field-label" id="discountDestinationLabel" for="discountLinkSelect">Choose the exact destination</label><select id="discountLinkSelect"><option value="">Select a destination</option></select><input id="discountLinkTarget" type="url" placeholder="https://example.com" hidden>
-<label class="promo-check"><input id="discountActive" type="checkbox" checked> Active</label><button class="primary-button full-width" type="submit">Save discount</button><p id="discountFormMessage" class="fine-print" aria-live="polite"></p></form></dialog>
+<label class="promo-check"><input id="discountActive" type="checkbox" checked> Active</label><button id="saveDiscountButton" class="primary-button full-width" type="button">Save discount</button><p id="discountFormMessage" class="fine-print" aria-live="polite"></p></form></dialog>
 
 <!-- ADMIN SIGN IN -->
 <dialog id="authDialog" class="modal">
@@ -457,7 +457,7 @@
   <p>Local shopping • Liliya Mota, Gujarat</p>
 </footer>
 
-<script src="/app.js?v=53"></script>
+<script src="/app.js?v=54"></script>
 
 <dialog id="ownerPortalDialog" class="modal"><div class="modal-card"><button id="ownerPortalClose" class="close-button" type="button">×</button><p class="eyebrow">SHOP OWNER PANEL</p><h2 id="ownerShopTitle">My shop</h2><p id="ownerShopStatus" class="fine-print"></p><div class="admin-toolbar"><strong>My products</strong><button id="ownerAddProduct" class="primary-button" type="button">+ Add product</button></div><div id="ownerProductList"></div></div></dialog>
 </body>
