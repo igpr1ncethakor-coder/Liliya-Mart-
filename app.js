@@ -40,7 +40,7 @@ let language = 'en';
 let categories = [];
 let products = [];
 let shops = [];
-let liveBanners = [], liveDiscounts = [], bannerRotationTimer = null, currentBannerIndex = 0;
+let liveBanners = [], liveDiscounts = [], bannerRotationTimer = null, promotionBoundaryTimer = null, currentBannerIndex = 0;
 let ownerShop = null;
 let ownerProducts = [];
 let selectedShopFilter = 'all';
@@ -342,12 +342,15 @@ async function loadStore() {
 function localDateInput(value){const d=value?new Date(value):new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 function promotionWindow(start,end){const a=new Date(start),b=new Date(end);if(!start||!end||!Number.isFinite(a.getTime())||!Number.isFinite(b.getTime())||b<=a)throw new Error('End time must be later than start time.');return{starts_at:a.toISOString(),ends_at:b.toISOString()};}
 async function loadLivePromotions(){
- const now=new Date().toISOString();
- const [b,d]=await Promise.all([db.from('promotional_banners').select('*').eq('is_active',true).lte('starts_at',now).gt('ends_at',now).order('sort_order'),db.from('discount_campaigns').select('*').eq('is_active',true).lte('starts_at',now).gt('ends_at',now).order('sort_order')]);
+ const [b,d]=await Promise.all([db.from('promotional_banners').select('*').eq('is_active',true).order('sort_order'),db.from('discount_campaigns').select('*').eq('is_active',true).order('sort_order')]);
  liveBanners=b.error?[]:(b.data||[]);liveDiscounts=d.error?[]:(d.data||[]);renderHomePromotions();
+ if(promotionBoundaryTimer)clearTimeout(promotionBoundaryTimer);
+ const now=Date.now(),boundaries=[...liveBanners,...liveDiscounts].flatMap(x=>[new Date(x.starts_at).getTime(),new Date(x.ends_at).getTime()]).filter(t=>Number.isFinite(t)&&t>now);
+ if(boundaries.length)promotionBoundaryTimer=setTimeout(loadLivePromotions,Math.min(2147480000,Math.max(1000,Math.min(...boundaries)-now+1000)));
 }
 function renderHomePromotions(){
- const banners=liveBanners.filter(x=>!x.category_id||selectedCategory==='all'||x.category_id===selectedCategory);
+ const now=Date.now();
+ const banners=liveBanners.filter(x=>new Date(x.starts_at).getTime()<=now&&new Date(x.ends_at).getTime()>now&&(!x.category_id||selectedCategory==='all'||x.category_id===selectedCategory));
  const section=$('homeBannerSection'),track=$('homeBannerTrack'),dots=$('homeBannerDots');
  if(section&&track){if(bannerRotationTimer)clearTimeout(bannerRotationTimer);bannerRotationTimer=null;currentBannerIndex=Math.min(currentBannerIndex,Math.max(0,banners.length-1));section.classList.toggle('hidden',!banners.length);
  track.innerHTML=banners.map((b,i)=>'<button type="button" class="home-banner-slide '+(i===currentBannerIndex?'active':'')+'" data-home-banner="'+safe(b.id)+'"><img src="'+safe(b.image_url)+'" alt="'+safe(b.title||'Promotion')+'"></button>').join('');
@@ -356,7 +359,7 @@ function renderHomePromotions(){
  dots.querySelectorAll('[data-banner-dot]').forEach(x=>x.onclick=()=>{currentBannerIndex=Number(x.dataset.bannerDot);renderHomePromotions();});
  if(banners.length>1)bannerRotationTimer=setTimeout(()=>{currentBannerIndex=(currentBannerIndex+1)%banners.length;renderHomePromotions();},Math.max(2,Number(banners[currentBannerIndex]?.duration_seconds)||5)*1000);}
  const ds=$('homeDiscountSection'),grid=$('homeDiscountGrid');
- const offers=liveDiscounts.filter(x=>x.scope_type==='store'||(x.scope_type==='category'&&(!x.scope_id||selectedCategory==='all'||x.scope_id===selectedCategory))||(x.scope_type==='shop'&&(selectedShopFilter==='all'||x.scope_id===selectedShopFilter))||(x.scope_type==='product'&&products.some(p=>p.id===x.scope_id)));
+ const offers=liveDiscounts.filter(x=>new Date(x.starts_at).getTime()<=Date.now()&&new Date(x.ends_at).getTime()>Date.now()&&(x.scope_type==='store'||(x.scope_type==='category'&&(!x.scope_id||selectedCategory==='all'||x.scope_id===selectedCategory))||(x.scope_type==='shop'&&(selectedShopFilter==='all'||x.scope_id===selectedShopFilter))||(x.scope_type==='product'&&products.some(p=>p.id===x.scope_id))));
  if(ds&&grid){ds.classList.toggle('hidden',!offers.length);grid.innerHTML=offers.map(d=>'<button type="button" class="home-discount-card" data-home-discount="'+safe(d.id)+'"><span class="home-discount-tag">'+(d.discount_type==='percent'?safe(d.discount_value)+'% OFF':money(d.discount_value)+' OFF')+'</span><strong>'+safe(d.title)+'</strong><small>'+safe(d.description||'Limited-time offer')+'</small>'+(Number(d.min_order_amount)>0?'<small>Min. order '+money(d.min_order_amount)+'</small>':'')+'</button>').join('');grid.querySelectorAll('[data-home-discount]').forEach(x=>x.onclick=()=>openPromotionDestination(offers.find(d=>d.id===x.dataset.homeDiscount)));}
 }
 async function openPromotionDestination(item){
