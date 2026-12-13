@@ -1276,7 +1276,7 @@ async function uploadProductPhotos(){
  const uploaded=[];
  for(let i=0;i<files.length;i++){
   const file=files[i];
-  if(!/^image\\/(jpeg|png|webp)$/.test(file.type))throw new Error('Photo '+(i+1)+': choose JPG, PNG or WebP.');
+  if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error('Photo '+(i+1)+': choose JPG, PNG or WebP.');
   if(file.size>20*1024*1024)throw new Error('Photo '+(i+1)+' is larger than 20 MB. Choose a smaller image.');
   const extension=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
   const path=(profile?.is_admin?'':('shop-'+ownerShop.id+'/'))+Date.now()+'-'+crypto.randomUUID()+'.'+extension;
