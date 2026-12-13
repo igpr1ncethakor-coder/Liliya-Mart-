@@ -400,14 +400,18 @@ async function compressPromotionImage(file){
 async function uploadPromotionImage(file){
  if(!file)return null;
  const ready=await compressPromotionImage(file);
- const path=Date.now()+'-'+crypto.randomUUID()+'.'+(ready.type==='image/png'?'png':ready.type==='image/jpeg'?'jpg':'webp');
+ const path='promotions/'+Date.now()+'-'+crypto.randomUUID()+'.'+(ready.type==='image/png'?'png':ready.type==='image/jpeg'?'jpg':'webp');
  let result;
- for(let attempt=0;attempt<2;attempt++){
-  try{result=await db.storage.from('promotion-images').upload(path,ready,{contentType:ready.type,upsert:false});break;}
-  catch(error){if(attempt===1)throw new Error('Image upload could not reach Supabase. Check your internet connection and try again. Details: '+(error?.message||'Network request failed'));}
+ try{
+  result=await db.storage.from('product-images').upload(path,ready,{contentType:ready.type,upsert:false});
+ }catch(error){
+  throw new Error('Banner upload could not reach the working product image storage. '+(error?.message||'Network request failed')+'. Please check connection and retry.');
  }
- if(result?.error)throw new Error('Image upload failed: '+result.error.message);
- return db.storage.from('promotion-images').getPublicUrl(path).data.publicUrl;
+ if(result?.error){
+  const message=result.error.message||'Unknown storage error';
+  throw new Error(message.toLowerCase().includes('failed to fetch')?'Banner upload connection failed before Supabase received the image. Reload the latest site and retry.':('Banner upload failed: '+message));
+ }
+ return db.storage.from('product-images').getPublicUrl(path).data.publicUrl;
 }
 let adminBannerRows=[],adminDiscountRows=[];
 function openBannerEditor(id=null){
