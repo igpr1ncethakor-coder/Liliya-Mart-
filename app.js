@@ -1702,6 +1702,7 @@ function bindEvents() {
          }
          if (ownerShop && changed.has('products')) await loadOwnerPortal(false);
        }
+       if (changed.has('promotional_banners') || changed.has('discount_campaigns')) { await loadLivePromotions(); if(profile?.is_admin && activeView==='admin' && activeAdminTab()==='adminPromotions') await loadAdminPromotions(); }
        if (changed.has('orders') || changed.has('order_items')) {
          if (profile?.is_admin) {
            if (activeView === 'admin') {
@@ -1733,6 +1734,8 @@ function bindEvents() {
      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => queueLiveRefresh('products'))
      .on('postgres_changes', { event: '*', schema: 'public', table: 'categories' }, () => queueLiveRefresh('categories'))
      .on('postgres_changes', { event: '*', schema: 'public', table: 'shops' }, () => queueLiveRefresh('shops'))
+     .on('postgres_changes', { event: '*', schema: 'public', table: 'promotional_banners' }, () => queueLiveRefresh('promotional_banners'))
+     .on('postgres_changes', { event: '*', schema: 'public', table: 'discount_campaigns' }, () => queueLiveRefresh('discount_campaigns'))
      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => {
        const row = payload.new || payload.old || {};
        if (profile?.is_admin || (user && row.user_id === user.id)) queueLiveRefresh('orders');
