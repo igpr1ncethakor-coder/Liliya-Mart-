@@ -1374,12 +1374,70 @@ function resizeActiveView() {
   $('viewTrack').style.height='auto';
 }
 
+function saveCurrentViewState() {
+  try {
+    sessionStorage.setItem('liliya_last_view', JSON.stringify({
+      view: activeView,
+      productId: selectedDetailProduct?.id || null,
+      shopId: selectedShopFilter || 'all'
+    }));
+  } catch (error) {
+    console.warn('Could not save current page:', error);
+  }
+}
+
+function readLastViewState() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('liliya_last_view') || 'null');
+    return saved && viewOrder.includes(saved.view) ? saved : {view:'home'};
+  } catch {
+    return {view:'home'};
+  }
+}
+
+async function restoreLastView() {
+  const saved = readLastViewState();
+  const view = saved.view || 'home';
+  if (view === 'product') {
+    const product = products.find(p => p.id === saved.productId);
+    if (product) { openProductDetails(product.id); return; }
+    await switchView('home');
+    return;
+  }
+  if (view === 'shopdetail') {
+    const shop = shops.find(s => s.id === saved.shopId);
+    if (shop) {
+      selectedShopFilter = shop.id;
+      $('shopDetailName').textContent = shop.name;
+      $('shopDetailAddress').textContent = shop.address || shop.village || 'Liliya Mota';
+      const banner = $('shopDetailBanner');
+      banner.src = shop.logo_url || '';
+      banner.style.display = shop.logo_url ? 'block' : 'none';
+      banner.alt = shop.name + ' shop banner';
+      renderProducts('shopProductGrid','shopProductCount','shopEmptyState');
+      await switchView('shopdetail');
+      return;
+    }
+    await switchView('shops');
+    return;
+  }
+  if (view === 'profile') { await openCustomerProfile(); return; }
+  if (view === 'orders') {
+    if (user) { await switchView('orders'); await loadMyOrders(); return; }
+    await switchView('home'); return;
+  }
+  if (view === 'admin') { await adminCheck(); return; }
+  if (view === 'shops') { renderShopDirectory(); await switchView('shops'); return; }
+  await switchView(view);
+}
+
 async function switchView(view) {
   if (!viewOrder.includes(view)) view = 'home';
   const previousIndex = viewOrder.indexOf(activeView);
   const index = viewOrder.indexOf(view);
   const direction = index >= previousIndex ? 'view-slide-from-right' : 'view-slide-from-left';
   activeView = view;
+  saveCurrentViewState();
   $('viewTrack').style.transform = 'none';
   document.querySelectorAll('.app-view').forEach((panel, i) => {
     const isActive = i === index;
@@ -1494,7 +1552,8 @@ function bindEvents() {
 
 async function initStore() {
   $('year').textContent = new Date().getFullYear();
-  // Always reset the horizontal page track to Home on a fresh app launch.
+  // Restore the last page after refresh instead of forcing every visit back to Home.
+  const savedView = readLastViewState();
   activeView = 'home';
   $('viewTrack').style.transition = 'none';
   $('viewTrack').style.transform = 'translate3d(0,0,0)';
@@ -1505,6 +1564,11 @@ async function initStore() {
   await refreshSession();
   if(user && !profile?.is_admin) await loadOwnerPortal(false);
   await loadStore();
+  // Restore only after products, shops and the login session have loaded.
+  if (savedView?.view && savedView.view !== 'home') {
+    try { await restoreLastView(); }
+    catch (error) { console.error('Could not restore last page:', error); await switchView('home'); }
+  }
 }
 
 document.addEventListener('DOMContentLoaded', initStore);
