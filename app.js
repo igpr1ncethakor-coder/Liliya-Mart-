@@ -517,12 +517,35 @@ function productMatches(product, query) {
   );
 }
 
+function campaignMatchesProduct(campaign,p){
+ return campaign.scope_type==='store'||(campaign.scope_type==='category'&&p.category_id===campaign.scope_id)||(campaign.scope_type==='shop'&&p.shop_id===campaign.scope_id)||(campaign.scope_type==='product'&&p.id===campaign.scope_id);
+}
+function activeProductCampaign(p){
+ const now=Date.now(),base=baseCartSubtotal();
+ return [...(liveDiscounts||[])].sort((a,b)=>Number(a.sort_order)-Number(b.sort_order)).find(c=>c.is_active&&new Date(c.starts_at).getTime()<=now&&new Date(c.ends_at).getTime()>now&&campaignMatchesProduct(c,p)&&base>=Number(c.min_order_amount||0))||null;
+}
+function productOfferView(p){
+ const campaign=activeProductCampaign(p);if(!campaign)return null;
+ const original=Number(p.price||0);let discounted=null;
+ if(campaign.discount_type==='percent'&&campaign.max_discount_amount==null)discounted=Math.max(0,original*(1-Number(campaign.discount_value)/100));
+ else if(campaign.scope_type==='product'&&campaign.discount_type==='fixed')discounted=Math.max(0,original-Math.min(original,Number(campaign.discount_value||0)));
+ else if(cart.some(x=>x.id===p.id))discounted=discountedUnitPrice(cart.find(x=>x.id===p.id));
+ const label=campaign.discount_type==='percent'?Number(campaign.discount_value)+'% OFF':money(campaign.discount_value)+' OFF';
+ return{campaign,original,discounted:discounted==null?null:Math.round(discounted*100)/100,label};
+}
+function productPriceMarkup(p,detail=false){
+ const offer=productOfferView(p);if(!offer)return '<span class="product-price">'+money(p.price)+'</span>';
+ if(offer.discounted==null)return '<span class="product-offer-note">'+safe(offer.label)+' on eligible order</span>';
+ const saving=Math.max(0,offer.original-offer.discounted),percent=offer.original?Math.round(saving/offer.original*100):0;
+ if(saving<=0)return '<span class="product-price">'+money(p.price)+'</span>';
+ return '<span class="product-offer-price"><strong>'+money(offer.discounted)+'</strong><del>'+money(offer.original)+'</del><em>'+percent+'% OFF</em></span>';
+}
 function renderProducts(gridId='productGrid', countId='productCount', emptyId='emptyState'){
  const query=gridId==='shopProductGrid'?'':$('searchInput').value.trim().toLowerCase(),category=categories.find(c=>c.id===selectedCategory);
  const list=products.filter(p=>(selectedCategory==='all'||p.category_id===selectedCategory||p.category===category?.name)&&(selectedShopFilter==='all'||p.shop_id===selectedShopFilter)&&productMatches(p,query)).filter(p=>p.active!==false);
  $(countId).textContent=language==='gu'?`${list.length} વસ્તુઓ`:`${list.length} items`;
  $(gridId).innerHTML=list.map(p=>{const firstImage=productImageList(p.image_url)[0];const image=firstImage?`<img src="${safe(firstImage)}" alt="${safe(p.name)}" loading="lazy" onerror="this.remove()">`:emojiFor(p.category);
- return `<article class="product-card" data-product-card="${safe(p.id)}" tabindex="0" role="button"><div class="product-visual">${image}</div><h3>${safe(language==='gu'?p.name_gu||p.name:p.name)}</h3><div class="product-unit">${safe(localizedUnit(p.unit))}</div>${p.shop_id&&shops.find(s=>s.id===p.shop_id)?'<div class="product-shop-name">🏪 '+safe(shops.find(s=>s.id===p.shop_id).name)+'</div>':''}<div class="product-bottom"><span class="product-price">${money(p.price)}</span><button class="add-button" data-add="${safe(p.id)}" type="button">${language==='gu'?'પસંદ કરો':'Choose'}</button></div></article>`;}).join('');
+ return `<article class="product-card" data-product-card="${safe(p.id)}" tabindex="0" role="button"><div class="product-visual">${image}</div><h3>${safe(language==='gu'?p.name_gu||p.name:p.name)}</h3><div class="product-unit">${safe(localizedUnit(p.unit))}</div>${p.shop_id&&shops.find(s=>s.id===p.shop_id)?'<div class="product-shop-name">🏪 '+safe(shops.find(s=>s.id===p.shop_id).name)+'</div>':''}<div class="product-bottom"><div class="product-card-pricing">${productPriceMarkup(p)}</div><button class="add-button" data-add="${safe(p.id)}" type="button">${language==='gu'?'પસંદ કરો':'Choose'}</button></div></article>`;}).join('');
  $(emptyId).classList.toggle('hidden',list.length>0);
  document.querySelectorAll('[data-product-card]').forEach(card=>{card.addEventListener('click',e=>{if(!e.target.closest('button'))openProductDetails(card.dataset.productCard);});card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openProductDetails(card.dataset.productCard);}});});
  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=e=>{e.stopPropagation();openProductDetails(b.dataset.add);});
@@ -545,13 +568,13 @@ function openProductDetails(id){
  renderDetailGallery();
  $('detailName').textContent=language==='gu'?p.name_gu||p.name:p.name;$('detailCategory').textContent=localizedCategory(p);
  $('detailDescription').textContent=language==='gu'?(p.description==='Starter catalogue item. Price can be edited by store admin.'?'સ્થાનિક દુકાનમાંથી ઉપલબ્ધતા મુજબ આપવામાં આવશે.':(p.description||'ઓર્ડર મળ્યા પછી સ્થાનિક દુકાનમાંથી વસ્તુ મેળવવામાં આવશે.')):(p.description||'Quality product sourced from local shops after your order.');
- $('detailPrice').textContent=money(p.price);$('detailUnit').textContent=language==='gu'?'પ્રતિ '+localizedUnit(p.unit):'per '+(p.unit||'unit');
+ $('detailPrice').innerHTML=productPriceMarkup(p,true);$('detailUnit').textContent=language==='gu'?'પ્રતિ '+localizedUnit(p.unit):'per '+(p.unit||'unit');
  $('detailQuantityValue').textContent=formatQuantity(p,selectedDetailQuantity);
  $('detailQuantityMinus').onclick=()=>{selectedDetailQuantity=Math.max(quantityStep(p),Number((selectedDetailQuantity-quantityStep(p)).toFixed(3)));updateDetailTotal();};
  $('detailQuantityPlus').onclick=()=>{selectedDetailQuantity=Number((selectedDetailQuantity+quantityStep(p)).toFixed(3));updateDetailTotal();};
  updateDetailTotal();switchView('product');
 }
-function updateDetailTotal(){if(selectedDetailProduct){$('detailTotal').textContent=money(Number(selectedDetailProduct.price||0)*selectedDetailQuantity);$('detailQuantityValue').textContent=formatQuantity(selectedDetailProduct,selectedDetailQuantity);}}
+function updateDetailTotal(){if(selectedDetailProduct){const offer=productOfferView(selectedDetailProduct),unit=offer?.discounted??Number(selectedDetailProduct.price||0);$('detailTotal').textContent=money(unit*selectedDetailQuantity);$('detailQuantityValue').textContent=formatQuantity(selectedDetailProduct,selectedDetailQuantity);}}
 function addToCart(id,quantity=1){
  const p=products.find(x=>x.id===id);if(!p)return;const item=cart.find(x=>x.id===id);
  if(!item)cart.push({id,quantity});else item.quantity=Number((item.quantity+quantity).toFixed(3));
@@ -665,7 +688,7 @@ function renderCart(){
  if(!cart.length){$('cartItems').innerHTML='<p class="cart-empty">Your cart is empty.</p>';return;}
  $('cartItems').innerHTML=cart.map(item=>{const p=products.find(x=>x.id===item.id),image=p?.image_url?`<img class="cart-product-image" src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.style.visibility='hidden'">`:'<span class="cart-product-image cart-product-placeholder">🛍️</span>';
  const unit=discountedUnitPrice(item),line=unit*item.quantity;
- return `<div class="cart-row">${image}<div class="cart-row-name"><strong>${safe(p?.name||'Product')}</strong><small>${money(p?.price)} × ${safe(formatQuantity(p,item.quantity))}</small><strong class="cart-line-total">${money(line)}</strong></div><div class="quantity-controls"><button data-minus="${safe(item.id)}" aria-label="Decrease quantity">−</button><strong>${safe(formatQuantity(p,item.quantity))}</strong><button data-plus="${safe(item.id)}" aria-label="Increase quantity">+</button><button class="cart-remove-button" data-remove="${safe(item.id)}" aria-label="Remove ${safe(p?.name||"product")}">×</button></div></div>`;}).join('');
+ return `<div class="cart-row">${image}<div class="cart-row-name"><strong>${safe(p?.name||'Product')}</strong><small><del>${money(p?.price)}</del> <span class="cart-unit-discount-price">${money(unit)}</span> × ${safe(formatQuantity(p,item.quantity))}</small><strong class="cart-line-total">${money(line)}</strong></div><div class="quantity-controls"><button data-minus="${safe(item.id)}" aria-label="Decrease quantity">−</button><strong>${safe(formatQuantity(p,item.quantity))}</strong><button data-plus="${safe(item.id)}" aria-label="Increase quantity">+</button><button class="cart-remove-button" data-remove="${safe(item.id)}" aria-label="Remove ${safe(p?.name||"product")}">×</button></div></div>`;}).join('');
  document.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>changeQty(b.dataset.minus,-1));document.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>changeQty(b.dataset.plus,1));document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cart=cart.filter(item=>item.id!==b.dataset.remove);renderCart();});
 }
 
