@@ -429,21 +429,21 @@ function openBannerEditor(id=null){
  if(!profile?.is_admin)return;const b=id?adminBannerRows.find(x=>x.id===id):null;$('bannerForm').reset();$('bannerId').value=b?.id||'';$('bannerDialogTitle').textContent=b?'Edit banner':'Add banner';$('bannerTitle').value=b?.title||'';$('bannerOrder').value=b?.sort_order||1;$('bannerDuration').value=b?.duration_seconds||5;$('bannerStarts').value=localDateInput(b?.starts_at||new Date());$('bannerEnds').value=localDateInput(b?.ends_at||new Date(Date.now()+86400000));$('bannerActive').checked=b?b.is_active!==false:true;$('bannerCategory').innerHTML='<option value="">All categories</option>'+categories.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.name)+'</option>').join('');$('bannerCategory').value=b?.category_id||'';$('bannerLinkType').value=b?.link_type||'none';fillPromotionTarget('banner',b?.link_target||'');$('bannerLinkTarget').value=b?.link_type==='external'?(b?.link_target||''):'';$('bannerImagePreview').src=b?.image_url||'';$('bannerImagePreview').classList.toggle('hidden',!b?.image_url);$('bannerFormMessage').textContent='';if(!$('bannerDialog').open)$('bannerDialog').showModal();
 }
 async function saveBanner(e){
- e.preventDefault();const btn=$('bannerForm').querySelector('[type=submit]');btn.disabled=true;
+ e.preventDefault();const btn=$('saveBannerButton');btn.disabled=true;btn.textContent='Uploading and saving…';
  try{const id=$('bannerId').value,old=id?adminBannerRows.find(x=>x.id===id):null,image=await uploadPromotionImage($('bannerImageFile').files?.[0])||old?.image_url;if(!image)throw new Error('Choose a banner image before saving.');
  const window=promotionWindow($('bannerStarts').value,$('bannerEnds').value),type=$('bannerLinkType').value,target=getPromotionTarget('banner');if(type!=='none'&&!target)throw new Error('Choose a destination.');if(type==='external'&&!/^https?:\/\//i.test(target))throw new Error('Enter a full https:// URL.');
  const payload={title:$('bannerTitle').value.trim(),image_url:image,category_id:$('bannerCategory').value||null,sort_order:Number($('bannerOrder').value),duration_seconds:Number($('bannerDuration').value),link_type:type,link_target:target||null,is_active:$('bannerActive').checked,...window};const r=id?await db.from('promotional_banners').update(payload).eq('id',id):await db.from('promotional_banners').insert(payload);if(r.error)throw r.error;closeDialog('bannerDialog');await loadAdminPromotions();await loadLivePromotions();
- }catch(err){$('bannerFormMessage').textContent=err.message||'Could not save banner.';}finally{btn.disabled=false;}
+ }catch(err){$('bannerFormMessage').textContent=err.message||'Could not save banner.';}finally{btn.disabled=false;btn.textContent='Save banner';}
 }
 function openDiscountEditor(id=null){
  if(!profile?.is_admin)return;const d=id?adminDiscountRows.find(x=>x.id===id):null;$('discountForm').reset();$('discountId').value=d?.id||'';$('discountDialogTitle').textContent=d?'Edit discount':'Add discount';$('discountTitle').value=d?.title||'';$('discountDescription').value=d?.description||'';$('discountType').value=d?.discount_type||'percent';$('discountValue').value=d?.discount_value||'';$('discountScope').value=d?.scope_type||'store';fillDiscountScopeTarget();$('discountScopeTarget').value=d?.scope_id||'';$('discountMinOrder').value=d?.min_order_amount??0;$('discountMax').value=d?.max_discount_amount??'';$('discountOrder').value=d?.sort_order||1;$('discountStarts').value=localDateInput(d?.starts_at||new Date());$('discountEnds').value=localDateInput(d?.ends_at||new Date(Date.now()+86400000));$('discountLinkType').value=d?.link_type||'none';fillPromotionTarget('discount',d?.link_target||'');$('discountLinkTarget').value=d?.link_type==='external'?(d?.link_target||''):'';$('discountActive').checked=d?d.is_active!==false:true;$('discountFormMessage').textContent='';if(!$('discountDialog').open)$('discountDialog').showModal();
 }
 async function saveDiscount(e){
- e.preventDefault();const btn=$('discountForm').querySelector('[type=submit]');btn.disabled=true;
+ e.preventDefault();const btn=$('saveDiscountButton');btn.disabled=true;btn.textContent='Saving…';
  try{const id=$('discountId').value,window=promotionWindow($('discountStarts').value,$('discountEnds').value),type=$('discountLinkType').value,target=getPromotionTarget('discount'),scope=$('discountScope').value,scopeId=$('discountScopeTarget').value;if(type!=='none'&&!target)throw new Error('Choose a destination.');if(type==='external'&&!/^https?:\/\//i.test(target))throw new Error('Enter a full https:// URL.');if(scope!=='store'&&!scopeId)throw new Error('Choose the category, shop or product.');
  const max=$('discountMax').value,payload={title:$('discountTitle').value.trim(),description:$('discountDescription').value.trim(),discount_type:$('discountType').value,discount_value:Number($('discountValue').value),scope_type:scope,scope_id:scopeId||null,min_order_amount:Number($('discountMinOrder').value||0),max_discount_amount:max===''?null:Number(max),sort_order:Number($('discountOrder').value),link_type:type,link_target:target||null,is_active:$('discountActive').checked,...window};if(!payload.title||payload.discount_value<=0)throw new Error('Enter a title and discount greater than zero.');if(payload.discount_type==='percent'&&payload.discount_value>100)throw new Error('Percentage discount cannot exceed 100%.');
  const r=id?await db.from('discount_campaigns').update(payload).eq('id',id):await db.from('discount_campaigns').insert(payload);if(r.error)throw r.error;closeDialog('discountDialog');await loadAdminPromotions();await loadLivePromotions();
- }catch(err){$('discountFormMessage').textContent=err.message||'Could not save discount.';}finally{btn.disabled=false;}
+ }catch(err){$('discountFormMessage').textContent=err.message||'Could not save discount.';}finally{btn.disabled=false;btn.textContent='Save discount';}
 }
 async function loadAdminPromotions(){
  if(!profile?.is_admin)return;const [b,d]=await Promise.all([db.from('promotional_banners').select('*').order('sort_order'),db.from('discount_campaigns').select('*').order('sort_order')]);const bh=$('adminBannerList'),dh=$('adminDiscountList');
@@ -1677,6 +1677,16 @@ function bindEvents() {
   $('addDiscountButton')?.addEventListener('click', () => openDiscountEditor());
   $('bannerForm')?.addEventListener('submit', saveBanner);
   $('discountForm')?.addEventListener('submit', saveDiscount);
+  $('saveBannerButton')?.addEventListener('click', async () => {
+    const form=$('bannerForm');if(!form.reportValidity())return;
+    const button=$('saveBannerButton');if(button.disabled)return;
+    await saveBanner({preventDefault(){}});
+  });
+  $('saveDiscountButton')?.addEventListener('click', async () => {
+    const form=$('discountForm');if(!form.reportValidity())return;
+    const button=$('saveDiscountButton');if(button.disabled)return;
+    await saveDiscount({preventDefault(){}});
+  });
   $('bannerImageFile')?.addEventListener('change', previewBannerImage);
   $('bannerLinkType')?.addEventListener('change', () => fillPromotionTarget('banner'));
   $('discountLinkType')?.addEventListener('change', () => fillPromotionTarget('discount'));
