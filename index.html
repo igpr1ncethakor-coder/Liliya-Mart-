@@ -10,7 +10,7 @@
   <title>Liliya Mart | Online Shopping</title>
 
   <link rel="manifest" href="/manifest.json">
-  <link rel="stylesheet" href="/style.css?v=62">
+  <link rel="stylesheet" href="/style.css?v=63">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -25,10 +25,13 @@
     <span class="brand-copy">
       <strong>Liliya Mart</strong>
       <small>Delivering around Liliya Mota</small>
-    </span>
-  </a>
-
-
+    </span>  </a>
+  <button id="languageToggle" class="lang-button header-language-button" type="button">ગુજરાતી</button>
+  <div class="hidden" aria-hidden="true">
+    <button id="profileButton" type="button"></button>
+    <button id="customerLoginButton" type="button"></button>
+    <span id="headerCartCount"></span>
+  </div>
 </header>
 <div class="delivery-strip"><span class="delivery-location"><b>📍</b><span><small>Deliver to</small><strong>Liliya Mota, Amreli</strong></span></span><span class="delivery-charge">⚡ Delivery ₹20</span></div>
 <main id="home">
@@ -433,7 +436,7 @@
   <p>Local shopping • Liliya Mota, Gujarat</p>
 </footer>
 
-<script src="/app.js?v=62"></script>
+<script src="/app.js?v=63"></script>
 
 <dialog id="ownerPortalDialog" class="modal"><div class="modal-card"><button id="ownerPortalClose" class="close-button" type="button">×</button><p class="eyebrow">SHOP OWNER PANEL</p><h2 id="ownerShopTitle">My shop</h2><p id="ownerShopStatus" class="fine-print"></p><div class="admin-toolbar"><strong>My products</strong><button id="ownerAddProduct" class="primary-button" type="button">+ Add product</button></div><div id="ownerProductList"></div></div></dialog>
 </body>
