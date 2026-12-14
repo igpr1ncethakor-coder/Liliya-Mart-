@@ -1696,10 +1696,8 @@ function bindEvents() {
   $('addDiscountButton')?.addEventListener('click', () => openDiscountEditor());
   $('bannerForm')?.addEventListener('submit', saveBanner);
   $('discountForm')?.addEventListener('submit', saveDiscount);
-  $('saveBannerButton')?.addEventListener('click', async () => {
-    const form=$('bannerForm');if(!form.reportValidity())return;
-    await saveBanner({preventDefault(){}});
-  });
+  // Banner save is handled by a document-level listener below so an earlier
+  // optional admin-panel binding cannot prevent this control from working.
   $('saveDiscountButton')?.addEventListener('click', async () => {
     const form=$('discountForm');if(!form.reportValidity())return;
     const button=$('saveDiscountButton');if(button.disabled)return;
@@ -1882,6 +1880,30 @@ async function initStore() {
     await switchView('home');
   }
 }
+
+
+document.addEventListener('click', async event => {
+ const button=event.target.closest('#saveBannerButton');
+ if(!button)return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ const form=document.getElementById('bannerForm');
+ const message=document.getElementById('bannerFormMessage');
+ if(!form||!message){alert('Banner form is not available. Please refresh the page.');return;}
+ if(button.disabled)return;
+ if(!form.checkValidity()){
+  form.reportValidity();
+  message.textContent='Please complete the required fields above before saving.';
+  return;
+ }
+ try{
+  await saveBanner({preventDefault(){}});
+ }catch(error){
+  console.error('Banner button handler failed:',error);
+  message.textContent=error?.message||'Banner save failed unexpectedly.';
+  alert(message.textContent);
+ }
+},true);
 
 window.addEventListener('pagehide', saveCurrentViewState);
 document.addEventListener('DOMContentLoaded', initStore);
