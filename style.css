@@ -1842,3 +1842,16 @@ main{width:100%;max-width:1200px;padding:0 14px 90px}
 .admin-shop-card input[type=file],.admin-shop-card textarea{width:100%;margin:6px 0 12px}
 .admin-shop-card .primary-button{margin-top:4px}
 @media(max-width:600px){.shop-directory-page{padding:18px 12px 32px}.shop-directory-list{gap:14px}.shop-directory-card-copy strong{font-size:15px}.shop-directory-card-copy small{font-size:12px}.shop-directory-banner{aspect-ratio:16/5.2}}
+
+/* Slim shop cards to match the supplied reference */
+.shop-directory-page .shop-directory-card{padding:5px;border-radius:19px}
+.shop-directory-banner{aspect-ratio:16/3.05;border-radius:14px}
+.shop-directory-banner-placeholder span{font-size:28px}
+.shop-directory-banner-placeholder strong{font-size:17px}
+.shop-directory-card-copy{padding:7px 8px 6px;gap:8px}
+.shop-directory-card-copy>div{gap:2px}
+.shop-directory-card-copy strong{font-size:15px;line-height:1.2}
+.shop-directory-card-copy small{font-size:11px;line-height:1.25;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.shop-directory-card-copy .shop-directory-location{font-size:11px}
+.shop-directory-arrow{font-size:24px;line-height:1}
+@media(max-width:600px){.shop-directory-banner{aspect-ratio:16/3.15}.shop-directory-card-copy{padding:6px 7px 5px}.shop-directory-card-copy strong{font-size:14px}}
