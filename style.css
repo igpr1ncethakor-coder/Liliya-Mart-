@@ -1814,3 +1814,6 @@ main{width:100%;max-width:1200px;padding:0 14px 90px}
 .category-card .emoji{background:#e5f5e9!important}
 .category-card.selected{border-color:#258348!important;background:#f1f8f2!important;color:#155c32!important}
 .category-card.selected:after{background:#258348!important}
+
+.header-language-button{display:block!important;flex:0 0 auto;margin-left:8px;padding:6px 8px;border:1px solid #e7eee8;border-radius:18px;background:#fff;color:#155c32;font-size:10px;font-weight:800}
+.search-wrap{display:flex!important}
