@@ -722,6 +722,7 @@ async function calculateDelivery() {
 }
 
 function renderCart(){
+ const headerBadge=$('headerCartCount');if(headerBadge){headerBadge.textContent=String(cart.reduce((sum,item)=>sum+Number(item.quantity||0),0));headerBadge.classList.toggle('hidden',!cart.length);}
  const count=cart.reduce((sum,item)=>sum+Number(item.quantity||0),0),label=String(Number.isInteger(count)?count:count.toFixed(2));
  $('cartCount').textContent=label;$('navCartCount').textContent=label;$('navCartCount').classList.toggle('hidden',count<=0);
  $('cartTotal').textContent=money(cartTotal());renderDeliveryTotals();
@@ -1648,7 +1649,7 @@ async function switchView(view) {
   });
   document.querySelectorAll('.bottom-nav .nav-item').forEach(button => {
     button.classList.toggle('active', button.id === ({
-      home:'homeNav', shops:'localShopNav', shopdetail:'localShopNav', cart:'cartNav', orders:'ordersNav', profile:'profileButton', admin:'adminNav'
+      home:'homeNav', shops:null, shopdetail:null, cart:'cartNav', orders:'ordersNav', profile:'accountNav', admin:'adminNav'
     })[view]);
   });
   resizeActiveView();
@@ -1677,6 +1678,11 @@ function bindEvents() {
   $('customerAuthForm').addEventListener('submit', customerAuthSubmit);
   $('customerLoginButton').addEventListener('click', handleAccount);
   $('profileButton').addEventListener('click', openCustomerProfile);
+  $('headerMenuButton')?.addEventListener('click', () => openShopDirectory());
+  $('headerSearchButton')?.addEventListener('click', () => { document.body.classList.toggle('search-open'); if(document.body.classList.contains('search-open')) $('searchInput').focus(); else {$('searchInput').value='';renderProducts();} });
+  $('headerNotificationButton')?.addEventListener('click', () => navigateToView('orders'));
+  $('headerCartButton')?.addEventListener('click', () => navigateToView('cart'));
+  $('accountNav')?.addEventListener('click', () => navigateToView('profile'));
   $('closeProfile').addEventListener('click', () => switchView('home'));
   $('profileAccountAction').addEventListener('click', () => openCustomerAuth());
   $('profileSignOut').addEventListener('click', async () => { await db.auth.signOut({scope:'local'}); await refreshSession(); await openCustomerProfile(); });
@@ -1727,7 +1733,7 @@ function bindEvents() {
   $('languageToggle').addEventListener('click', () => setLanguage(language === 'en' ? 'gu' : 'en'));
   $('searchInput').addEventListener('input', () => { renderProducts(); resizeActiveView(); });
   $('homeNav').addEventListener('click', () => navigateToView('home'));
-  $('localShopNav').addEventListener('click', () => navigateToView('shops'));
+  $('localShopNav').addEventListener('click', () => { const target=$('categoryGrid'); if(activeView!=='home')navigateToView('home'); setTimeout(()=>target?.scrollIntoView({behavior:'smooth',block:'start'}),80); });
   $('cartNav').addEventListener('click', () => navigateToView('cart'));
   $('ordersNav').addEventListener('click', () => navigateToView('orders'));
   $('adminNav').addEventListener('click', () => navigateToView('admin'));
