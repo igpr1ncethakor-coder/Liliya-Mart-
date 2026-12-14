@@ -1244,7 +1244,7 @@ function renderShopDirectory() {
   const target=$('shopDirectoryList');
   if(!target)return;
   const preview=$('shopDirectoryPreview'); if(preview) preview.textContent=shops.length?shops.slice(0,3).map(s=>s.name).join(' • ')+(shops.length>3?' • + more':''):'No approved local shops yet.';
-  target.innerHTML='<button class="shop-directory-card" type="button" data-shop-filter="all"><strong>🛍️ All products</strong><small>Show products from every shop</small></button>'+shops.map(shop=>'<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'"><strong>🏪 '+safe(shop.name)+'</strong><small>'+safe(shop.address||shop.village||'Liliya Mota')+'</small></button>').join('');
+  target.innerHTML=shops.map(shop=>'<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'"><strong>🏪 '+safe(shop.name)+'</strong><small>'+safe(shop.address||shop.village||'Liliya Mota')+'</small></button>').join('');
   if(!shops.length) target.innerHTML='<p class="empty-state">No approved local shops yet. Check back soon.</p>';
   target.querySelectorAll('[data-shop-filter]').forEach(b=>b.onclick=async()=>{selectedShopFilter=b.dataset.shopFilter;if(selectedShopFilter==='all'){selectedCategory='all';renderProducts();await switchView('home');return;}selectedCategory='all';const shop=shops.find(s=>s.id===selectedShopFilter);if(!shop)return;$('shopDetailName').textContent=shop.name;$('shopDetailAddress').textContent=shop.address||shop.village||'Liliya Mota';const banner=$('shopDetailBanner');banner.src=shop.logo_url||'';banner.style.display=shop.logo_url?'block':'none';banner.alt=shop.name+' shop banner';renderProducts('shopProductGrid','shopProductCount','shopEmptyState');await switchView('shopdetail');});
 }
