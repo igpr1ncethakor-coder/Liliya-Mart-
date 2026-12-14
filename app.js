@@ -1715,6 +1715,7 @@ function bindEvents() {
   $('localShopNav').addEventListener('click', () => navigateToView('shops'));
   $('cartNav').addEventListener('click', () => navigateToView('cart'));
   $('ordersNav').addEventListener('click', () => navigateToView('orders'));
+  $('accountNav')?.addEventListener('click', () => navigateToView('profile'));
   $('adminNav').addEventListener('click', () => navigateToView('admin'));
   $('closeOrders').addEventListener('click', () => switchView('home'));
   $('closeAdmin').addEventListener('click', () => switchView('home'));
