@@ -69,44 +69,6 @@ const LILIYA_ORIGIN = [71.36569, 21.53551]; // Liliya Mota village centre
 // ==========================================
 
 function themeFor(category) {
-  const name = (category?.name || '').toLowerCase();
-  if (/medicine|medicines|pharmacy|pharma|medical|dava|દવા/.test(name)) return {
-    main:'#e879a7', dark:'#a83265', soft:'#fde8f0', bg:'#fff5f8', ink:'#54243a', top:'#ffffff'
-  };
-  if (/vegetable|vegetables|sabji|shaak|શાક|ભાજી/.test(name)) return {
-    main:'#258348', dark:'#155c32', soft:'#e5f5e9', bg:'#f5fbf6', ink:'#1c3525', top:'#ffffff'
-  };
-  if (/grocery|groceries|kirana|general store|કરિયાણું|કરિયાણા/.test(name)) return {
-    main:'#d6a514', dark:'#805d00', soft:'#fff3cf', bg:'#fffaf0', ink:'#342a13', top:'#ffffff'
-  };
-  if (/fruit|fruits|ફળ/.test(name)) return {
-    main:'#3987d7', dark:'#205b9b', soft:'#e8f2ff', bg:'#f4f8ff', ink:'#20344d', top:'#ffffff'
-  };
-  if (/dairy|milk|દૂધ/.test(name)) return {
-    main:'#8965c7', dark:'#56378e', soft:'#f0eaff', bg:'#f8f5ff', ink:'#33264b', top:'#ffffff'
-  };
-  if (/snack|namkeen|chips|બિસ્કિટ|નાસ્તા/.test(name)) return {
-    main:'#e88a22', dark:'#a84d0a', soft:'#fff0d9', bg:'#fff9f1', ink:'#4b2d17', top:'#ffffff'
-  };
-  if (/beverage|drink|juice|water|soft drink|પીણાં/.test(name)) return {
-    main:'#df633c', dark:'#963b24', soft:'#ffebe3', bg:'#fff7f3', ink:'#4a2a20', top:'#ffffff'
-  };
-  if (/bakery|bread|cake|બેકરી/.test(name)) return {
-    main:'#a66a3f', dark:'#704324', soft:'#f8ebdf', bg:'#fff9f4', ink:'#493323', top:'#ffffff'
-  };
-  if (/beauty|cosmetic|personal care|સૌંદર્ય/.test(name)) return {
-    main:'#d86ca6', dark:'#973e70', soft:'#fce8f2', bg:'#fff6fa', ink:'#4c2940', top:'#ffffff'
-  };
-  if (/electronics|mobile|ઇલેક્ટ્રોનિક/.test(name)) return {
-    main:'#3976c8', dark:'#234c8a', soft:'#e7f0ff', bg:'#f5f8ff', ink:'#20324b', top:'#ffffff'
-  };
-  if (/household|home|ઘર/.test(name)) return {
-    main:'#7b8794', dark:'#46515d', soft:'#edf0f3', bg:'#f6f7f8', ink:'#303942', top:'#ffffff'
-  };
-  const color = category?.theme_color;
-  if (color && /^#[0-9a-f]{6}$/i.test(color)) return {
-    main:color, dark:color, soft:color+'20', bg:'#fbfcfb', ink:'#26332b', top:'#ffffff'
-  };
   return {main:'#258348',dark:'#155c32',soft:'#e5f5e9',bg:'#f5fbf6',ink:'#1c3525',top:'#ffffff'};
 }
 
@@ -125,8 +87,7 @@ function applyTheme() {
 }
 
 function categoryColors(category) {
-  const theme = themeFor(category);
-  return [theme.main, theme.soft, theme.dark];
+  return ['#258348','#e5f5e9','#155c32'];
 }
 
 function emojiFor(category) {
@@ -1671,7 +1632,7 @@ async function switchView(view) {
   });
   document.querySelectorAll('.bottom-nav .nav-item').forEach(button => {
     button.classList.toggle('active', button.id === ({
-      home:'homeNav', shops:null, shopdetail:null, cart:'cartNav', orders:'ordersNav', profile:'accountNav', admin:'adminNav'
+      home:'homeNav', shops:'localShopNav', shopdetail:'localShopNav', cart:'cartNav', orders:'ordersNav', profile:'accountNav', admin:'adminNav'
     })[view]);
   });
   resizeActiveView();
@@ -1700,11 +1661,6 @@ function bindEvents() {
   $('customerAuthForm').addEventListener('submit', customerAuthSubmit);
   $('customerLoginButton').addEventListener('click', handleAccount);
   $('profileButton').addEventListener('click', openCustomerProfile);
-  $('headerMenuButton')?.addEventListener('click', () => openShopDirectory());
-  $('headerSearchButton')?.addEventListener('click', () => { document.body.classList.toggle('search-open'); if(document.body.classList.contains('search-open')) $('searchInput').focus(); else {$('searchInput').value='';renderProducts();} });
-  $('headerNotificationButton')?.addEventListener('click', () => navigateToView('orders'));
-  $('headerCartButton')?.addEventListener('click', () => navigateToView('cart'));
-  $('accountNav')?.addEventListener('click', () => navigateToView('profile'));
   $('closeProfile').addEventListener('click', () => switchView('home'));
   $('profileAccountAction').addEventListener('click', () => openCustomerAuth());
   $('profileSignOut').addEventListener('click', async () => { await db.auth.signOut({scope:'local'}); await refreshSession(); await openCustomerProfile(); });
@@ -1756,7 +1712,7 @@ function bindEvents() {
   $('searchInput').addEventListener('input', () => { renderProducts(); resizeActiveView(); });
   $('productSort')?.addEventListener('change', e => { productSort=e.target.value;renderProducts();resizeActiveView(); });
   $('homeNav').addEventListener('click', () => navigateToView('home'));
-  $('localShopNav').addEventListener('click', () => { const target=$('categoryGrid'); if(activeView!=='home')navigateToView('home'); setTimeout(()=>target?.scrollIntoView({behavior:'smooth',block:'start'}),80); });
+  $('localShopNav').addEventListener('click', () => navigateToView('shops'));
   $('cartNav').addEventListener('click', () => navigateToView('cart'));
   $('ordersNav').addEventListener('click', () => navigateToView('orders'));
   $('adminNav').addEventListener('click', () => navigateToView('admin'));
