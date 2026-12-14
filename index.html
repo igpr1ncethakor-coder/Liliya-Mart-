@@ -10,7 +10,7 @@
   <title>Liliya Mart | Online Shopping</title>
 
   <link rel="manifest" href="/manifest.json">
-  <link rel="stylesheet" href="/style.css?v=43">
+  <link rel="stylesheet" href="/style.css?v=58">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -34,7 +34,7 @@
     <button id="customerLoginButton" class="account-button" type="button">Login</button>
   </div>
 </header>
-
+<div class="delivery-strip"><span class="delivery-location"><b>📍</b><span><small>Deliver to</small><strong>Liliya Mota, Amreli</strong></span></span><span class="delivery-charge">⚡ Delivery ₹20</span></div>
 <main id="home">
   <div id="viewTrack" class="view-track">
     <div id="homeView" class="app-view">
@@ -64,8 +64,6 @@
     </label>
   </section>
 
-  <section id="homeBannerSection" class="home-banner-section hidden"><div id="homeBannerTrack" class="home-banner-track"></div><div id="homeBannerDots" class="home-banner-dots"></div></section>
-  <section id="homeDiscountSection" class="section home-discount-section hidden"><div class="section-heading"><h2>Special offers</h2></div><div id="homeDiscountGrid" class="home-discount-grid"></div></section>
   <section class="section">
     <div class="section-heading">
       <h2 data-en="Shop by category" data-gu="કેટેગરી પ્રમાણે ખરીદી">
@@ -76,6 +74,10 @@
 
     <div id="categoryGrid" class="category-grid"></div>
   </section>
+  <section id="homeBannerSection" class="home-banner-section hidden"><div id="homeBannerTrack" class="home-banner-track"></div><div id="homeBannerDots" class="home-banner-dots"></div></section>
+  <section id="homeTopBuyingSection" class="section top-buying-section hidden"><div class="section-heading"><h2>🔥 Top Buying Items</h2><span id="topBuyingCount" class="small-note"></span></div><div id="topBuyingGrid" class="top-buying-grid"></div><p id="topBuyingEmpty" class="empty-state hidden">No popular items yet.</p></section>
+  <section id="homeDiscountSection" class="section home-discount-section hidden"><div class="section-heading"><h2>Special offers</h2></div><div id="homeDiscountGrid" class="home-discount-grid"></div></section>
+
 
   <section class="section">
     <div class="section-heading"><h2>Local shops</h2><button id="openShopDirectory" class="text-button" type="button">View all shops</button></div>
@@ -147,71 +149,61 @@
   </section>
 
   <section id="adminPanel" class="admin-panel app-view">
-    <div class="section-heading">
-      <h2>Admin dashboard</h2>
-      <button id="closeAdmin" class="text-button">Close</button>
-    </div>
-
-    <div class="admin-tabs">
-      <button class="tab-button active" data-tab="adminDashboard">Dashboard</button>
-      <button class="tab-button" data-tab="adminProducts">Products</button>
-      <button class="tab-button" data-tab="adminOrders">Orders</button>
-      <button class="tab-button" data-tab="adminCustomers">Customers</button>
-      <button class="tab-button" data-tab="adminCategories">Categories</button><button class="tab-button" data-tab="adminShops">Shops</button><button class="tab-button" data-tab="adminPromotions">Promotions</button>
-
-    </div>
-
-    <div id="adminDashboard" class="admin-tab">
-      <h3>Store overview</h3>
-      <div id="adminStats" class="admin-stats"></div>
-      <h3>Last 7 days</h3>
-      <div id="adminWeekChart" class="admin-week-chart"></div>
-      <p class="fine-print">Order value is based on orders marked confirmed or delivered. It is not proof that payment was collected.</p>
-      <div class="admin-insight-grid">
-        <section class="admin-insight">
-          <h3>Top customers by orders</h3>
-          <div id="adminTopCustomers"></div>
-        </section>
-        <section class="admin-insight">
-          <h3>Customers with most cancellations</h3>
-          <div id="adminCancellationLeaders"></div>
-        </section>
+  <div class="admin-topbar">
+    <div><p class="admin-kicker">LILIYA MART CONTROL CENTER</p><h2>Store management</h2><p>Manage your products, orders, customers and promotions in one place.</p></div>
+    <button id="closeAdmin" class="admin-exit-button" type="button">← Back to store</button>
+  </div>
+  <div class="admin-layout">
+    <nav class="admin-tabs" aria-label="Admin sections">
+      <p class="admin-nav-label">WORKSPACE</p>
+      <button class="tab-button active" data-tab="adminDashboard"><span>▦</span> Overview</button>
+      <button class="tab-button" data-tab="adminOrders"><span>▤</span> Orders</button>
+      <button class="tab-button" data-tab="adminProducts"><span>▣</span> Products</button>
+      <button class="tab-button" data-tab="adminCategories"><span>◫</span> Categories</button>
+      <button class="tab-button" data-tab="adminShops"><span>⌂</span> Local shops</button>
+      <button class="tab-button" data-tab="adminCustomers"><span>♙</span> Customers</button>
+      <p class="admin-nav-label admin-nav-label-spaced">MARKETING</p>
+      <button class="tab-button" data-tab="adminPromotions"><span>✦</span> Promotions</button>
+      <div class="admin-sidebar-note"><strong>Store status</strong><span><i></i> Connected workspace</span><small>Changes sync with your live store.</small></div>
+    </nav>
+    <div class="admin-workspace">
+      <div id="adminDashboard" class="admin-tab">
+        <div class="admin-welcome-row"><div><p class="admin-kicker">OVERVIEW</p><h3>Your store at a glance</h3><p>Track activity and jump straight into daily tasks.</p></div></div>
+        <div class="admin-quick-actions">
+          <button id="quickAddProduct" type="button"><span>＋</span><strong>Add product</strong><small>Publish a new item</small></button>
+          <button id="quickManageOrders" type="button"><span>▤</span><strong>Manage orders</strong><small>Review customer orders</small></button>
+          <button id="quickAddBanner" type="button"><span>▧</span><strong>Create banner</strong><small>Schedule homepage artwork</small></button>
+          <button id="quickAddDiscount" type="button"><span>％</span><strong>Create offer</strong><small>Set a discount campaign</small></button>
+        </div>
+        <h3 class="admin-section-title">Store performance</h3>
+        <div id="adminStats" class="admin-stats"></div>
+        <div class="admin-dashboard-columns">
+          <section class="admin-insight"><div class="admin-card-heading"><h3>Orders · Last 7 days</h3><span>WEEKLY</span></div><div id="adminWeekChart" class="admin-week-chart"></div><p class="fine-print">Order value uses confirmed or delivered orders. It does not confirm payment collection.</p></section>
+          <section class="admin-insight"><div class="admin-card-heading"><h3>Customer activity</h3><span>INSIGHTS</span></div><div class="admin-insight-grid">
+            <div><h4>Top customers by orders</h4><div id="adminTopCustomers"></div></div>
+            <div><h4>Most cancellations</h4><div id="adminCancellationLeaders"></div></div>
+          </div><button id="manageCustomersFromDashboard" class="secondary-button full-width" type="button">Manage customers and blocked accounts</button></section>
+        </div>
       </div>
-      <button id="manageCustomersFromDashboard" class="secondary-button full-width" type="button">Manage customers and block users</button>
-    </div>
-
-    <div id="adminProducts" class="admin-tab hidden">
-      <div class="admin-toolbar">
-        <strong>Products</strong>
-        <button id="addProduct" class="primary-button">+ Add product</button>
+      <div id="adminProducts" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">CATALOGUE</p><h3>Products</h3><p>Manage listings, photos, prices and availability.</p></div><button id="addProduct" class="primary-button">＋ Add product</button></div><div id="adminProductList"></div></div>
+      <div id="adminOrders" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">FULFILMENT</p><h3>Orders</h3><p>Review, confirm and update customer orders.</p></div></div><div id="adminOrderList"></div></div>
+      <div id="adminCustomers" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">PEOPLE</p><h3>Customers</h3><p>Review order activity and manage customer access.</p></div><span id="adminCustomerCount" class="small-note"></span></div><input id="adminCustomerSearch" type="search" placeholder="Search customer name or mobile number"><div id="adminCustomerList"></div></div>
+      <div id="adminShops" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">PARTNERS</p><h3>Local shops</h3><p>Review shop applications and partner activity.</p></div></div><div id="adminShopList"></div></div>
+      <div id="adminCategories" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">CATALOGUE STRUCTURE</p><h3>Categories</h3><p>Organise products and keep category themes consistent.</p></div><button id="addCategory" class="primary-button">＋ Add category</button></div><div id="adminCategoryList"></div></div>
+      <div id="adminPromotions" class="admin-tab hidden">
+        <div class="admin-page-heading"><div><p class="admin-kicker">MARKETING STUDIO</p><h3>Promotions & campaigns</h3><p>Build scheduled banners and discounts for the storefront.</p></div></div>
+        <div class="campaign-steps">
+          <div><span>01</span><strong>Creative</strong><small>Choose banner artwork or offer</small></div>
+          <div><span>02</span><strong>Audience</strong><small>Choose category, shop or product</small></div>
+          <div><span>03</span><strong>Schedule</strong><small>Set start and end in India time</small></div>
+          <div><span>04</span><strong>Publish</strong><small>Set priority and activate</small></div>
+        </div>
+        <div class="admin-promo-section"><div class="admin-toolbar"><div><h3>Homepage banners</h3><p>Upload, schedule, reorder and link each banner to its exact destination.</p></div><button id="addBannerButton" class="primary-button" type="button">＋ Add banner</button></div><div id="adminBannerList"></div></div>
+        <div class="admin-promo-section"><div class="admin-toolbar"><div><h3>Discount campaigns</h3><p>Configure percentage or fixed discounts, eligibility and spending limits.</p></div><button id="addDiscountButton" class="primary-button" type="button">＋ Add discount</button></div><div id="adminDiscountList"></div></div>
       </div>
-      <div id="adminProductList"></div>
     </div>
-
-    <div id="adminCustomers" class="admin-tab hidden">
-      <div class="admin-toolbar"><strong>Customers</strong><span id="adminCustomerCount" class="small-note"></span></div>
-      <input id="adminCustomerSearch" type="search" placeholder="Search customer name or mobile number">
-      <div id="adminCustomerList"></div>
-    </div>
-
-    <div id="adminShops" class="admin-tab hidden"><h3>Shop applications</h3><div id="adminShopList"></div></div>
-    <div id="adminCategories" class="admin-tab hidden">
-      <div class="admin-toolbar">
-        <strong>Categories</strong>
-        <button id="addCategory" class="primary-button">+ Add category</button>
-      </div>
-      <div id="adminCategoryList"></div>
-    </div>
-
-    <div id="adminPromotions" class="admin-tab hidden">
-      <div class="admin-promo-section"><div class="admin-toolbar"><strong>Banner settings</strong><button id="addBannerButton" class="primary-button" type="button">+ Add banner</button></div><p class="fine-print">Upload images, set category, priority, schedule, stay time and destination.</p><div id="adminBannerList"></div></div>
-      <div class="admin-promo-section"><div class="admin-toolbar"><strong>Discount settings</strong><button id="addDiscountButton" class="primary-button" type="button">+ Add discount</button></div><p class="fine-print">Create scheduled store, shop, product or category offers.</p><div id="adminDiscountList"></div></div>
-    </div>
-    <div id="adminOrders" class="admin-tab hidden">
-      <div id="adminOrderList"></div>
-    </div>
-
-  </section>
+  </div>
+</section>
   <section id="productDetailView" class="product-detail-page app-view" aria-label="Product details">
     <button id="detailBackButton" class="detail-back-button" type="button">← Back to products</button>
     <div class="detail-page-card">
@@ -457,7 +449,7 @@
   <p>Local shopping • Liliya Mota, Gujarat</p>
 </footer>
 
-<script src="/app.js?v=57"></script>
+<script src="/app.js?v=58"></script>
 
 <dialog id="ownerPortalDialog" class="modal"><div class="modal-card"><button id="ownerPortalClose" class="close-button" type="button">×</button><p class="eyebrow">SHOP OWNER PANEL</p><h2 id="ownerShopTitle">My shop</h2><p id="ownerShopStatus" class="fine-print"></p><div class="admin-toolbar"><strong>My products</strong><button id="ownerAddProduct" class="primary-button" type="button">+ Add product</button></div><div id="ownerProductList"></div></div></dialog>
 </body>
