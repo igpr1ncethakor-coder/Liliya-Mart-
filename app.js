@@ -39,6 +39,7 @@ const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({
 let language = 'en';
 let categories = [];
 let products = [];
+let topSellingIds = [];
 let shops = [];
 let liveBanners = [], liveDiscounts = [], bannerRotationTimer = null, promotionBoundaryTimer = null, currentBannerIndex = 0;
 let ownerShop = null;
@@ -296,15 +297,16 @@ async function loadStore() {
   const request = Promise.all([
     db.from('categories').select('*').eq('is_active', true).order('created_at'),
     db.from('products').select('*').eq('active', true).order('created_at', { ascending:false }),
-    db.from('shops').select('*').eq('status','active').order('name')
+    db.from('shops').select('*').eq('status','active').order('name'),
+    db.from('product_popularity').select('product_id,total_quantity,order_count').order('total_quantity',{ascending:false}).limit(8)
   ]);
-  let catRes, prodRes, shopRes;
+  let catRes, prodRes, shopRes, popularityRes;
   try {
     const result = await Promise.race([
       request,
       new Promise((_, reject) => setTimeout(() => reject(new Error('The store server did not respond within 15 seconds. Check the Supabase connection and try again.')), 15000))
     ]);
-    [catRes, prodRes, shopRes] = result;
+    [catRes, prodRes, shopRes, popularityRes] = result;
   } catch (error) {
     console.error('Store loading failed:', error);
     categories = categories.length ? categories : [{id:'all',name:'All',name_gu:'બધી',icon:'🛍️'}];
@@ -319,6 +321,7 @@ async function loadStore() {
   categories = catRes.data || [];
   products = prodRes.data || [];
   shops = shopRes?.data || [];
+  topSellingIds = popularityRes?.error ? [] : (popularityRes?.data || []).map(x=>x.product_id);
   renderShopDirectory();
   await loadLivePromotions();
   if (!categories.length) categories = [{id:'all',name:'All',name_gu:'બધી',icon:'🛍️'}];
@@ -331,6 +334,7 @@ async function loadStore() {
   if (selectedCategory !== 'all' && !categories.some(c => c.id === selectedCategory)) selectedCategory = 'all';
   renderCategories();
   renderProducts();
+  renderProducts('topBuyingGrid','topBuyingCount','topBuyingEmpty');
   applyTheme();
   // Recalculate Home panel height after async products/categories load.
   resizeActiveView();
@@ -504,6 +508,7 @@ function renderCategories() {
       applyTheme();
       renderCategories();
       renderProducts();
+      renderProducts('topBuyingGrid','topBuyingCount','topBuyingEmpty');
       renderHomePromotions();
       resizeActiveView();
     };
@@ -576,7 +581,8 @@ function productPriceMarkup(p,detail=false){
 }
 function renderProducts(gridId='productGrid', countId='productCount', emptyId='emptyState'){
  const query=gridId==='shopProductGrid'?'':$('searchInput').value.trim().toLowerCase(),category=categories.find(c=>c.id===selectedCategory);
- const list=products.filter(p=>(selectedCategory==='all'||p.category_id===selectedCategory||p.category===category?.name)&&(selectedShopFilter==='all'||p.shop_id===selectedShopFilter)&&productMatches(p,query)).filter(p=>p.active!==false);
+ let list=products.filter(p=>(selectedCategory==='all'||p.category_id===selectedCategory||p.category===category?.name)&&(selectedShopFilter==='all'||p.shop_id===selectedShopFilter)&&productMatches(p,query)).filter(p=>p.active!==false);
+ if(gridId==='topBuyingGrid'){const rank=new Map(topSellingIds.map((id,i)=>[id,i]));list=list.filter(p=>rank.has(p.id)).sort((a,b)=>rank.get(a.id)-rank.get(b.id)).slice(0,4);const section=$('homeTopBuyingSection');if(section)section.classList.toggle('hidden',!list.length);}
  $(countId).textContent=language==='gu'?`${list.length} વસ્તુઓ`:`${list.length} items`;
  $(gridId).innerHTML=list.map(p=>{const firstImage=productImageList(p.image_url)[0];const image=firstImage?`<img src="${safe(firstImage)}" alt="${safe(p.name)}" loading="lazy" onerror="this.remove()">`:emojiFor(p.category);
  return `<article class="product-card" data-product-card="${safe(p.id)}" tabindex="0" role="button"><div class="product-visual">${image}</div><h3>${safe(language==='gu'?p.name_gu||p.name:p.name)}</h3><div class="product-unit">${safe(localizedUnit(p.unit))}</div>${p.shop_id&&shops.find(s=>s.id===p.shop_id)?'<div class="product-shop-name">🏪 '+safe(shops.find(s=>s.id===p.shop_id).name)+'</div>':''}<div class="product-bottom"><div class="product-card-pricing">${productPriceMarkup(p)}</div><button class="add-button" data-add="${safe(p.id)}" type="button">${language==='gu'?'પસંદ કરો':'Choose'}</button></div></article>`;}).join('');
@@ -1728,6 +1734,10 @@ function bindEvents() {
   $('closeOrders').addEventListener('click', () => switchView('home'));
   $('closeAdmin').addEventListener('click', () => switchView('home'));
   $('addProduct').addEventListener('click', () => editProduct(null));
+  $('quickAddProduct')?.addEventListener('click', () => editProduct(null));
+  $('quickManageOrders')?.addEventListener('click', () => document.querySelector('[data-tab="adminOrders"]')?.click());
+  $('quickAddBanner')?.addEventListener('click', () => openBannerEditor());
+  $('quickAddDiscount')?.addEventListener('click', () => openDiscountEditor());
   $('addCategory').addEventListener('click', () => editCategory(null));
   $('pImageFile').addEventListener('change', () => {
     const files=Array.from($('pImageFile').files||[]);
