@@ -40,6 +40,7 @@ let language = 'en';
 let categories = [];
 let products = [];
 let topSellingIds = [];
+let productSort = 'popular';
 let shops = [];
 let liveBanners = [], liveDiscounts = [], bannerRotationTimer = null, promotionBoundaryTimer = null, currentBannerIndex = 0;
 let ownerShop = null;
@@ -83,6 +84,21 @@ function themeFor(category) {
   };
   if (/dairy|milk|દૂધ/.test(name)) return {
     main:'#8965c7', dark:'#56378e', soft:'#f0eaff', bg:'#f8f5ff', ink:'#33264b', top:'#ffffff'
+  };
+  if (/snack|namkeen|chips|બિસ્કિટ|નાસ્તા/.test(name)) return {
+    main:'#e88a22', dark:'#a84d0a', soft:'#fff0d9', bg:'#fff9f1', ink:'#4b2d17', top:'#ffffff'
+  };
+  if (/beverage|drink|juice|water|soft drink|પીણાં/.test(name)) return {
+    main:'#df633c', dark:'#963b24', soft:'#ffebe3', bg:'#fff7f3', ink:'#4a2a20', top:'#ffffff'
+  };
+  if (/bakery|bread|cake|બેકરી/.test(name)) return {
+    main:'#a66a3f', dark:'#704324', soft:'#f8ebdf', bg:'#fff9f4', ink:'#493323', top:'#ffffff'
+  };
+  if (/beauty|cosmetic|personal care|સૌંદર્ય/.test(name)) return {
+    main:'#d86ca6', dark:'#973e70', soft:'#fce8f2', bg:'#fff6fa', ink:'#4c2940', top:'#ffffff'
+  };
+  if (/electronics|mobile|ઇલેક્ટ્રોનિક/.test(name)) return {
+    main:'#3976c8', dark:'#234c8a', soft:'#e7f0ff', bg:'#f5f8ff', ink:'#20324b', top:'#ffffff'
   };
   if (/household|home|ઘર/.test(name)) return {
     main:'#7b8794', dark:'#46515d', soft:'#edf0f3', bg:'#f6f7f8', ink:'#303942', top:'#ffffff'
@@ -582,6 +598,12 @@ function productPriceMarkup(p,detail=false){
 function renderProducts(gridId='productGrid', countId='productCount', emptyId='emptyState'){
  const query=gridId==='shopProductGrid'?'':$('searchInput').value.trim().toLowerCase(),category=categories.find(c=>c.id===selectedCategory);
  let list=products.filter(p=>(selectedCategory==='all'||p.category_id===selectedCategory||p.category===category?.name)&&(selectedShopFilter==='all'||p.shop_id===selectedShopFilter)&&productMatches(p,query)).filter(p=>p.active!==false);
+ if(gridId==='productGrid'){
+  if(productSort==='price-low')list.sort((a,b)=>Number(a.price||0)-Number(b.price||0));
+  else if(productSort==='price-high')list.sort((a,b)=>Number(b.price||0)-Number(a.price||0));
+  else if(productSort==='newest')list.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+  else {const rank=new Map(topSellingIds.map((id,i)=>[id,i]));list.sort((a,b)=>(rank.get(a.id)??9999)-(rank.get(b.id)??9999));}
+ }
  if(gridId==='topBuyingGrid'){const rank=new Map(topSellingIds.map((id,i)=>[id,i]));list=list.filter(p=>rank.has(p.id)).sort((a,b)=>rank.get(a.id)-rank.get(b.id)).slice(0,4);const section=$('homeTopBuyingSection');if(section)section.classList.toggle('hidden',!list.length);}
  $(countId).textContent=language==='gu'?`${list.length} વસ્તુઓ`:`${list.length} items`;
  $(gridId).innerHTML=list.map(p=>{const firstImage=productImageList(p.image_url)[0];const image=firstImage?`<img src="${safe(firstImage)}" alt="${safe(p.name)}" loading="lazy" onerror="this.remove()">`:emojiFor(p.category);
@@ -1732,6 +1754,7 @@ function bindEvents() {
   $('deliveryAddress').addEventListener('blur', () => calculateDelivery());
   $('languageToggle').addEventListener('click', () => setLanguage(language === 'en' ? 'gu' : 'en'));
   $('searchInput').addEventListener('input', () => { renderProducts(); resizeActiveView(); });
+  $('productSort')?.addEventListener('change', e => { productSort=e.target.value;renderProducts();resizeActiveView(); });
   $('homeNav').addEventListener('click', () => navigateToView('home'));
   $('localShopNav').addEventListener('click', () => { const target=$('categoryGrid'); if(activeView!=='home')navigateToView('home'); setTimeout(()=>target?.scrollIntoView({behavior:'smooth',block:'start'}),80); });
   $('cartNav').addEventListener('click', () => navigateToView('cart'));
