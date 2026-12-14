@@ -1244,7 +1244,13 @@ function renderShopDirectory() {
   const target=$('shopDirectoryList');
   if(!target)return;
   const preview=$('shopDirectoryPreview'); if(preview) preview.textContent=shops.length?shops.slice(0,3).map(s=>s.name).join(' • ')+(shops.length>3?' • + more':''):'No approved local shops yet.';
-  target.innerHTML=shops.map(shop=>'<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'"><strong>🏪 '+safe(shop.name)+'</strong><small>'+safe(shop.address||shop.village||'Liliya Mota')+'</small></button>').join('');
+  target.innerHTML=shops.map(shop=>{
+    const image=shop.banner_url||shop.logo_url||'';
+    const description=shop.description||'Explore products and services from this local shop.';
+    return '<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'">'+
+      (image?'<img class="shop-directory-banner" src="'+safe(image)+'" alt="'+safe(shop.name)+' banner" loading="lazy">':'<div class="shop-directory-banner shop-directory-banner-placeholder"><span>🏪</span><strong>'+safe(shop.name)+'</strong></div>')+
+      '<div class="shop-directory-card-copy"><div><strong>'+safe(shop.name)+'</strong><small>'+safe(description)+'</small><small class="shop-directory-location">⌖ '+safe(shop.address||shop.village||'Liliya Mota, Amreli, Gujarat')+'</small></div><span class="shop-directory-arrow">›</span></div></button>';
+  }).join('');
   if(!shops.length) target.innerHTML='<p class="empty-state">No approved local shops yet. Check back soon.</p>';
   target.querySelectorAll('[data-shop-filter]').forEach(b=>b.onclick=async()=>{selectedShopFilter=b.dataset.shopFilter;if(selectedShopFilter==='all'){selectedCategory='all';renderProducts();await switchView('home');return;}selectedCategory='all';const shop=shops.find(s=>s.id===selectedShopFilter);if(!shop)return;$('shopDetailName').textContent=shop.name;$('shopDetailAddress').textContent=shop.address||shop.village||'Liliya Mota';const banner=$('shopDetailBanner');banner.src=shop.logo_url||'';banner.style.display=shop.logo_url?'block':'none';banner.alt=shop.name+' shop banner';renderProducts('shopProductGrid','shopProductCount','shopEmptyState');await switchView('shopdetail');});
 }
@@ -1256,8 +1262,31 @@ async function openShopDirectory() {
 async function loadAdminShops() {
   const {data,error}=await db.from('shops').select('*').order('created_at',{ascending:false});
   if(error){$('adminShopList').textContent=error.message;return;}
-  $('adminShopList').innerHTML=(data||[]).map(shop=>'<div class="admin-row"><div><strong>'+safe(shop.name)+'</strong><small>'+safe(shop.address||'')+' • '+safe(shop.status)+'</small></div>'+(shop.status==='pending'?'<button data-approve-shop="'+safe(shop.id)+'">Approve</button>':'')+'</div>').join('')||'<p>No shop applications yet.</p>';
-  document.querySelectorAll('[data-approve-shop]').forEach(b=>b.onclick=async()=>{const {error}=await db.from('shops').update({status:'active',updated_at:new Date().toISOString()}).eq('id',b.dataset.approveShop);if(error){showNotice('Could not approve shop',error.message);return;}await loadAdminShops();await loadStore();showNotice('Shop approved','The shop and its products can now appear in the marketplace.');});
+  $('adminShopList').innerHTML=(data||[]).map(shop=>'<div class="admin-shop-card" data-admin-shop="'+safe(shop.id)+'">'+
+    '<div class="admin-shop-card-heading"><div><strong>'+safe(shop.name)+'</strong><small>'+safe(shop.address||shop.village||'')+' • '+safe(shop.status)+'</small></div>'+
+    (shop.status==='pending'?'<button type="button" data-approve-shop="'+safe(shop.id)+'">Approve</button>':'')+'</div>'+
+    '<label class="field-label">Shop banner image</label>'+
+    (shop.banner_url||shop.logo_url?'<img class="admin-shop-banner-preview" src="'+safe(shop.banner_url||shop.logo_url)+'" alt="'+safe(shop.name)+' banner">':'<div class="admin-shop-banner-empty">Upload a wide shop banner image</div>')+
+    '<input type="file" accept="image/jpeg,image/png,image/webp" data-shop-banner-file="'+safe(shop.id)+'">'+
+    '<label class="field-label">Short description</label><textarea rows="2" maxlength="220" data-shop-description="'+safe(shop.id)+'" placeholder="What does this shop sell or offer?">'+safe(shop.description||'')+'</textarea>'+
+    '<button type="button" class="primary-button full-width" data-save-shop-banner="'+safe(shop.id)+'">Save shop banner & details</button></div>').join('')||'<p>No shop applications yet.</p>';
+  document.querySelectorAll('[data-approve-shop]').forEach(b=>b.onclick=async()=>{
+    const {error}=await db.from('shops').update({status:'active',updated_at:new Date().toISOString()}).eq('id',b.dataset.approveShop);
+    if(error){showNotice('Could not approve shop',error.message);return;}
+    await loadAdminShops();await loadStore();showNotice('Shop approved','The shop and its products can now appear in the marketplace.');
+  });
+  document.querySelectorAll('[data-save-shop-banner]').forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.saveShopBanner,shop=(data||[]).find(row=>row.id===id),file=document.querySelector('[data-shop-banner-file="'+id+'"]')?.files?.[0],description=document.querySelector('[data-shop-description="'+id+'"]')?.value.trim()||'';
+    if(!shop)return;
+    b.disabled=true;b.textContent='Saving...';
+    try{
+      let bannerUrl=shop.banner_url||shop.logo_url||null;
+      if(file)bannerUrl=await uploadPromotionImage(file);
+      const {error}=await db.from('shops').update({banner_url:bannerUrl,description,updated_at:new Date().toISOString()}).eq('id',id);
+      if(error)throw error;
+      await loadStore();await loadAdminShops();showNotice('Shop updated','The shop banner and description are now saved.');
+    }catch(error){showNotice('Could not save shop',error.message||'Please try again.');b.disabled=false;b.textContent='Save shop banner & details';}
+  });
 }
 
 async function loadAdminProducts() {
