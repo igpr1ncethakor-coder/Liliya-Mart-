@@ -1897,3 +1897,6 @@ main{width:100%;max-width:1200px;padding:0 14px 90px}
 .shop-favourite-button{position:absolute;right:10px;top:8px;border:0;background:#ffffffd9;border-radius:50%;width:32px;height:32px;font-size:23px;line-height:1;color:#111;z-index:1}
 .shop-favourite-button.active{color:#e53954}
 @media(max-width:390px){.shop-detail-meta{gap:6px}.shop-detail-meta span{font-size:10px;padding:6px 5px}.shop-product-grid{padding:0 14px;gap:10px}.shop-product-grid .product-visual{height:125px}.shop-product-grid .product-card{padding:8px}.shop-product-grid .add-button{padding:8px 9px;font-size:12px}}
+
+body.shop-detail-active>.topbar,body.shop-detail-active>.delivery-strip{display:none!important}
+body.shop-detail-active #shopDetailPage{padding-top:0!important}
