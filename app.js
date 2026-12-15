@@ -1250,8 +1250,8 @@ function renderShopDirectory() {
     const image=shop.banner_url||shop.logo_url||'';
     const description=shop.description||'Explore products and services from this local shop.';
     return '<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'" aria-label="Open '+safe(shop.name)+'">'+
-      (image?'<img class="shop-directory-banner" src="'+safe(image)+'" alt="'+safe(shop.name)+' banner" loading="lazy">':'<div class="shop-directory-banner shop-directory-banner-placeholder"><span>🏪</span></div>')+
-      '<div class="shop-directory-card-copy"><div><strong>'+safe(shop.name)+'</strong><small>'+safe(description)+'</small><small class="shop-directory-location">⌖ '+safe(shop.address||shop.village||'Liliya Mota, Amreli, Gujarat')+'</small></div><span class="shop-directory-arrow">›</span></div></button>';
+      (image?'<img class="shop-directory-banner" src="'+safe(image)+'" alt="Shop banner" loading="lazy">':'<div class="shop-directory-banner shop-directory-banner-placeholder"><span>🏪</span></div>')+
+      '<div class="shop-directory-card-copy"><small>'+safe(description)+'</small><span class="shop-directory-arrow">›</span></div></button>';
   }).join('');
   if(!shops.length) target.innerHTML='<p class="empty-state">No approved local shops yet. Check back soon.</p>';
   target.querySelectorAll('[data-shop-filter]').forEach(b=>b.onclick=async()=>{
