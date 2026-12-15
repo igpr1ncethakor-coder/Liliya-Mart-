@@ -1673,6 +1673,7 @@ async function switchView(view) {
   const index = viewOrder.indexOf(view);
   const direction = index >= previousIndex ? 'view-slide-from-right' : 'view-slide-from-left';
   activeView = view;
+  document.body.classList.toggle('shop-detail-active', view === 'shopdetail');
   saveCurrentViewState();
   $('viewTrack').style.transform = 'none';
   document.querySelectorAll('.app-view').forEach((panel, i) => {
