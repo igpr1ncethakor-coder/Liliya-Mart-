@@ -46,6 +46,7 @@ let liveBanners = [], liveDiscounts = [], bannerRotationTimer = null, promotionB
 let ownerShop = null;
 let ownerProducts = [];
 let selectedShopFilter = 'all';
+let selectedShopCategory = 'all';
 let selectedCategory = 'all';
 let cart = [];
 let user = null;
@@ -557,8 +558,9 @@ function productPriceMarkup(p,detail=false){
  return '<span class="product-offer-price"><strong>'+money(offer.discounted)+'</strong><del>'+money(offer.original)+'</del><em>'+percent+'% OFF</em></span>';
 }
 function renderProducts(gridId='productGrid', countId='productCount', emptyId='emptyState'){
- const query=gridId==='shopProductGrid'?'':$('searchInput').value.trim().toLowerCase(),category=categories.find(c=>c.id===selectedCategory);
- let list=products.filter(p=>(selectedCategory==='all'||p.category_id===selectedCategory||p.category===category?.name)&&(selectedShopFilter==='all'||p.shop_id===selectedShopFilter)&&productMatches(p,query)).filter(p=>p.active!==false);
+ const isShopGrid=gridId==='shopProductGrid';
+ const query=isShopGrid?($('shopProductSearch')?.value||'').trim().toLowerCase():$('searchInput').value.trim().toLowerCase(),category=categories.find(c=>c.id===selectedCategory),shopCategory=categories.find(c=>c.id===selectedShopCategory);
+ let list=products.filter(p=>(isShopGrid?(selectedShopCategory==='all'||p.category_id===selectedShopCategory||p.category===shopCategory?.name):(selectedCategory==='all'||p.category_id===selectedCategory||p.category===category?.name))&&(selectedShopFilter==='all'||p.shop_id===selectedShopFilter)&&productMatches(p,query)).filter(p=>p.active!==false);
  if(gridId==='productGrid'){
   if(productSort==='price-low')list.sort((a,b)=>Number(a.price||0)-Number(b.price||0));
   else if(productSort==='price-high')list.sort((a,b)=>Number(b.price||0)-Number(a.price||0));
@@ -568,7 +570,7 @@ function renderProducts(gridId='productGrid', countId='productCount', emptyId='e
  if(gridId==='topBuyingGrid'){const rank=new Map(topSellingIds.map((id,i)=>[id,i]));list=list.filter(p=>rank.has(p.id)).sort((a,b)=>rank.get(a.id)-rank.get(b.id)).slice(0,4);const section=$('homeTopBuyingSection');if(section)section.classList.toggle('hidden',!list.length);}
  $(countId).textContent=language==='gu'?`${list.length} વસ્તુઓ`:`${list.length} items`;
  $(gridId).innerHTML=list.map(p=>{const firstImage=productImageList(p.image_url)[0];const image=firstImage?`<img src="${safe(firstImage)}" alt="${safe(p.name)}" loading="lazy" onerror="this.remove()">`:emojiFor(p.category);
- return `<article class="product-card" data-product-card="${safe(p.id)}" tabindex="0" role="button"><div class="product-visual">${image}</div><h3>${safe(language==='gu'?p.name_gu||p.name:p.name)}</h3><div class="product-unit">${safe(localizedUnit(p.unit))}</div>${p.shop_id&&shops.find(s=>s.id===p.shop_id)?'<div class="product-shop-name">🏪 '+safe(shops.find(s=>s.id===p.shop_id).name)+'</div>':''}<div class="product-bottom"><div class="product-card-pricing">${productPriceMarkup(p)}</div><button class="add-button" data-add="${safe(p.id)}" type="button">${language==='gu'?'પસંદ કરો':'Choose'}</button></div></article>`;}).join('');
+ return `<article class="product-card" data-product-card="${safe(p.id)}" tabindex="0" role="button">${isShopGrid?'<button class="shop-favourite-button" type="button" aria-label="Add to favourites" data-shop-favourite="'+safe(p.id)+'">♡</button>':''}<div class="product-visual">${image}</div><h3>${safe(language==='gu'?p.name_gu||p.name:p.name)}</h3><div class="product-unit">${safe(localizedUnit(p.unit))}</div>${p.shop_id&&shops.find(s=>s.id===p.shop_id)&&!isShopGrid?'<div class="product-shop-name">🏪 '+safe(shops.find(s=>s.id===p.shop_id).name)+'</div>':''}<div class="product-bottom"><div class="product-card-pricing">${productPriceMarkup(p)}</div><button class="add-button" data-add="${safe(p.id)}" type="button">${language==='gu'?'ઉમેરો':'🛒 Add'}</button></div></article>`;}).join('');
  $(emptyId).classList.toggle('hidden',list.length>0);
  document.querySelectorAll('[data-product-card]').forEach(card=>{card.addEventListener('click',e=>{if(!e.target.closest('button'))openProductDetails(card.dataset.productCard);});card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openProductDetails(card.dataset.productCard);}});});
  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=e=>{e.stopPropagation();openProductDetails(b.dataset.add);});
@@ -1247,12 +1249,36 @@ function renderShopDirectory() {
   target.innerHTML=shops.map(shop=>{
     const image=shop.banner_url||shop.logo_url||'';
     const description=shop.description||'Explore products and services from this local shop.';
-    return '<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'" data-shop-name="'+safe(shop.name)+'" aria-label="Open '+safe(shop.name)+'">'+
+    return '<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'" aria-label="Open '+safe(shop.name)+'">'+
       (image?'<img class="shop-directory-banner" src="'+safe(image)+'" alt="'+safe(shop.name)+' banner" loading="lazy">':'<div class="shop-directory-banner shop-directory-banner-placeholder"><span>🏪</span></div>')+
-      '<div class="shop-directory-card-copy"><div><small>'+safe(description)+'</small><small class="shop-directory-location">⌖ '+safe(shop.address||shop.village||'Liliya Mota, Amreli, Gujarat')+'</small></div><span class="shop-directory-arrow">›</span></div></button>';
+      '<div class="shop-directory-card-copy"><div><strong>'+safe(shop.name)+'</strong><small>'+safe(description)+'</small><small class="shop-directory-location">⌖ '+safe(shop.address||shop.village||'Liliya Mota, Amreli, Gujarat')+'</small></div><span class="shop-directory-arrow">›</span></div></button>';
   }).join('');
   if(!shops.length) target.innerHTML='<p class="empty-state">No approved local shops yet. Check back soon.</p>';
-  target.querySelectorAll('[data-shop-filter]').forEach(b=>b.onclick=async()=>{selectedShopFilter=b.dataset.shopFilter;if(selectedShopFilter==='all'){selectedCategory='all';renderProducts();await switchView('home');return;}selectedCategory='all';const shop=shops.find(s=>s.id===selectedShopFilter);if(!shop)return;$('shopDetailName').textContent=shop.name;$('shopDetailAddress').textContent=shop.address||shop.village||'Liliya Mota';const banner=$('shopDetailBanner');banner.src=shop.banner_url||shop.logo_url||'';banner.style.display=(shop.banner_url||shop.logo_url)?'block':'none';banner.alt=shop.name+' shop banner';renderProducts('shopProductGrid','shopProductCount','shopEmptyState');await switchView('shopdetail');});
+  target.querySelectorAll('[data-shop-filter]').forEach(b=>b.onclick=async()=>{
+    selectedShopFilter=b.dataset.shopFilter;selectedCategory='all';selectedShopCategory='all';
+    const shop=shops.find(s=>s.id===selectedShopFilter);if(!shop)return;
+    $('shopDetailName').textContent=shop.name;
+    $('shopDetailDescription').textContent=shop.description||'Explore products and services from this local shop.';
+    $('shopDetailAddress').textContent='⌖ '+(shop.address||shop.village||'Liliya Mota, Amreli, Gujarat');
+    const banner=$('shopDetailBanner'),bannerUrl=shop.banner_url||shop.logo_url||'';
+    banner.src=bannerUrl;banner.style.display=bannerUrl?'block':'none';banner.alt=shop.name+' banner';
+    const phone=String(shop.phone||shop.mobile||'').replace(/[^0-9+]/g,'');
+    $('shopCallButton').hidden=!phone;$('shopCallButton').href=phone?'tel:'+phone:'#';
+    const rating=Number(shop.rating);$('shopRatingChip').textContent='⭐ '+(Number.isFinite(rating)&&rating>0?rating.toFixed(1):'Local Shop')+(shop.rating_count?' ('+shop.rating_count+')':'');
+    $('shopHoursChip').textContent='◷ '+(shop.opening_hours||shop.hours||'Hours not added');
+    $('shopDeliveryChip').textContent=shop.delivery_available===false?'🚚 Pickup only':'🚚 Delivery Available';
+    const shopProducts=products.filter(p=>p.shop_id===shop.id&&p.active!==false);
+    const catIds=[...new Set(shopProducts.map(p=>p.category_id).filter(Boolean))];
+    const shopCats=categories.filter(c=>catIds.includes(c.id));
+    $('shopCategoryTabs').innerHTML='<button type="button" class="shop-category-tab active" data-shop-category="all">All Products</button>'+shopCats.map(c=>'<button type="button" class="shop-category-tab" data-shop-category="'+safe(c.id)+'">'+safe(language==='gu'?c.name_gu||c.name:c.name)+'</button>').join('');
+    $('shopCategoryTabs').querySelectorAll('[data-shop-category]').forEach(tab=>tab.onclick=()=>{
+      selectedShopCategory=tab.dataset.shopCategory;
+      $('shopCategoryTabs').querySelectorAll('.shop-category-tab').forEach(x=>x.classList.toggle('active',x===tab));
+      renderProducts('shopProductGrid','shopProductCount','shopEmptyState');
+    });
+    renderProducts('shopProductGrid','shopProductCount','shopEmptyState');
+    await switchView('shopdetail');
+  });
 }
 async function openShopDirectory() {
   selectedShopFilter='all';
@@ -1698,6 +1724,14 @@ function bindEvents() {
   $('openShopDirectory').addEventListener('click', openShopDirectory);
   $('shopPageBack').addEventListener('click', () => switchView('home'));
   $('shopDetailBack').addEventListener('click', () => switchView('shops'));
+  $('shopHeaderSearch')?.addEventListener('click',()=>{$('shopProductSearchWrap').classList.toggle('hidden');if(!$('shopProductSearchWrap').classList.contains('hidden'))$('shopProductSearch').focus();});
+  $('shopProductSearchButton')?.addEventListener('click',()=>{$('shopProductSearchWrap').classList.toggle('hidden');if(!$('shopProductSearchWrap').classList.contains('hidden'))$('shopProductSearch').focus();});
+  $('shopProductFilterButton')?.addEventListener('click',()=>{$('shopCategoryTabs').scrollIntoView({behavior:'smooth',block:'nearest'});});
+  $('shopProductSearch')?.addEventListener('input',()=>renderProducts('shopProductGrid','shopProductCount','shopEmptyState'));
+  $('shopFavouritesButton')?.addEventListener('click',()=>showNotice('Favourites','Tap the heart on a product to mark it as a favourite.'));
+  $('shopShareButton')?.addEventListener('click',async()=>{try{await navigator.share({title:'Liliya Mart',url:location.href});}catch(error){if(error.name!=='AbortError')showNotice('Share this shop','Copy this page link from your browser.');}});
+  $('shopProductGrid')?.addEventListener('click',event=>{const heart=event.target.closest('[data-shop-favourite]');if(!heart)return;event.preventDefault();event.stopPropagation();heart.classList.toggle('active');heart.textContent=heart.classList.contains('active')?'♥':'♡';try{const ids=JSON.parse(localStorage.getItem('liliya_shop_favourites')||'[]'),id=heart.dataset.shopFavourite;localStorage.setItem('liliya_shop_favourites',JSON.stringify(heart.classList.contains('active')?[...new Set([...ids,id])]:ids.filter(x=>x!==id)));}catch(error){}});
+
   $('ownerAddProduct')?.addEventListener('click', () => editProduct(null));
   $('ownerPortalClose').addEventListener('click', () => $('ownerPortalDialog').close());
   $('checkoutForm').addEventListener('submit', submitManualOrder);
