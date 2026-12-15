@@ -1896,3 +1896,9 @@ main{width:100%;max-width:1200px;padding:0 14px 90px}
 
 body.shop-detail-active>.topbar,body.shop-detail-active>.delivery-strip{display:none!important}
 body.shop-detail-active #shopDetailPage{padding-top:0!important}
+
+
+/* Local shop cards: force description to a single line */
+.shop-directory-page .shop-directory-card-copy{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0;}
+.shop-directory-page .shop-directory-card-copy>small{display:block;flex:1 1 auto;min-width:0;max-width:100%;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;line-height:1.35;}
+.shop-directory-page .shop-directory-card-copy .shop-directory-arrow{flex:0 0 auto;}
