@@ -1949,3 +1949,18 @@ body.shop-detail-active #shopDetailPage{padding-top:0!important}
 .order-reconcile label{display:grid;gap:4px;font-size:11px}.order-reconcile input{width:130px;padding:8px;border:1px solid #dce4de;border-radius:8px}
 .order-reconcile button{padding:8px 10px;border:0;border-radius:9px;background:#176b3c;color:#fff;font-weight:700;font-size:11px}.order-reconcile small{width:100%;color:#176b3c}
 @media(max-width:600px){.top-buying-grid{grid-auto-columns:calc((100% - 21px)/4)!important}.top-buying-grid .product-visual{height:58px!important;flex-basis:58px!important;min-height:58px!important}.admin-shop-schedule,.admin-settings-grid{grid-template-columns:1fr}.similar-product-picker{grid-template-columns:1fr}}
+
+/* Keep the account page compact on small screens */
+#profilePanel{padding:14px!important}
+#profilePanel>.section-heading h2{font-size:21px}
+#profilePanel .profile-summary{padding:12px!important;gap:10px!important;margin:10px 0 12px!important}
+#profilePanel .profile-avatar{width:48px!important;height:48px!important;font-size:24px!important}
+#profilePanel .profile-summary h3{font-size:17px!important;margin:0 0 3px!important}
+#profilePanel .profile-summary p{font-size:12px!important;margin:0!important;overflow-wrap:anywhere}
+#profilePanel .profile-details{padding:12px!important;margin:0 0 12px!important}
+#profilePanel .profile-details h3{font-size:16px!important;margin:0 0 7px!important}
+#profilePanel .profile-details p{padding:8px 0!important;font-size:13px!important}
+#profilePanel .profile-actions{gap:8px!important}
+#profilePanel .profile-actions button{min-height:40px!important;padding:9px!important}
+#profilePanel .profile-history-heading{margin-top:18px!important}
+.refund-note{color:#087b36;font-weight:700}
