@@ -100,8 +100,8 @@
 
     </div>
     <section id="shopDirectoryPage" class="shop-directory-page app-view" aria-label="Local shops">
-      <div class="section-heading"><div><p class="eyebrow">LILIYA MART</p><h2>Local shops in Liliya Mota</h2></div><button id="shopPageBack" class="text-button" type="button">← Home</button></div>
-      <p class="shop-page-intro">Choose a local shop to explore its products and prices.</p>
+      <div class="section-heading"><div><h2>Local shops in Liliya Mota</h2></div><button id="shopPageBack" class="text-button" type="button">← Home</button></div>
+      <p class="shop-page-intro hidden">Choose a local shop to explore its products and prices.</p>
       <div id="shopDirectoryList" class="shop-directory-list"></div>
     </section>
 
@@ -152,7 +152,7 @@
     <div class="profile-summary"><div class="profile-avatar">👤</div><div><h3 id="profileCustomerName">Guest customer</h3><p id="profileCustomerContact">Your account details</p></div></div>
     <div class="profile-details"><h3>Personal details</h3><p><span>Name</span><strong id="profileNameValue">Not added</strong></p><p><span>Mobile</span><strong id="profilePhoneValue">Not added</strong></p><p><span>Email</span><strong id="profileEmailValue">Not added</strong></p></div>
     <div class="profile-actions"><button id="profileAccountAction" class="primary-button full-width" type="button">Sign in / Create account</button><button id="profileSignOut" class="secondary-button full-width hidden" type="button">Sign out</button></div>
-    <div class="section-heading profile-history-heading"><h2>Order history</h2></div><div id="profileOrderHistory"></div>
+    <div class="section-heading profile-history-heading"><h2>Order history</h2></div><div id="profileOrderHistory"></div><section class="account-legal"><h3>Information & policies</h3><details><summary>Company & Contact us</summary><div id="publicContactInfo" class="policy-copy">Liliya Mart · Liliya Mota, Amreli, Gujarat.</div></details><details><summary>Terms & Conditions</summary><div class="policy-copy"><p>Prices shown are estimated prices. Product availability and the final shop bill are checked before an order is completed.</p><p>If the actual shop purchase bill is lower than the product amount collected, Liliya Mart returns the difference. For example, if ₹1,000 is collected for products and the shop bill is ₹950, ₹50 will be refunded. Any higher amount requires the customer’s approval before collection.</p><p>Delivery charges are shown separately at checkout. Orders may be cancelled before purchase or dispatch.</p></div></details><details><summary>Refund Policy</summary><div class="policy-copy"><p>Any difference between the estimated product amount and the actual purchase bill will be refunded. If an order is cancelled before purchase, the amount collected for undelivered products will be refunded to the original payment method where possible. Processing time depends on the payment provider and bank.</p><p>Delivery charges already incurred for a completed delivery are not refundable. Contact Liliya Mart with your order ID for help.</p></div></details><details><summary>Shipping & Delivery Policy</summary><div class="policy-copy"><p>Within Liliya Mota: ₹20 up to 20 kg, ₹50 above 20 kg and below 50 kg, and ₹100 for 50 kg or more. Outside Liliya Mota, the distance-based charge shown at checkout applies.</p><p>Delivery time depends on product availability, shop hours, weather and distance. We will contact customers if delivery needs to be rescheduled.</p></div></details><details><summary>Cancellation Policy</summary><div class="policy-copy"><p>Customers may request cancellation before the store purchases or dispatches items. Once items have been purchased or dispatched, cancellation may not be possible. Approved refunds follow the Refund Policy.</p></div></details><details><summary>Privacy Policy</summary><div class="policy-copy"><p>Liliya Mart uses customer name, phone, email and delivery address to process orders, contact customers and arrange delivery. Customer details are not displayed publicly.</p></div></details></section>
   </section>
 
   <section id="adminPanel" class="admin-panel app-view">
@@ -195,7 +195,7 @@
       <div id="adminProducts" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">CATALOGUE</p><h3>Products</h3><p>Manage listings, photos, prices and availability.</p></div><button id="addProduct" class="primary-button">＋ Add product</button></div><div id="adminProductList"></div></div>
       <div id="adminOrders" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">FULFILMENT</p><h3>Orders</h3><p>Review, confirm and update customer orders.</p></div></div><div id="adminOrderList"></div></div>
       <div id="adminCustomers" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">PEOPLE</p><h3>Customers</h3><p>Review order activity and manage customer access.</p></div><span id="adminCustomerCount" class="small-note"></span></div><input id="adminCustomerSearch" type="search" placeholder="Search customer name or mobile number"><div id="adminCustomerList"></div></div>
-      <div id="adminShops" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">PARTNERS</p><h3>Local shops</h3><p>Review shop applications and partner activity.</p></div></div><div id="adminShopList"></div></div>
+      <div id="adminShops" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">PARTNERS</p><h3>Local shops</h3><p>Add shops and schedule their daily display order.</p></div></div><form id="adminAddShopForm" class="admin-shop-create"><h4>Add a local shop</h4><input id="newShopName" required maxlength="120" placeholder="Shop name"><input id="newShopPhone" type="tel" maxlength="20" placeholder="Shop phone"><input id="newShopAddress" maxlength="240" placeholder="Shop address"><textarea id="newShopDescription" maxlength="220" placeholder="One-line shop description"></textarea><label class="field-label">Shop banner<input id="newShopBanner" type="file" accept="image/jpeg,image/png,image/webp"></label><label class="field-label">Shop logo<input id="newShopLogo" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="primary-button" type="submit">Add shop</button></form><div id="adminShopList"></div></div>
       <div id="adminCategories" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">CATALOGUE STRUCTURE</p><h3>Categories</h3><p>Organise products and keep category themes consistent.</p></div><button id="addCategory" class="primary-button">＋ Add category</button></div><div id="adminCategoryList"></div></div>
       <div id="adminPromotions" class="admin-tab hidden">
         <div class="admin-page-heading"><div><p class="admin-kicker">MARKETING STUDIO</p><h3>Promotions & campaigns</h3><p>Build scheduled banners and discounts for the storefront.</p></div></div>
@@ -206,7 +206,7 @@
           <div><span>04</span><strong>Publish</strong><small>Set priority and activate</small></div>
         </div>
         <div class="admin-promo-section"><div class="admin-toolbar"><div><h3>Homepage banners</h3><p>Upload, schedule, reorder and link each banner to its exact destination.</p></div><button id="addBannerButton" class="primary-button" type="button">＋ Add banner</button></div><div id="adminBannerList"></div></div>
-        <div class="admin-promo-section"><div class="admin-toolbar"><div><h3>Discount campaigns</h3><p>Configure percentage or fixed discounts, eligibility and spending limits.</p></div><button id="addDiscountButton" class="primary-button" type="button">＋ Add discount</button></div><div id="adminDiscountList"></div></div>
+        <div class="admin-promo-section"><div class="admin-toolbar"><div><h3>Discount campaigns</h3><p>Configure percentage or fixed discounts, eligibility and spending limits.</p></div><button id="addDiscountButton" class="primary-button" type="button">＋ Add discount</button></div><div id="adminDiscountList"></div></div><div class="admin-promo-section"><h3>Company contact details</h3><div class="admin-settings-grid"><label>Company name<input id="storeCompanyName" maxlength="120"></label><label>Contact phone<input id="storeContactPhone" type="tel" maxlength="20"></label><label>Contact email<input id="storeContactEmail" type="email" maxlength="160"></label><label>Business address<input id="storeBusinessAddress" maxlength="240"></label><button id="saveStoreSettings" class="primary-button" type="button">Save contact details</button></div></div>
       </div>
     </div>
   </div>
@@ -223,9 +223,10 @@
       <h1 id="detailName"></h1>
       <p id="detailDescription" class="detail-description"></p>
       <div class="detail-price-line"><div id="detailPrice" class="detail-price-content"></div><span id="detailUnit"></span></div>
-      <div class="detail-quantity-block"><label class="field-label">Quantity</label><div class="detail-quantity-stepper"><button id="detailQuantityMinus" type="button" aria-label="Decrease quantity">−</button><strong id="detailQuantityValue">1</strong><button id="detailQuantityPlus" type="button" aria-label="Increase quantity">+</button></div></div>
+      <div class="detail-quantity-block"><label class="field-label">Quantity</label><select id="detailQuantityUnit" class="detail-quantity-unit"><option value="base">kg / Ltr</option><option value="small">g / ml</option></select><div class="detail-quantity-stepper"><button id="detailQuantityMinus" type="button" aria-label="Decrease quantity">−</button><strong id="detailQuantityValue">1</strong><button id="detailQuantityPlus" type="button" aria-label="Increase quantity">+</button></div></div>
       <div class="detail-add-row"><strong id="detailTotal"></strong><button id="detailAddButton" class="primary-button" type="button">Add to cart</button></div>
     </div>
+    <section id="similarProductsSection" class="section similar-products-section hidden"><div class="section-heading"><h2>Similar products</h2></div><div id="similarProductsGrid" class="product-grid"></div></section>
   </section>
   </div>
 </main>
@@ -379,8 +380,11 @@
       <label class="field-label">Price (₹)</label>
       <input id="pPrice" type="number" min="0">
 
-      <label class="field-label">Unit</label>
-      <input id="pUnit" value="1 piece">
+      <label class="field-label">Unit / price basis</label>
+      <select id="pUnit"><option value="1 piece">Piece</option><option value="kg">Per kg</option><option value="ltr">Per litre</option></select>
+      <label class="field-label">Top Buying position (1 = first)</label><input id="pTopBuyingOrder" type="number" min="1" max="20" placeholder="Blank = automatic">
+      <label class="field-label">Similar products</label><div id="pSimilarProducts" class="similar-product-picker"></div>
+      <label class="field-label">Shop</label><select id="pShop"><option value="">Liliya Mart / General</option></select>
 
       <label class="field-label" for="pStock">Available quantity</label>
       <input id="pStock" type="number" min="0" step="1" inputmode="numeric" value="0" required>
