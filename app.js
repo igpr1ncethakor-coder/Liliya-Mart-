@@ -40,6 +40,7 @@ let language = 'en';
 let categories = [];
 let products = [];
 let topSellingIds = [];
+let storeSettings={company_name:'Liliya Mart',contact_phone:'',contact_email:'',business_address:'Liliya Mota, Amreli, Gujarat, India'};
 let productSort = 'popular';
 let shops = [];
 let liveBanners = [], liveDiscounts = [], bannerRotationTimer = null, promotionBoundaryTimer = null, currentBannerIndex = 0;
@@ -276,7 +277,7 @@ async function loadStore() {
     db.from('categories').select('*').eq('is_active', true).order('created_at'),
     db.from('products').select('*').eq('active', true).order('created_at', { ascending:false }),
     db.from('shops').select('*').eq('status','active').order('name'),
-    db.from('product_popularity').select('product_id,total_quantity,order_count').order('total_quantity',{ascending:false}).limit(8)
+    db.from('product_popularity').select('product_id,total_quantity,order_count').order('total_quantity',{ascending:false}).limit(20)
   ]);
   let catRes, prodRes, shopRes, popularityRes;
   try {
@@ -446,6 +447,9 @@ async function saveDiscount(e){
  const r=id?await db.from('discount_campaigns').update(payload).eq('id',id):await db.from('discount_campaigns').insert(payload);if(r.error)throw r.error;closeDialog('discountDialog');await loadAdminPromotions();await loadLivePromotions();
  }catch(err){$('discountFormMessage').textContent=err.message||'Could not save discount.';}finally{btn.disabled=false;btn.textContent='Save discount';}
 }
+async function loadStoreSettings(){const {data,error}=await db.from('store_settings').select('*').eq('id',true).maybeSingle();if(error){console.warn(error);return;}if(data)storeSettings=data;const set=(id,v)=>{if($(id))$(id).value=v||'';};set('storeCompanyName',storeSettings.company_name);set('storeContactPhone',storeSettings.contact_phone);set('storeContactEmail',storeSettings.contact_email);set('storeBusinessAddress',storeSettings.business_address);renderPublicContact();}
+function renderPublicContact(){const el=$('publicContactInfo');if(!el)return;el.innerHTML='<strong>'+safe(storeSettings.company_name||'Liliya Mart')+'</strong><br>'+safe(storeSettings.business_address||'Liliya Mota, Amreli, Gujarat, India')+(storeSettings.contact_phone?'<br>Phone: <a href="tel:'+safe(storeSettings.contact_phone)+'">'+safe(storeSettings.contact_phone)+'</a>':'')+(storeSettings.contact_email?'<br>Email: <a href="mailto:'+safe(storeSettings.contact_email)+'">'+safe(storeSettings.contact_email)+'</a>':'')+(!storeSettings.contact_phone&&!storeSettings.contact_email?'<br><small>Contact phone/email will be added by the store admin.</small>':'');}
+async function saveStoreSettings(){if(!profile?.is_admin)return;const payload={company_name:$('storeCompanyName').value.trim()||'Liliya Mart',contact_phone:$('storeContactPhone').value.trim(),contact_email:$('storeContactEmail').value.trim(),business_address:$('storeBusinessAddress').value.trim()||'Liliya Mota, Amreli, Gujarat, India',updated_at:new Date().toISOString()};const {error}=await db.from('store_settings').upsert({id:true,...payload});if(error){showNotice('Could not save contact details',error.message);return;}storeSettings={...storeSettings,...payload};renderPublicContact();showNotice('Saved','Customer Account contact details have been updated.');}
 async function loadAdminPromotions(){
  if(!profile?.is_admin)return;const [b,d]=await Promise.all([db.from('promotional_banners').select('*').order('sort_order'),db.from('discount_campaigns').select('*').order('sort_order')]);const bh=$('adminBannerList'),dh=$('adminDiscountList');
  if(b.error)bh.textContent=b.error.message;else{adminBannerRows=b.data||[];bh.innerHTML=adminBannerRows.map(x=>'<div class="admin-row promo-admin-row"><div class="promo-admin-info"><img src="'+safe(x.image_url)+'" alt=""><div><strong>#'+x.sort_order+' '+safe(x.title||'Banner')+'</strong><small>'+safe(x.duration_seconds)+' sec • '+safe(new Date(x.starts_at).toLocaleString())+' → '+safe(new Date(x.ends_at).toLocaleString())+' • '+(x.is_active?'Active':'Paused')+'</small></div></div><div class="admin-actions"><button data-edit-banner="'+safe(x.id)+'">Edit</button><button data-toggle-banner="'+safe(x.id)+'">'+(x.is_active?'Pause':'Activate')+'</button><button data-delete-banner="'+safe(x.id)+'">Delete</button></div></div>').join('')||'<p>No banners added. The banner area stays hidden for customers.</p>';}
@@ -567,7 +571,7 @@ function renderProducts(gridId='productGrid', countId='productCount', emptyId='e
   else if(productSort==='newest')list.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
   else {const rank=new Map(topSellingIds.map((id,i)=>[id,i]));list.sort((a,b)=>(rank.get(a.id)??9999)-(rank.get(b.id)??9999));}
  }
- if(gridId==='topBuyingGrid'){const rank=new Map(topSellingIds.map((id,i)=>[id,i]));list=list.filter(p=>rank.has(p.id)).sort((a,b)=>rank.get(a.id)-rank.get(b.id)).slice(0,4);const section=$('homeTopBuyingSection');if(section)section.classList.toggle('hidden',!list.length);}
+ if(gridId==='topBuyingGrid'){const rank=new Map(topSellingIds.map((id,i)=>[id,i]));list=list.filter(p=>p.active!==false&&p.is_available!==false).sort((a,b)=>{const ao=Number(a.top_buying_order||9999),bo=Number(b.top_buying_order||9999);return ao!==bo?ao-bo:(rank.get(a.id)??9999)-(rank.get(b.id)??9999);}).slice(0,8);const section=$('homeTopBuyingSection');if(section)section.classList.toggle('hidden',!list.length);}
  $(countId).textContent=language==='gu'?`${list.length} વસ્તુઓ`:`${list.length} items`;
  $(gridId).innerHTML=list.map(p=>{const firstImage=productImageList(p.image_url)[0];const image=firstImage?`<img src="${safe(firstImage)}" alt="${safe(p.name)}" loading="lazy" onerror="this.remove()">`:emojiFor(p.category);
  return `<article class="product-card" data-product-card="${safe(p.id)}" tabindex="0" role="button">${isShopGrid?'<button class="shop-favourite-button" type="button" aria-label="Add to favourites" data-shop-favourite="'+safe(p.id)+'">♡</button>':''}<div class="product-visual">${image}</div><h3>${safe(language==='gu'?p.name_gu||p.name:p.name)}</h3><div class="product-unit">${safe(localizedUnit(p.unit))}</div><div class="product-bottom"><div class="product-card-pricing">${productPriceMarkup(p)}</div><button class="add-button" data-add="${safe(p.id)}" type="button">${language==='gu'?'ઉમેરો':'🛒 Add'}</button></div></article>`;}).join('');
@@ -577,8 +581,9 @@ function renderProducts(gridId='productGrid', countId='productCount', emptyId='e
 }
 
 function isWeightProduct(p){return /(^|[^a-z])kg([^a-z]|$)|kilogram/i.test(String(p?.unit||''));}
-function quantityStep(p){return isWeightProduct(p)?0.25:1;}
-function formatQuantity(p,q){if(isWeightProduct(p)){const g=Math.round(q*1000);return g>=1000?(g/1000).toLocaleString('en-IN')+' kg':g+' g';}return (Number.isInteger(q)?String(q):String(q))+' × '+String(p?.unit||'unit');}
+function isLiquidProduct(p){return /(^|[^a-z])ltr|litre|liter/i.test(String(p?.unit||''));}
+function quantityStep(p){return isWeightProduct(p)||isLiquidProduct(p)?0.25:1;}
+function formatQuantity(p,q){if(isWeightProduct(p)||isLiquidProduct(p)){const small=Math.round(q*1000),base=isWeightProduct(p)?'kg':'Ltr',unit=isWeightProduct(p)?'g':'ml';return small>=1000?(small/1000).toLocaleString('en-IN')+' '+base:small+' '+unit;}return String(q)+' × '+String(p?.unit||'piece');}
 let selectedDetailProduct=null,selectedDetailQuantity=1,detailGalleryIndex=0;
 function renderDetailGallery(){
  const images=productImageList(selectedDetailProduct?.image_url);
@@ -589,17 +594,19 @@ function renderDetailGallery(){
  $('detailGallery').onscroll=()=>{const w=$('detailGallery').clientWidth;detailGalleryIndex=w?Math.round($('detailGallery').scrollLeft/w):0;$('detailPhotoCount').textContent=images.length>1?`${detailGalleryIndex+1} / ${images.length}`:'';document.querySelectorAll('[data-gallery-dot]').forEach((b,i)=>b.classList.toggle('active',i===detailGalleryIndex));};
 }
 function openProductDetails(id){
- const p=products.find(x=>x.id===id);if(!p)return;selectedDetailProduct=p;selectedDetailQuantity=isWeightProduct(p)?0.25:1;detailGalleryIndex=0;
+ const p=products.find(x=>x.id===id);if(!p)return;selectedDetailProduct=p;selectedDetailQuantity=(isWeightProduct(p)||isLiquidProduct(p))?0.25:1;detailGalleryIndex=0;
  renderDetailGallery();
  $('detailName').textContent=language==='gu'?p.name_gu||p.name:p.name;$('detailCategory').textContent=localizedCategory(p);
  $('detailDescription').textContent=language==='gu'?(p.description==='Starter catalogue item. Price can be edited by store admin.'?'સ્થાનિક દુકાનમાંથી ઉપલબ્ધતા મુજબ આપવામાં આવશે.':(p.description||'ઓર્ડર મળ્યા પછી સ્થાનિક દુકાનમાંથી વસ્તુ મેળવવામાં આવશે.')):(p.description||'Quality product sourced from local shops after your order.');
  $('detailPrice').innerHTML=productPriceMarkup(p,true);$('detailUnit').textContent=language==='gu'?'પ્રતિ '+localizedUnit(p.unit):'per '+(p.unit||'unit');
  $('detailQuantityValue').textContent=formatQuantity(p,selectedDetailQuantity);
+ $('detailQuantityUnit').classList.toggle('hidden',!(isWeightProduct(p)||isLiquidProduct(p)));$('detailQuantityUnit').value='base';$('detailQuantityUnit').onchange=updateDetailTotal;
  $('detailQuantityMinus').onclick=()=>{selectedDetailQuantity=Math.max(quantityStep(p),Number((selectedDetailQuantity-quantityStep(p)).toFixed(3)));updateDetailTotal();};
  $('detailQuantityPlus').onclick=()=>{selectedDetailQuantity=Number((selectedDetailQuantity+quantityStep(p)).toFixed(3));updateDetailTotal();};
- updateDetailTotal();switchView('product');
+ updateDetailTotal();renderSimilarProducts(p);switchView('product');
 }
 function updateDetailTotal(){if(selectedDetailProduct){const offer=productOfferView(selectedDetailProduct),unit=offer?.discounted??Number(selectedDetailProduct.price||0);$('detailTotal').textContent=money(unit*selectedDetailQuantity);$('detailQuantityValue').textContent=formatQuantity(selectedDetailProduct,selectedDetailQuantity);}}
+function renderSimilarProducts(p){const ids=Array.isArray(p?.similar_product_ids)?p.similar_product_ids:[];const rows=ids.map(id=>products.find(x=>x.id===id)).filter(x=>x&&x.id!==p.id&&x.active!==false&&x.is_available!==false);const section=$('similarProductsSection'),grid=$('similarProductsGrid');if(!section||!grid)return;section.classList.toggle('hidden',!rows.length);grid.innerHTML=rows.map(x=>{const image=productImageList(x.image_url)[0];return '<article class="product-card" data-similar-card="'+safe(x.id)+'"><div class="product-visual">'+(image?'<img src="'+safe(image)+'" alt="'+safe(x.name)+'">':emojiFor(x.category))+'</div><h3>'+safe(language==='gu'?x.name_gu||x.name:x.name)+'</h3><div class="product-unit">'+safe(localizedUnit(x.unit))+'</div><div class="product-bottom"><div class="product-card-pricing">'+productPriceMarkup(x)+'</div><button class="add-button" type="button" data-similar-add="'+safe(x.id)+'">🛒 Add</button></div></article>';}).join('');grid.querySelectorAll('[data-similar-card]').forEach(c=>c.onclick=e=>{if(!e.target.closest('button'))openProductDetails(c.dataset.similarCard);});grid.querySelectorAll('[data-similar-add]').forEach(b=>b.onclick=e=>{e.stopPropagation();addToCart(b.dataset.similarAdd,1);});}
 function addToCart(id,quantity=1){
  const p=products.find(x=>x.id===id);if(!p)return;const item=cart.find(x=>x.id===id);
  if(!item)cart.push({id,quantity});else item.quantity=Number((item.quantity+quantity).toFixed(3));
@@ -628,6 +635,7 @@ function discountedUnitPrice(item){const p=products.find(x=>x.id===item.id);if(!
 function cartTotal() {
   return cartSubtotal() + deliveryFee;
 }
+function cartWeightKg(){return cart.reduce((sum,item)=>{const p=products.find(x=>x.id===item.id);return sum+(isWeightProduct(p)?Number(item.quantity||0):0);},0);}
 
 function renderDeliveryTotals() {
   const subtotal = cartSubtotal();
@@ -665,7 +673,7 @@ async function calculateDelivery() {
   try {
     if (/^liliya\s*mota$/i.test(village) || /liliya\s*mota/i.test(address)) {
       deliveryDistanceKm = 0;
-      deliveryFee = 20;
+      const weight=cartWeightKg();deliveryFee=weight>=50?100:weight>20?50:20;
     } else {
       let destination = selectedDeliveryCoords;
       if (!destination) {
@@ -690,7 +698,7 @@ async function calculateDelivery() {
     deliveryQuoteReady = true;
     if ($('deliveryQuoteStatus')) {
       $('deliveryQuoteStatus').textContent = deliveryDistanceKm === 0
-        ? 'Within Liliya Mota: flat ₹20 delivery'
+        ? 'Within Liliya Mota: '+(cartWeightKg()>=50?'₹100 delivery (50 kg or more)':cartWeightKg()>20?'₹50 delivery (above 20 kg)':'₹20 delivery (up to 20 kg)')
         : 'One-way road distance: ' + deliveryDistanceKm.toFixed(1) +
           ' km. Delivery: ' + Math.ceil(deliveryDistanceKm) + ' × ₹20 = ' + money(deliveryFee);
     }
@@ -1002,7 +1010,7 @@ async function submitManualOrder(e) {
 // ==========================================
 
 async function openCustomerProfile() {
-  await refreshSession();
+  await refreshSession();await loadStoreSettings();
   const saved=customerDetails || {};
   const metadata=user?.user_metadata || {};
   const name=saved.name || metadata.full_name || profile?.full_name || 'Guest customer';
@@ -1012,7 +1020,7 @@ async function openCustomerProfile() {
   $('profileCustomerContact').textContent=email || phone || 'Guest checkout';
   $('profileNameValue').textContent=name==='Guest customer'?'Not added':name;
   $('profilePhoneValue').textContent=phone || 'Not added';
-  $('profileEmailValue').textContent=email || 'Not added';
+  $('profileEmailValue').textContent=email || 'Not added';renderPublicContact();
   $('profileAccountAction').textContent=user && !user.is_anonymous ? 'Account signed in' : 'Sign in / Create account';
   $('profileAccountAction').disabled=!!(user && !user.is_anonymous);
   $('profileSignOut').classList.toggle('hidden',!user || user.is_anonymous);
@@ -1097,6 +1105,7 @@ async function adminCheck() {
 }
 
 async function loadAdmin() {
+  await loadStoreSettings();
   await Promise.all([
     loadAdminDashboard(),
     loadAdminProducts(),
@@ -1246,14 +1255,9 @@ function renderShopDirectory() {
   const target=$('shopDirectoryList');
   if(!target)return;
   const preview=$('shopDirectoryPreview'); if(preview) preview.textContent=shops.length?shops.slice(0,3).map(s=>s.name).join(' • ')+(shops.length>3?' • + more':''):'No approved local shops yet.';
-  target.innerHTML=shops.map(shop=>{
-    const image=shop.banner_url||shop.logo_url||'';
-    const description=shop.description||'Explore products and services from this local shop.';
-    return '<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'" aria-label="Open '+safe(shop.name)+'">'+
-      (image?'<img class="shop-directory-banner" src="'+safe(image)+'" alt="Shop banner" loading="lazy">':'<div class="shop-directory-banner shop-directory-banner-placeholder"><span>🏪</span></div>')+
-      '<div class="shop-directory-card-copy"><small>'+safe(description)+'</small><span class="shop-directory-arrow">›</span></div></button>';
-  }).join('');
-  if(!shops.length) target.innerHTML='<p class="empty-state">No approved local shops yet. Check back soon.</p>';
+  const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});const activeShops=shops.filter(s=>(!s.display_start_date||s.display_start_date<=today)&&(!s.display_end_date||s.display_end_date>=today));const ranked=activeShops.map(s=>{let h=0;for(const ch of String(s.id)+today)h=(h*31+ch.charCodeAt(0))|0;return {...s,_rank:Math.abs(h)};});ranked.sort((a,b)=>{const ao=Number(a.manual_display_order||9999),bo=Number(b.manual_display_order||9999);return ao!==bo?ao-bo:a._rank-b._rank;});
+  target.innerHTML=ranked.map(shop=>{const image=shop.banner_url||shop.logo_url||'',logo=shop.logo_url||'',description=shop.description||'Explore products and services from this local shop.';return '<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'" aria-label="Open '+safe(shop.name)+'">'+(image?'<img class="shop-directory-banner" src="'+safe(image)+'" alt="Shop banner" loading="lazy">':'<div class="shop-directory-banner shop-directory-banner-placeholder"><span>🏪</span></div>')+'<div class="shop-directory-card-copy"><span class="shop-directory-logo-wrap">'+(logo?'<img class="shop-directory-logo" src="'+safe(logo)+'" alt="">':'<span class="shop-directory-logo-fallback">🏪</span>')+'<strong>'+safe(shop.name)+'</strong></span><small>'+safe(description)+'</small><span class="shop-directory-arrow">›</span></div></button>';}).join('');
+  if(!ranked.length) target.innerHTML='<p class="empty-state">No shops scheduled for display today.</p>';
   target.querySelectorAll('[data-shop-filter]').forEach(b=>b.onclick=async()=>{
     selectedShopFilter=b.dataset.shopFilter;selectedCategory='all';selectedShopCategory='all';
     const shop=shops.find(s=>s.id===selectedShopFilter);if(!shop)return;
@@ -1285,6 +1289,7 @@ async function openShopDirectory() {
   renderShopDirectory();
   await switchView('shops');
 }
+async function createAdminShop(e){e.preventDefault();if(!profile?.is_admin)return;const name=$('newShopName').value.trim();if(!name)return;const btn=$('adminAddShopForm').querySelector('button[type=submit]');btn.disabled=true;try{const bf=$('newShopBanner').files?.[0],lf=$('newShopLogo').files?.[0],banner=bf?await uploadPromotionImage(bf):null,logo=lf?await uploadPromotionImage(lf):null;const {error}=await db.from('shops').insert({owner_id:null,name,phone:$('newShopPhone').value.trim()||null,address:$('newShopAddress').value.trim()||'Liliya Mota, Amreli, Gujarat',village:'Liliya Mota',description:$('newShopDescription').value.trim()||null,banner_url:banner,logo_url:logo,status:'active'});if(error)throw error;$('adminAddShopForm').reset();await loadAdminShops();await loadStore();showNotice('Shop added','The shop is now listed in Local Shops.');}catch(err){showNotice('Could not add shop',err.message||'Please try again.');}finally{btn.disabled=false;}}
 async function loadAdminShops() {
   const {data,error}=await db.from('shops').select('*').order('created_at',{ascending:false});
   if(error){$('adminShopList').textContent=error.message;return;}
@@ -1294,21 +1299,21 @@ async function loadAdminShops() {
     '<label class="field-label">Shop banner image</label>'+
     (shop.banner_url||shop.logo_url?'<img class="admin-shop-banner-preview" src="'+safe(shop.banner_url||shop.logo_url)+'" alt="'+safe(shop.name)+' banner">':'<div class="admin-shop-banner-empty">Upload a wide shop banner image</div>')+
     '<input type="file" accept="image/jpeg,image/png,image/webp" data-shop-banner-file="'+safe(shop.id)+'">'+
+    '<label class="field-label">Shop logo</label><input type="file" accept="image/jpeg,image/png,image/webp" data-shop-logo-file="'+safe(shop.id)+'">'+
     '<label class="field-label">Short description</label><textarea rows="2" maxlength="220" data-shop-description="'+safe(shop.id)+'" placeholder="What does this shop sell or offer?">'+safe(shop.description||'')+'</textarea>'+
-    '<button type="button" class="primary-button full-width" data-save-shop-banner="'+safe(shop.id)+'">Save shop banner & details</button></div>').join('')||'<p>No shop applications yet.</p>';
+    '<div class="admin-shop-schedule"><label>From<input type="date" data-shop-start="'+safe(shop.id)+'" value="'+safe(shop.display_start_date||'')+'"></label><label>Until<input type="date" data-shop-end="'+safe(shop.id)+'" value="'+safe(shop.display_end_date||'')+'"></label><label>Position<input type="number" min="1" data-shop-order="'+safe(shop.id)+'" value="'+safe(shop.manual_display_order||'')+'" placeholder="Random"></label></div>'+
+    '<button type="button" class="primary-button full-width" data-save-shop-banner="'+safe(shop.id)+'">Save shop details & schedule</button></div>').join('')||'<p>No shop applications yet.</p>';
   document.querySelectorAll('[data-approve-shop]').forEach(b=>b.onclick=async()=>{
     const {error}=await db.from('shops').update({status:'active',updated_at:new Date().toISOString()}).eq('id',b.dataset.approveShop);
     if(error){showNotice('Could not approve shop',error.message);return;}
     await loadAdminShops();await loadStore();showNotice('Shop approved','The shop and its products can now appear in the marketplace.');
   });
   document.querySelectorAll('[data-save-shop-banner]').forEach(b=>b.onclick=async()=>{
-    const id=b.dataset.saveShopBanner,shop=(data||[]).find(row=>row.id===id),file=document.querySelector('[data-shop-banner-file="'+id+'"]')?.files?.[0],description=document.querySelector('[data-shop-description="'+id+'"]')?.value.trim()||'';
+    const id=b.dataset.saveShopBanner,shop=(data||[]).find(row=>row.id===id),file=document.querySelector('[data-shop-banner-file="'+id+'"]')?.files?.[0],logoFile=document.querySelector('[data-shop-logo-file="'+id+'"]')?.files?.[0],description=document.querySelector('[data-shop-description="'+id+'"]')?.value.trim()||'';
     if(!shop)return;
     b.disabled=true;b.textContent='Saving...';
     try{
-      let bannerUrl=shop.banner_url||shop.logo_url||null;
-      if(file)bannerUrl=await uploadPromotionImage(file);
-      const {error}=await db.from('shops').update({banner_url:bannerUrl,description,updated_at:new Date().toISOString()}).eq('id',id);
+      let bannerUrl=shop.banner_url||shop.logo_url||null,logoUrl=shop.logo_url||null;if(file)bannerUrl=await uploadPromotionImage(file);if(logoFile)logoUrl=await uploadPromotionImage(logoFile);const start=document.querySelector('[data-shop-start="'+id+'"]')?.value||null,end=document.querySelector('[data-shop-end="'+id+'"]')?.value||null,order=document.querySelector('[data-shop-order="'+id+'"]')?.value||null;if(start&&end&&end<start)throw new Error('End date must be on or after start date.');const {error}=await db.from('shops').update({banner_url:bannerUrl,logo_url:logoUrl,description,display_start_date:start,display_end_date:end,manual_display_order:order?Number(order):null,updated_at:new Date().toISOString()}).eq('id',id);
       if(error)throw error;
       await loadStore();await loadAdminShops();showNotice('Shop updated','The shop banner and description are now saved.');
     }catch(error){showNotice('Could not save shop',error.message||'Please try again.');b.disabled=false;b.textContent='Save shop banner & details';}
@@ -1469,7 +1474,7 @@ function editProduct(id) {
   $('pNameGu').value = p?.name_gu || '';
   $('pCategory').value = p?.category_id || '';
   $('pPrice').value = p?.price ?? '';
-  $('pUnit').value = p?.unit || '1 piece';
+  $('pUnit').value = p?.unit || '1 piece';$('pTopBuyingOrder').value=p?.top_buying_order??'';$('pShop').innerHTML='<option value="">Liliya Mart / General</option>'+shops.map(s=>'<option value="'+safe(s.id)+'">'+safe(s.name)+'</option>').join('');$('pShop').value=p?.shop_id||'';const similarIds=Array.isArray(p?.similar_product_ids)?p.similar_product_ids:[];$('pSimilarProducts').innerHTML=products.filter(x=>x.id!==p?.id).map(x=>'<label><input type="checkbox" value="'+safe(x.id)+'" '+(similarIds.includes(x.id)?'checked':'')+'> '+safe(x.name)+'</label>').join('')||'<small>Add more products to select similar items.</small>';
   $('pStock').value = p?.stock_quantity ?? p?.stock ?? 0;
   const existingImages=productImageList(p?.image_url);
   $('pImage').value = existingImages.length===1?existingImages[0]:'';
@@ -1552,7 +1557,8 @@ async function saveEditor(e) {
         price:Number($('pPrice').value), unit:$('pUnit').value.trim() || '1 piece',
         stock_quantity:stock, stock:stock, image_url:imageUrl,
         description:$('pDescription').value.trim() || null, active:active, is_available:active,
-        shop_id:profile?.is_admin ? (editingProductShopId || null) : ownerShop.id
+        top_buying_order:$('pTopBuyingOrder').value?Number($('pTopBuyingOrder').value):null,similar_product_ids:Array.from($('pSimilarProducts').querySelectorAll('input:checked')).map(x=>x.value),
+        shop_id:profile?.is_admin ? ($('pShop').value || null) : ownerShop.id
       };
       table = 'products';
       if (!payload.name || !payload.name_gu || !Number.isFinite(payload.price) || payload.price < 0) {
@@ -1715,6 +1721,7 @@ async function navigateToView(view) {
 
 function bindEvents() {
   $('customerAuthForm').addEventListener('submit', customerAuthSubmit);
+  $('adminAddShopForm')?.addEventListener('submit',createAdminShop);$('saveStoreSettings')?.addEventListener('click',saveStoreSettings);
   $('customerLoginButton').addEventListener('click', handleAccount);
   $('profileButton').addEventListener('click', openCustomerProfile);
   $('closeProfile').addEventListener('click', () => switchView('home'));
