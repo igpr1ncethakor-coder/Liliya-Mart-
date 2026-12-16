@@ -1020,7 +1020,10 @@ async function openCustomerProfile() {
   $('profileCustomerContact').textContent=email || phone || 'Guest checkout';
   $('profileNameValue').textContent=name==='Guest customer'?'Not added':name;
   $('profilePhoneValue').textContent=phone || 'Not added';
-  $('profileEmailValue').textContent=email || 'Not added';renderPublicContact();
+  $('profileEmailValue').textContent=email || 'Not added';
+  $('settingsNameValue').textContent=name==='Guest customer'?'Not added':name;
+  $('settingsPhoneValue').textContent=phone || 'Not added';
+  $('settingsEmailValue').textContent=email || 'Not added';renderPublicContact();
   $('profileAccountAction').textContent=user && !user.is_anonymous ? 'Account signed in' : 'Sign in / Create account';
   $('profileAccountAction').disabled=!!(user && !user.is_anonymous);
   $('profileSignOut').classList.toggle('hidden',!user || user.is_anonymous);
@@ -1727,6 +1730,14 @@ function bindEvents() {
   $('customerLoginButton').addEventListener('click', handleAccount);
   $('profileButton').addEventListener('click', openCustomerProfile);
   $('closeProfile').addEventListener('click', () => switchView('home'));
+  document.querySelectorAll('[data-account-action]').forEach(button=>button.addEventListener('click',()=>{
+    const target={orders:'accountOrdersContent',addresses:'accountAddressesContent',settings:'accountSettingsContent'}[button.dataset.accountAction];
+    ['accountOrdersContent','accountAddressesContent','accountSettingsContent'].forEach(id=>$(id).classList.add('hidden'));
+    $(target).classList.remove('hidden');
+    $(target).scrollIntoView({behavior:'smooth',block:'nearest'});
+  }));
+  document.querySelectorAll('[data-account-close]').forEach(button=>button.addEventListener('click',()=>button.closest('.account-subcontent').classList.add('hidden')));
+  $('accountGoCheckout')?.addEventListener('click',()=>switchView('cart'));
   $('profileAccountAction').addEventListener('click', () => openCustomerAuth());
   $('profileSignOut').addEventListener('click', async () => { await db.auth.signOut({scope:'local'}); await refreshSession(); await openCustomerProfile(); });
   $('customerAuthMode').addEventListener('click', () => setCustomerAuthMode(customerAuthMode==='login'?'signup':'login'));
