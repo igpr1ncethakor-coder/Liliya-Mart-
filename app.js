@@ -1737,7 +1737,7 @@ function bindEvents() {
     $(target).scrollIntoView({behavior:'smooth',block:'nearest'});
   }));
   document.querySelectorAll('[data-account-close]').forEach(button=>button.addEventListener('click',()=>button.closest('.account-subcontent').classList.add('hidden')));
-  $('accountGoCheckout')?.addEventListener('click',()=>switchView('cart'));
+  $('accountGoCheckout')?.addEventListener('click',()=>$('checkoutButton')?.click());
   $('profileAccountAction').addEventListener('click', () => openCustomerAuth());
   $('profileSignOut').addEventListener('click', async () => { await db.auth.signOut({scope:'local'}); await refreshSession(); await openCustomerProfile(); });
   $('customerAuthMode').addEventListener('click', () => setCustomerAuthMode(customerAuthMode==='login'?'signup':'login'));
