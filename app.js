@@ -851,7 +851,7 @@ function openCheckout() {
   deliveryDistanceKm = Number(saved.deliveryDistanceKm || 0);
   deliveryQuoteReady = saved.deliveryQuoteReady == null ? false : Boolean(saved.deliveryQuoteReady);
   $('deliveryQuoteStatus').textContent = deliveryQuoteReady
-    ? (deliveryDistanceKm ? 'Road distance: '+deliveryDistanceKm.toFixed(1)+' km. Delivery: '+money(deliveryFee) : 'Within Liliya Mota: ₹20 delivery')
+    ? (deliveryDistanceKm ? 'Road distance: '+deliveryDistanceKm.toFixed(1)+' km. Delivery: '+money(deliveryFee) : 'Within Liliya Mota: '+(cartWeightKg()>=50?'₹100 delivery (50 kg or more)':cartWeightKg()>20?'₹50 delivery (above 20 kg)':'₹20 delivery (up to 20 kg)'))
     : 'Enter your delivery address or use your current location. Delivery charge will calculate automatically.';
   renderDeliveryTotals();
   $('deliveryName').value = saved.name || customerDetails?.name || '';
