@@ -41,7 +41,7 @@ let categories = [];
 let products = [];
 let topSellingIds = [];
 let storeSettings={company_name:'Liliya Mart',contact_phone:'',contact_email:'',business_address:'Liliya Mota, Amreli, Gujarat, India'};
-let productSort = 'popular';
+let productSort = 'recommended';
 let shops = [];
 let liveBanners = [], liveDiscounts = [], bannerRotationTimer = null, promotionBoundaryTimer = null, currentBannerIndex = 0;
 let ownerShop = null;
