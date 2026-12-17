@@ -1825,6 +1825,7 @@ function bindEvents() {
   $('quickAddBanner')?.addEventListener('click', () => openBannerEditor());
   $('quickAddDiscount')?.addEventListener('click', () => openDiscountEditor());
   $('addCategory').addEventListener('click', () => editCategory(null));
+  $('pCategory')?.addEventListener('change',()=>{const name=categories.find(c=>c.id===$('pCategory').value)?.name||'';if(/pan\s*&\s*mava|પાન અને માવા/i.test(name))$('pCustomBuilderEnabled').checked=true;});
   $('pImageFile').addEventListener('change', () => {
     const files=Array.from($('pImageFile').files||[]);
     const existing=productImageList($('pImagePreview').dataset.existingImages||'');
