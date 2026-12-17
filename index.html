@@ -15,6 +15,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>.detail-custom-builder{margin:14px 0;padding:14px;border:1px solid #e2e9e4;border-radius:14px;background:#f8fbf8}.detail-custom-builder h3{margin:0 0 12px;font-size:16px}.detail-custom-builder select{width:100%;margin:0 0 10px;padding:11px;border:1px solid #dce4de;border-radius:10px;background:#fff;font:inherit}.builder-price-note{margin:6px 0 0;color:#176b3c;font-size:13px;font-weight:700}.admin-custom-builder{margin:14px 0;padding:14px;border:1px solid #dce8de;border-radius:14px;background:#f8fbf8}.admin-custom-builder textarea{width:100%;padding:10px;border:1px solid #dce4de;border-radius:9px;font:inherit;margin:5px 0 12px}</style>
 </head>
 
 <body>
@@ -254,6 +255,7 @@
       <h1 id="detailName"></h1>
       <p id="detailDescription" class="detail-description"></p>
       <div class="detail-price-line"><div id="detailPrice" class="detail-price-content"></div><span id="detailUnit"></span></div>
+      <div id="detailCustomBuilder" class="detail-custom-builder hidden"></div>
       <div class="detail-quantity-block"><label class="field-label">Quantity</label><select id="detailQuantityUnit" class="detail-quantity-unit"><option value="base">kg / Ltr</option><option value="small">g / ml</option></select><div class="detail-quantity-stepper"><button id="detailQuantityMinus" type="button" aria-label="Decrease quantity">−</button><strong id="detailQuantityValue">1</strong><button id="detailQuantityPlus" type="button" aria-label="Increase quantity">+</button></div></div>
       <div class="detail-add-row"><strong id="detailTotal"></strong><button id="detailAddButton" class="primary-button" type="button">Add to cart</button></div>
     </div>
@@ -410,6 +412,7 @@
 
       <label class="field-label">Price (₹)</label>
       <input id="pPrice" type="number" min="0">
+      <section class="admin-custom-builder"><label class="check-line"><input id="pCustomBuilderEnabled" type="checkbox"> Enable Custom Mava &amp; Pan builder</label><p class="fine-print">Enter one option group per line, then set a final price for each complete combination.</p><label class="field-label" for="pBuilderGroups">Customer choices</label><textarea id="pBuilderGroups" rows="4" placeholder="Mava: 135 Mava, Sado Mavo&#10;Tobacco: Dabba, Small Packet&#10;Sopari: Normal Sopari, Challi Cutting&#10;Chuno: White Babu, Yellow"></textarea><label class="field-label" for="pBuilderCombinations">Complete combinations and final prices</label><textarea id="pBuilderCombinations" rows="4" placeholder="135 Mava | Dabba | Challi Cutting | White Babu | 20"></textarea><p class="fine-print">The last value is the final price in ₹. Ingredient prices are never added.</p></section>
 
       <label class="field-label">Unit / price basis</label>
       <select id="pUnit"><option value="1 piece">Piece</option><option value="kg">Per kg</option><option value="ltr">Per litre</option></select>
