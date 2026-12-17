@@ -348,7 +348,7 @@ function renderHomePromotions(){
 async function openPromotionDestination(item){
  if(!item)return;const type=item.link_type||'none',target=item.link_target||'';
  if(type==='external'&&/^https?:\/\//i.test(target)){window.open(target,'_blank','noopener,noreferrer');return;}
- if(type==='shop'){const s=shops.find(x=>x.id===target);if(!s)return;selectedShopFilter=s.id;selectedCategory='all';$('shopDetailName').textContent=s.name;$('shopDetailAddress').textContent=s.address||s.village||'Liliya Mota';$('shopDetailBanner').src=s.logo_url||'';$('shopDetailBanner').style.display=s.logo_url?'block':'none';renderProducts('shopProductGrid','shopProductCount','shopEmptyState');await switchView('shopdetail');return;}
+ if(type==='shop'){const s=shops.find(x=>x.id===target);if(!s)return;selectedShopFilter=s.id;selectedCategory='all';$('shopDetailName').textContent=s.name;$('shopDetailAddress').textContent=s.address||s.village||'Liliya Mota';$('shopDetailBanner').src=s.banner_url||'';$('shopDetailBanner').style.display=s.banner_url?'block':'none';renderProducts('shopProductGrid','shopProductCount','shopEmptyState');await switchView('shopdetail');return;}
  if(type==='product'){const p=products.find(x=>x.id===target);if(p){openProductDetails(p.id);await switchView('product');}return;}
  if(type==='category'){selectedCategory=target||'all';applyTheme();renderCategories();renderProducts();renderHomePromotions();await switchView('home');}
 }
@@ -1259,7 +1259,7 @@ function renderShopDirectory() {
   if(!target)return;
   const preview=$('shopDirectoryPreview'); if(preview) preview.textContent=shops.length?shops.slice(0,3).map(s=>s.name).join(' • ')+(shops.length>3?' • + more':''):'No approved local shops yet.';
   const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});const activeShops=shops.filter(s=>(!s.display_start_date||s.display_start_date<=today)&&(!s.display_end_date||s.display_end_date>=today));const ranked=activeShops.map(s=>{let h=0;for(const ch of String(s.id)+today)h=(h*31+ch.charCodeAt(0))|0;return {...s,_rank:Math.abs(h)};});ranked.sort((a,b)=>{const ao=Number(a.manual_display_order||9999),bo=Number(b.manual_display_order||9999);return ao!==bo?ao-bo:a._rank-b._rank;});
-  target.innerHTML=ranked.map(shop=>{const image=shop.banner_url||shop.logo_url||'',logo=shop.logo_url||'',description=shop.description||'Explore products and services from this local shop.';return '<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'" aria-label="Open '+safe(shop.name)+'">'+(image?'<img class="shop-directory-banner" src="'+safe(image)+'" alt="Shop banner" loading="lazy">':'<div class="shop-directory-banner shop-directory-banner-placeholder"><span>🏪</span></div>')+'<div class="shop-directory-card-copy"><span class="shop-directory-logo-wrap">'+(logo?'<img class="shop-directory-logo" src="'+safe(logo)+'" alt="">':'<span class="shop-directory-logo-fallback">🏪</span>')+'<strong>'+safe(shop.name)+'</strong></span><small>'+safe(description)+'</small><span class="shop-directory-arrow">›</span></div></button>';}).join('');
+  target.innerHTML=ranked.map(shop=>{const image=shop.banner_url||'',description=shop.description||'Explore products and services from this local shop.';return '<button class="shop-directory-card" type="button" data-shop-filter="'+safe(shop.id)+'" aria-label="Open '+safe(shop.name)+'">'+(image?'<img class="shop-directory-banner" src="'+safe(image)+'" alt="Shop banner" loading="lazy">':'<div class="shop-directory-banner shop-directory-banner-placeholder"><span>🏪</span></div>')+'<div class="shop-directory-card-copy"><span class="shop-directory-logo-wrap"><span class="shop-directory-logo-fallback" aria-hidden="true">🏪</span><strong>'+safe(shop.name)+'</strong></span><small>'+safe(description)+'</small><span class="shop-directory-arrow">›</span></div></button>';}).join('');
   if(!ranked.length) target.innerHTML='<p class="empty-state">No shops scheduled for display today.</p>';
   target.querySelectorAll('[data-shop-filter]').forEach(b=>b.onclick=async()=>{
     selectedShopFilter=b.dataset.shopFilter;selectedCategory='all';selectedShopCategory='all';
@@ -1267,7 +1267,7 @@ function renderShopDirectory() {
     $('shopDetailName').textContent=shop.name;
     $('shopDetailDescription').textContent=shop.description||'Explore products and services from this local shop.';
     $('shopDetailAddress').textContent='⌖ '+(shop.address||shop.village||'Liliya Mota, Amreli, Gujarat');
-    const banner=$('shopDetailBanner'),bannerUrl=shop.banner_url||shop.logo_url||'';
+    const banner=$('shopDetailBanner'),bannerUrl=shop.banner_url||'';
     banner.src=bannerUrl;banner.style.display=bannerUrl?'block':'none';banner.alt=shop.name+' banner';
     const phone=String(shop.phone||shop.mobile||'').replace(/[^0-9+]/g,'');
     $('shopCallButton').hidden=!phone;$('shopCallButton').href=phone?'tel:'+phone:'#';
@@ -1658,8 +1658,8 @@ async function restoreLastView(savedState = readLastViewState()) {
       $('shopDetailName').textContent = shop.name;
       $('shopDetailAddress').textContent = shop.address || shop.village || 'Liliya Mota';
       const banner = $('shopDetailBanner');
-      banner.src = shop.logo_url || '';
-      banner.style.display = shop.logo_url ? 'block' : 'none';
+      banner.src = shop.banner_url || '';
+      banner.style.display = shop.banner_url ? 'block' : 'none';
       banner.alt = shop.name + ' shop banner';
       renderProducts('shopProductGrid','shopProductCount','shopEmptyState');
       await switchView('shopdetail');
