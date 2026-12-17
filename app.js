@@ -558,6 +558,7 @@ function productOfferView(p){
  return{campaign,original,discounted:discounted==null?null:Math.round(discounted*100)/100,label};
 }
 function productPriceMarkup(p,detail=false){
+ if(customBuilders[p?.id])return '<span class="product-price">Choose options</span>';
  const offer=productOfferView(p);if(!offer)return '<span class="product-price">'+money(p.price)+'</span>';
  if(offer.discounted==null)return '<span class="product-offer-note">'+safe(offer.label)+' on eligible order</span>';
  const saving=Math.max(0,offer.original-offer.discounted),percent=offer.original?Math.round(saving/offer.original*100):0;
@@ -1483,7 +1484,7 @@ function editProduct(id) {
   $('pNameGu').value = p?.name_gu || '';
   $('pCategory').value = p?.category_id || '';
   $('pPrice').value = p?.price ?? '';
-  $('pCustomBuilderEnabled').checked=!!customBuilders[p?.id];
+  $('pCustomBuilderEnabled').checked=!!customBuilders[p?.id]||/pan\s*&\s*mava|પાન અને માવા/i.test(categories.find(c=>c.id===(p?.category_id||$('pCategory').value))?.name||'');
   $('pBuilderGroups').value=(customBuilders[p?.id]?.option_groups||[]).map(g=>g.name+': '+(g.options||[]).join(', ')).join('\n');
   $('pBuilderCombinations').value=(customBuilders[p?.id]?.combinations||[]).map(c=>(c.values||[]).join(' | ')+' | '+c.price).join('\n');
   $('pUnit').value = p?(isWeightProduct(p)?'kg':isLiquidProduct(p)?'ltr':'1 piece'):'1 piece';$('pTopBuyingOrder').value=p?.top_buying_order??'';$('pShop').innerHTML='<option value="">Liliya Mart / General</option>'+shops.map(s=>'<option value="'+safe(s.id)+'">'+safe(s.name)+'</option>').join('');$('pShop').value=p?.shop_id||'';const similarIds=Array.isArray(p?.similar_product_ids)?p.similar_product_ids:[];$('pSimilarProducts').innerHTML=products.filter(x=>x.id!==p?.id).map(x=>'<label><input type="checkbox" value="'+safe(x.id)+'" '+(similarIds.includes(x.id)?'checked':'')+'> '+safe(x.name)+'</label>').join('')||'<small>Add more products to select similar items.</small>';
