@@ -2587,3 +2587,39 @@ body.shop-detail-active #shopDetailPage{padding-top:0!important}
 .category-grid > .category-card {
   min-width: 0 !important;
 }
+
+
+/* Compact three-column product grid on product listing pages. */
+.product-grid:not(.top-buying-grid) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 9px !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card {
+  padding: 7px !important;
+  border-radius: 12px !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card .product-visual {
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 8px !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card h3 {
+  min-height: 2.5em !important;
+  margin: 6px 0 2px !important;
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card .product-unit {
+  font-size: 10px !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card .product-bottom {
+  gap: 5px !important;
+  padding-top: 6px !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card .product-price {
+  font-size: 14px !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card .add-button {
+  min-height: 30px !important;
+  padding: 5px 4px !important;
+  font-size: 10px !important;
+}
