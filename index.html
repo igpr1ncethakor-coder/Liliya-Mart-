@@ -20,6 +20,10 @@
 <style>.admin-product-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.admin-product-filters input,.admin-product-filters select{width:100%;min-width:0;padding:12px;border:1px solid #dce4de;border-radius:10px;background:#fff;font:inherit}@media(max-width:420px){.admin-product-filters{grid-template-columns:1fr}}</style>
 <style>.daily-veg-editor{display:flex;flex-direction:column;gap:6px;min-width:125px}.daily-veg-editor input[type=number]{width:100%;padding:8px;border:1px solid #d8e4dc;border-radius:8px;font:inherit}.daily-veg-editor label{font-size:12px;display:flex;align-items:center;gap:6px}.daily-veg-editor button{padding:8px 10px;border:0;border-radius:8px;background:#e5f5e9;color:#155c32;font-weight:700}</style>
 <style>.daily-veg-editor{display:flex;flex-direction:column;gap:6px;min-width:125px}.daily-veg-editor input[type=number]{width:100%;padding:8px;border:1px solid #d8e4dc;border-radius:8px;font:inherit}.daily-veg-editor label{font-size:12px;display:flex;align-items:center;gap:6px}.daily-veg-editor button{padding:8px 10px;border:0;border-radius:8px;background:#e5f5e9;color:#155c32;font-weight:700}</style>
+<style>
+.veg-admin-list{display:grid;gap:12px}.veg-admin-card{border:1px solid var(--line,#e4e9e5);border-radius:14px;padding:14px;background:var(--surface,#fff)}.veg-admin-head,.veg-admin-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}.veg-admin-head strong{display:block}.veg-admin-head small,.veg-admin-foot small{display:block;color:var(--muted,#718078);font-size:12px;margin-top:3px}.veg-admin-head label{font-size:12px;display:flex;align-items:center;gap:5px}.veg-tier-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}.veg-tier-grid label>span{font-size:12px;color:var(--muted,#718078);display:block;margin-bottom:4px}.veg-price-input{display:flex;align-items:center;border:1px solid var(--line,#dce5df);border-radius:8px;padding:0 7px}.veg-price-input input{width:100%;min-width:0;border:0;outline:0;padding:9px 2px;background:transparent;color:inherit}.veg-price-input span{font-size:13px;color:var(--muted,#718078)}.veg-admin-foot{border-top:1px solid var(--line,#edf0ed);padding-top:10px}.detail-quantity-block #detailVegOptionSelect{width:100%;padding:12px;border:1px solid var(--line,#dce5df);border-radius:9px;background:var(--surface,#fff);font:inherit}
+@media(max-width:420px){.veg-tier-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.veg-admin-card{padding:11px}}
+</style>
 </head>
 
 <body>
@@ -202,6 +206,7 @@
       <button class="tab-button active" data-tab="adminDashboard"><span>▦</span> Overview</button>
       <button class="tab-button" data-tab="adminOrders"><span>▤</span> Orders</button>
       <button class="tab-button" data-tab="adminProducts"><span>▣</span> Products</button>
+      <button class="tab-button" data-tab="adminVegetablePrices"><span>🥦</span> Vegetable prices</button>
       <button class="tab-button" data-tab="adminCategories"><span>◫</span> Categories</button>
       <button class="tab-button" data-tab="adminShops"><span>⌂</span> Local shops</button>
       <button class="tab-button" data-tab="adminCustomers"><span>♙</span> Customers</button>
@@ -229,6 +234,7 @@
         </div>
       </div>
       <div id="adminProducts" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">CATALOGUE</p><h3>Products</h3><p>Manage listings, photos, prices and availability.</p></div><div class="admin-product-actions"><button id="addMavaProduct" class="secondary-button" type="button">＋ Add Mava product</button><button id="addProduct" class="primary-button" type="button">＋ Add product</button></div></div><div class="admin-product-filters"><input id="adminProductSearch" type="search" placeholder="Search product name..."><select id="adminProductCategoryFilter" aria-label="Filter products by category"><option value="all">All categories</option></select></div><div id="adminProductList"></div></div>
+      <div id="adminVegetablePrices" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">DAILY MARKET</p><h3>Vegetable prices</h3><p>Enter today's price for each quantity. Prices expire automatically at midnight.</p></div><span class="small-note">Update around 8:00 AM</span></div><div id="adminVegetablePriceList" class="veg-admin-list"></div></div>
       <div id="adminOrders" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">FULFILMENT</p><h3>Orders</h3><p>Review, confirm and update customer orders.</p></div></div><div id="adminOrderList"></div></div>
       <div id="adminCustomers" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">PEOPLE</p><h3>Customers</h3><p>Review order activity and manage customer access.</p></div><span id="adminCustomerCount" class="small-note"></span></div><input id="adminCustomerSearch" type="search" placeholder="Search customer name or mobile number"><div id="adminCustomerList"></div></div>
       <div id="adminShops" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">PARTNERS</p><h3>Local shops</h3><p>Add shops and schedule their daily display order.</p></div></div><form id="adminAddShopForm" class="admin-shop-create"><h4>Add a local shop</h4><input id="newShopName" required maxlength="120" placeholder="Shop name"><input id="newShopPhone" type="tel" maxlength="20" placeholder="Shop phone"><input id="newShopAddress" maxlength="240" placeholder="Shop address"><textarea id="newShopDescription" maxlength="220" placeholder="One-line shop description"></textarea><label class="field-label">Shop banner<input id="newShopBanner" type="file" accept="image/jpeg,image/png,image/webp"></label><label class="field-label">Shop logo<input id="newShopLogo" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="primary-button" type="submit">Add shop</button></form><div id="adminShopList"></div></div>
@@ -260,7 +266,7 @@
       <p id="detailDescription" class="detail-description"></p>
       <div class="detail-price-line"><div id="detailPrice" class="detail-price-content"></div><span id="detailUnit"></span></div>
       <div id="detailCustomBuilder" class="detail-custom-builder hidden"></div>
-      <div class="detail-quantity-block"><label class="field-label">Quantity</label><select id="detailQuantityUnit" class="detail-quantity-unit"><option value="base">kg / Ltr</option><option value="small">g / ml</option></select><div class="detail-quantity-stepper"><button id="detailQuantityMinus" type="button" aria-label="Decrease quantity">−</button><strong id="detailQuantityValue">1</strong><button id="detailQuantityPlus" type="button" aria-label="Increase quantity">+</button></div></div>
+      <div class="detail-quantity-block"><label class="field-label">Quantity</label><select id="detailVegOptionSelect" class="hidden"></select><select id="detailQuantityUnit" class="detail-quantity-unit"><option value="base">kg / Ltr</option><option value="small">g / ml</option></select><div class="detail-quantity-stepper"><button id="detailQuantityMinus" type="button" aria-label="Decrease quantity">−</button><strong id="detailQuantityValue">1</strong><button id="detailQuantityPlus" type="button" aria-label="Increase quantity">+</button></div></div>
       <div class="detail-add-row"><strong id="detailTotal"></strong><button id="detailAddButton" class="primary-button" type="button">Add to cart</button></div>
     </div>
     <section id="similarProductsSection" class="section similar-products-section hidden"><div class="section-heading"><h2>Similar products</h2></div><div id="similarProductsGrid" class="product-grid"></div></section>
@@ -485,7 +491,7 @@
   <p>Local shopping • Liliya Mota, Gujarat</p>
 </footer>
 
-<script src="/app.js?v=78"></script>
+<script src="/app.js?v=79"></script>
 
 <dialog id="ownerPortalDialog" class="modal"><div class="modal-card"><button id="ownerPortalClose" class="close-button" type="button">×</button><p class="eyebrow">SHOP OWNER PANEL</p><h2 id="ownerShopTitle">My shop</h2><p id="ownerShopStatus" class="fine-print"></p><p class="fine-print">Vegetable shop hours: 9:00 AM – 8:00 PM. Update each vegetable price every morning before opening. Today's price expires automatically at midnight.</p><div class="admin-toolbar"><strong>My products</strong><button id="ownerAddProduct" class="primary-button" type="button">+ Add product</button></div><div id="ownerProductList"></div></div></dialog>
 </body>
