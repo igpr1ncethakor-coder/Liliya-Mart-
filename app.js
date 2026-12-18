@@ -296,7 +296,7 @@ function vegDiscountBadge(p){
 }
 function vegPriceSummary(p){
  const options=vegOptions(p);if(!options.length)return '<span class="product-offer-note">Today\'s price not updated</span>';
- return '<span class="product-price">'+options.map(x=>money(x.price)+' / '+vegLabel(Number(x.grams))).join(' · ')+'</span>';
+ return '<span class="product-price veg-price-list">'+options.map(x=>'<span class="veg-price-tier">'+money(x.price)+' / '+vegLabel(Number(x.grams))+'</span>').join('')+'</span>';
 }
 
 // LOAD STORE
