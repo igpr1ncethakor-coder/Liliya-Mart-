@@ -2574,3 +2574,16 @@ body.shop-detail-active #shopDetailPage{padding-top:0!important}
   .product-grid:not(.top-buying-grid) { gap: 14px !important; }
   .product-grid:not(.top-buying-grid) > .product-card { padding: 11px !important; }
 }
+
+
+/* All category lists: show three category tiles per row consistently. */
+.category-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-auto-flow: row !important;
+  grid-auto-columns: auto !important;
+  overflow: visible !important;
+}
+.category-grid > .category-card {
+  min-width: 0 !important;
+}
