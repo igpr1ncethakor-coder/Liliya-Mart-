@@ -276,7 +276,7 @@ function indiaHour(){const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kol
 function isVegetableProduct(p){const c=categories.find(x=>x.id===p?.category_id);return /vegetable|શાકભાજી|ભાજી/i.test([c?.name,c?.name_gu,p?.category,p?.name].join(' '));}
 function vegetableShopOpen(){const h=indiaHour();return h>=9&&h<20;}
 function dailyVegPrice(p){return dailyVegPrices[p?.id]||null;}
-async function loadDailyVegPrices(){const ids=products.filter(isVegetableProduct).map(p=>p.id);if(!ids.length){dailyVegPrices={};return;}const {data,error}=await db.from('vegetable_daily_prices').select('product_id,price,is_available,price_options').eq('effective_date',indiaDateKey()).in('product_id',ids);if(error){console.error(error);dailyVegPrices={};return;}dailyVegPrices=Object.fromEntries((data||[]).map(x=>[x.product_id,x]));}
+async function loadDailyVegPrices(){const ids=products.filter(isVegetableProduct).map(p=>p.id);if(!ids.length){dailyVegPrices={};return;}const {data,error}=await db.from('vegetable_daily_prices').select('product_id,price,is_available,price_options,bulk_discount_min_grams,bulk_discount_per_kg').eq('effective_date',indiaDateKey()).in('product_id',ids);if(error){console.error(error);dailyVegPrices={};return;}dailyVegPrices=Object.fromEntries((data||[]).map(x=>[x.product_id,x]));}
 const VEG_QUANTITY_PRESETS=[50,100,250,500,1000,2000,3000,4000,5000];
 function vegLabel(g){return g>=1000?(g/1000)+' kg':g+' g';}
 function vegOptions(p){const row=dailyVegPrices[p?.id];if(!row||row.is_available===false)return [];return (row.price_options||[]).filter(x=>Number(x.grams)>0&&Number.isFinite(Number(x.price))&&Number(x.price)>=0).sort((a,b)=>Number(a.grams)-Number(b.grams));}
@@ -284,8 +284,11 @@ function vegPriceQuote(p,grams){
  const options=vegOptions(p),g=Math.max(1,Number(grams)||0);if(!options.length)return null;
  const exact=options.find(x=>Number(x.grams)===g);
  const basis=exact||options.filter(x=>Number(x.grams)<=g).slice(-1)[0]||options[0];
- const total=exact?Number(exact.price):Number(basis.price)*(g/Number(basis.grams));
- return {total:Number(total.toFixed(2)),basisGrams:Number(basis.grams),basisPrice:Number(basis.price),unitPricePerKg:Number((total/(g/1000)).toFixed(4)),exact:!!exact};
+ const regularTotal=exact?Number(exact.price):Number(basis.price)*(g/Number(basis.grams));
+ const row=dailyVegPrices[p?.id]||{},minGrams=Number(row.bulk_discount_min_grams||0),discountPerKg=Number(row.bulk_discount_per_kg||0);
+ const discount=minGrams>0&&discountPerKg>0&&g>=minGrams?discountPerKg*(g/1000):0;
+ const total=Math.max(0,regularTotal-discount);
+ return {total:Number(total.toFixed(2)),regularTotal:Number(regularTotal.toFixed(2)),discount:Number(discount.toFixed(2)),basisGrams:Number(basis.grams),basisPrice:Number(basis.price),unitPricePerKg:Number((total/(g/1000)).toFixed(4)),exact:!!exact};
 }
 function vegPriceSummary(p){
  const options=vegOptions(p);if(!options.length)return '<span class="product-offer-note">Today\'s price not updated</span>';
@@ -1379,23 +1382,25 @@ async function loadAdminVegetablePrices(){
  const host=$('adminVegetablePriceList');if(!host)return;
  const rows=products.filter(isVegetableProduct).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
  if(!rows.length){host.innerHTML='<p class="empty-state">Add products under the Vegetables category first.</p>';return;}
- const result=await db.from('vegetable_daily_prices').select('product_id,price_options,is_available').eq('effective_date',indiaDateKey()).in('product_id',rows.map(p=>p.id));
+ const result=await db.from('vegetable_daily_prices').select('product_id,price_options,is_available,bulk_discount_min_grams,bulk_discount_per_kg').eq('effective_date',indiaDateKey()).in('product_id',rows.map(p=>p.id));
  if(result.error){host.textContent=result.error.message;return;}
  const saved=Object.fromEntries((result.data||[]).map(x=>[x.product_id,x]));
  host.innerHTML=rows.map(p=>{
   const d=saved[p.id],opts=Array.isArray(d?.price_options)?d.price_options:[];
   const tiers=VEG_QUANTITY_PRESETS.map(g=>{const v=opts.find(x=>Number(x.grams)===g);return '<label><span>'+vegLabel(g)+'</span><div class="veg-price-input"><span>₹</span><input type="number" min="0" step="0.5" inputmode="decimal" placeholder="Price" data-tier="'+g+'" value="'+(v?Number(v.price):'')+'"></div></label>';}).join('');
-  return '<article class="veg-admin-card" data-veg-card="'+safe(p.id)+'"><div class="veg-admin-head"><div><strong>'+safe(p.name)+'</strong><small>'+(d?'Price updated today':'Not updated today')+'</small></div><label><input type="checkbox" data-enabled '+(d?.is_available===false?'':'checked')+'> Available</label></div><div class="veg-tier-grid">'+tiers+'</div><div class="veg-admin-foot"><small>Exact quantities use their entered price. Other quantities use the nearest lower tier rate per gram.</small><button class="primary-button" type="button" data-save="'+safe(p.id)+'">Save today prices</button></div></article>';
+  return '<article class="veg-admin-card" data-veg-card="'+safe(p.id)+'"><div class="veg-admin-head"><div><strong>'+safe(p.name)+'</strong><small>'+(d?'Price updated today':'Not updated today')+'</small></div><label><input type="checkbox" data-enabled '+(d?.is_available===false?'':'checked')+'> Available</label></div><div class="veg-tier-grid">'+tiers+'</div><div class="veg-bulk-discount"><strong>Bulk discount (optional)</strong><label>Minimum quantity (kg)<input type="number" min="0" step="0.05" data-bulk-min placeholder="e.g. 2" value="'+(Number(d?.bulk_discount_min_grams||0)/1000||'')+'"></label><label>Discount per kg (₹)<input type="number" min="0" step="0.5" data-bulk-off placeholder="e.g. 10" value="'+(Number(d?.bulk_discount_per_kg||0)||'')+'"></label></div><div class="veg-admin-foot"><small>Exact quantities use their entered price. Other quantities use the nearest lower tier rate per gram. Bulk discount applies to every kg once the minimum quantity is reached.</small><button class="primary-button" type="button" data-save="'+safe(p.id)+'">Save today prices</button></div></article>';
  }).join('');
  host.querySelectorAll('[data-save]').forEach(button=>button.onclick=async()=>{
   const id=button.dataset.save,p=rows.find(x=>x.id===id),card=button.closest('[data-veg-card]');
   const options=VEG_QUANTITY_PRESETS.map(g=>{const input=card.querySelector('[data-tier="'+g+'"]');return {grams:g,price:Number(input.value),filled:input.value.trim()!==''};}).filter(x=>x.filled&&Number.isFinite(x.price)&&x.price>=0).map(x=>({grams:x.grams,price:x.price}));
   const available=card.querySelector('[data-enabled]').checked;
+  const bulkMinKg=Number(card.querySelector('[data-bulk-min]').value||0),bulkOff=Number(card.querySelector('[data-bulk-off]').value||0);
+  if((bulkMinKg>0)!==(bulkOff>0)||bulkMinKg<0||bulkOff<0){showNotice('Check bulk discount','Enter both a minimum quantity and a discount per kg, or leave both blank.');return;}
   if(!options.length){showNotice('Add at least one price','Enter a price for one or more quantities.');return;}
   button.disabled=true;
   try{
    const base=options.find(x=>x.grams===1000)||options[0],basePrice=Number(base.price)/(Number(base.grams)/1000);
-   const saved=await db.from('vegetable_daily_prices').upsert({product_id:id,shop_id:p.shop_id||null,effective_date:indiaDateKey(),price:basePrice,price_options:options,is_available:available,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:'product_id,effective_date'});
+   const saved=await db.from('vegetable_daily_prices').upsert({product_id:id,shop_id:p.shop_id||null,effective_date:indiaDateKey(),price:basePrice,price_options:options,bulk_discount_min_grams:Math.round(bulkMinKg*1000),bulk_discount_per_kg:bulkOff,is_available:available,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:'product_id,effective_date'});
    if(saved.error)throw saved.error;
    showNotice('Prices saved',p.name+' • '+options.length+' quantity prices saved.');
    await loadDailyVegPrices();await loadAdminVegetablePrices();renderProducts();
