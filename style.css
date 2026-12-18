@@ -2671,3 +2671,33 @@ body.shop-detail-active #shopDetailPage{padding-top:0!important}
   font-size: 10px !important;
   white-space: nowrap !important;
 }
+
+
+/* Force the price block and Add button into a single side-by-side row. */
+.product-grid:not(.top-buying-grid) .product-card .product-bottom {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  justify-content: initial !important;
+  column-gap: 5px !important;
+  row-gap: 0 !important;
+  width: 100% !important;
+}
+.product-grid:not(.top-buying-grid) .product-card .product-card-pricing {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  width: auto !important;
+}
+.product-grid:not(.top-buying-grid) .product-card .add-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+}
