@@ -1470,7 +1470,7 @@ async function updateOrderStatus(id, status) {
   showNotice('Order updated', status === 'confirmed' ? 'Availability confirmed. Collect payment from the customer next.' : status === 'delivered' ? 'Order marked as delivered.' : 'Order cancelled.');
 }
 
-function editProduct(id) {
+function editProduct(id, presetCategoryId=null, presetName='') {
   editingType = 'product';
   const p = products.find(x => x.id === id) || ownerProducts.find(x => x.id === id);
   $('editTitle').textContent = p ? 'Edit product' : 'Add product';
@@ -1482,7 +1482,8 @@ function editProduct(id) {
     .map(c => '<option value="' + safe(c.id) + '">' + safe(c.name) + '</option>').join('');
   $('pName').value = p?.name || '';
   $('pNameGu').value = p?.name_gu || '';
-  $('pCategory').value = p?.category_id || '';
+  $('pCategory').value = p?.category_id || presetCategoryId || '';
+  if(!p && presetName){$('pName').value=presetName;$('pNameGu').value=presetName==='Mava'?'માવો':'';}
   $('pPrice').value = p?.price ?? '';
   $('pCustomBuilderEnabled').checked=!!customBuilders[p?.id]||/pan\s*&\s*mava|પાન અને માવા/i.test(categories.find(c=>c.id===(p?.category_id||$('pCategory').value))?.name||'');
   $('pBuilderGroups').value=(customBuilders[p?.id]?.option_groups||[]).map(g=>g.name+': '+(g.options||[]).join(', ')).join('\n');
@@ -1820,6 +1821,7 @@ function bindEvents() {
   $('closeOrders').addEventListener('click', () => switchView('home'));
   $('closeAdmin').addEventListener('click', () => switchView('home'));
   $('addProduct').addEventListener('click', () => editProduct(null));
+  $('addMavaProduct')?.addEventListener('click',()=>{const cat=categories.find(c=>/pan\s*&\s*mava|પાન અને માવા/i.test(c.name||''));if(!cat){showNotice('Category missing','Create the Pan & Mava category first.');return;}editProduct(null,cat.id,'Mava');$('pCustomBuilderEnabled').checked=true;});
   $('quickAddProduct')?.addEventListener('click', () => editProduct(null));
   $('quickManageOrders')?.addEventListener('click', () => document.querySelector('[data-tab="adminOrders"]')?.click());
   $('quickAddBanner')?.addEventListener('click', () => openBannerEditor());
