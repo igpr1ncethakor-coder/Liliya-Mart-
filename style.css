@@ -2749,3 +2749,69 @@ body.shop-detail-active #shopDetailPage{padding-top:0!important}
     font-size: 14px !important;
   }
 }
+
+
+/* Fix vegetable sale-price overlap: keep pricing contained beside Add. */
+@media (max-width: 600px) {
+  #productGrid .product-card {
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+  #productGrid .product-card .product-bottom,
+  .product-grid:not(.top-buying-grid) .product-card .product-bottom {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    gap: 5px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+  #productGrid .product-card .product-card-pricing,
+  .product-grid:not(.top-buying-grid) .product-card .product-card-pricing {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    flex: initial !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 3px !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+  }
+  #productGrid .product-card .product-card-pricing > *,
+  .product-grid:not(.top-buying-grid) .product-card .product-card-pricing > * {
+    max-width: 100% !important;
+  }
+  #productGrid .product-card .product-card-pricing .product-price,
+  .product-grid:not(.top-buying-grid) .product-card .product-card-pricing .product-price {
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    white-space: normal !important;
+  }
+  #productGrid .product-card .product-card-pricing > .veg-discount-badge,
+  .product-grid:not(.top-buying-grid) .product-card .product-card-pricing > .veg-discount-badge {
+    display: inline-flex !important;
+    position: static !important;
+    margin: 2px 0 0 !important;
+    padding: 4px 6px !important;
+    font-size: 9px !important;
+    white-space: normal !important;
+    line-height: 1.15 !important;
+  }
+  #productGrid .product-card .add-button,
+  .product-grid:not(.top-buying-grid) .product-card .add-button {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 5px 7px !important;
+    min-height: 31px !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+    align-self: center !important;
+  }
+}
