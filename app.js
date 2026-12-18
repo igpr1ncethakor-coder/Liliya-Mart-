@@ -596,6 +596,7 @@ function productPriceMarkup(p,detail=false){
  return '<span class="product-offer-price"><strong>'+money(offer.discounted)+'</strong><del>'+money(offer.original)+'</del><em>'+percent+'% OFF</em></span>';
 }
 function renderProducts(gridId='productGrid', countId='productCount', emptyId='emptyState'){
+ if(gridId==='productGrid'){const localSection=$('homeLocalShopsSection'),activeCat=categories.find(x=>x.id===selectedCategory);if(localSection)localSection.classList.toggle('hidden',!!activeCat&&/vegetable|શાકભાજી|ભાજી/i.test([activeCat.name,activeCat.name_gu].join(' ')));}
  const isShopGrid=gridId==='shopProductGrid';
  const query=isShopGrid?($('shopProductSearch')?.value||'').trim().toLowerCase():$('searchInput').value.trim().toLowerCase(),category=categories.find(c=>c.id===selectedCategory),shopCategory=categories.find(c=>c.id===selectedShopCategory);
  let list=products.filter(p=>(isShopGrid?(selectedShopCategory==='all'||p.category_id===selectedShopCategory||p.category===shopCategory?.name):(selectedCategory==='all'||p.category_id===selectedCategory||p.category===category?.name))&&(selectedShopFilter==='all'||p.shop_id===selectedShopFilter)&&productMatches(p,query)).filter(p=>p.active!==false).filter(p=>!isVegetableProduct(p)||vegetableShopOpen());
