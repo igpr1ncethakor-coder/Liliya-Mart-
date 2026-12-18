@@ -45,6 +45,7 @@ let storeSettings={company_name:'Liliya Mart',contact_phone:'',contact_email:'',
 let productSort = 'recommended';
 let shops = [];
 let dailyVegPrices = {};
+let selectedVegOption = null;
 let liveBanners = [], liveDiscounts = [], bannerRotationTimer = null, promotionBoundaryTimer = null, currentBannerIndex = 0;
 let ownerShop = null;
 let ownerProducts = [];
@@ -275,7 +276,11 @@ function indiaHour(){const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kol
 function isVegetableProduct(p){const c=categories.find(x=>x.id===p?.category_id);return /vegetable|શાકભાજી|ભાજી/i.test([c?.name,c?.name_gu,p?.category,p?.name].join(' '));}
 function vegetableShopOpen(){const h=indiaHour();return h>=9&&h<20;}
 function dailyVegPrice(p){return dailyVegPrices[p?.id]||null;}
-async function loadDailyVegPrices(){const ids=products.filter(isVegetableProduct).map(p=>p.id);if(!ids.length){dailyVegPrices={};return;}const {data,error}=await db.from('vegetable_daily_prices').select('product_id,price,is_available').eq('effective_date',indiaDateKey()).in('product_id',ids);if(error){console.error(error);dailyVegPrices={};return;}dailyVegPrices=Object.fromEntries((data||[]).map(x=>[x.product_id,x]));}
+async function loadDailyVegPrices(){const ids=products.filter(isVegetableProduct).map(p=>p.id);if(!ids.length){dailyVegPrices={};return;}const {data,error}=await db.from('vegetable_daily_prices').select('product_id,price,is_available,price_options').eq('effective_date',indiaDateKey()).in('product_id',ids);if(error){console.error(error);dailyVegPrices={};return;}dailyVegPrices=Object.fromEntries((data||[]).map(x=>[x.product_id,x]));}
+const VEG_QUANTITY_PRESETS=[50,100,250,500,1000,2000,3000,4000,5000];
+function vegLabel(g){return g>=1000?(g/1000)+' kg':g+' g';}
+function vegOptions(p){return (dailyVegPrices[p?.id]?.price_options||[]).filter(x=>Number(x.grams)>0&&Number(x.price)>=0).sort((a,b)=>Number(a.grams)-Number(b.grams));}
+function activeVegOption(p){return vegOptions(p).find(x=>Number(x.grams)===Number(selectedVegOption?.grams))||vegOptions(p)[0]||null;}
 
 // LOAD STORE
 // ==========================================
@@ -567,7 +572,7 @@ function productOfferView(p){
  return{campaign,original,discounted:discounted==null?null:Math.round(discounted*100)/100,label};
 }
 function productPriceMarkup(p,detail=false){
- if(isVegetableProduct(p)){const row=dailyVegPrice(p);return row&&row.is_available!==false?'<span class="product-price">'+money(row.price)+'</span>':'<span class="product-offer-note">Today\'s price not updated</span>';}
+ if(isVegetableProduct(p)){const options=vegOptions(p);return options.length?'<span class="product-price">From '+money(Math.min(...options.map(x=>Number(x.price))))+'</span>':'<span class="product-offer-note">Today\'s price not updated</span>';}
  if(customBuilders[p?.id])return '<span class="product-price">Choose options</span>';
  const offer=productOfferView(p);if(!offer)return '<span class="product-price">'+money(p.price)+'</span>';
  if(offer.discounted==null)return '<span class="product-offer-note">'+safe(offer.label)+' on eligible order</span>';
@@ -613,21 +618,22 @@ function builderSelectionValues(){return Array.from(document.querySelectorAll('[
 function matchingBuilderCombination(p,values){const cfg=builderConfigFor(p);return (cfg?.combinations||[]).find(c=>Array.isArray(c.values)&&c.values.length===values.length&&c.values.every((v,i)=>String(v)===String(values[i])))||null;}
 function renderCustomBuilder(p){const host=$('detailCustomBuilder'),cfg=builderConfigFor(p);if(!host)return;host.innerHTML='';host.classList.toggle('hidden',!cfg||!cfg.option_groups?.length);if(!cfg)return;host.innerHTML='<h3>Customize your order</h3>'+cfg.option_groups.map((g,i)=>'<label class="field-label">'+safe(g.name)+'</label><select data-builder-group="'+i+'">'+(g.options||[]).map(o=>'<option value="'+safe(o)+'">'+safe(o)+'</option>').join('')+'</select>').join('')+'<p class="builder-price-note" id="builderPriceNote">Choose your combination to see its price.</p>';host.querySelectorAll('[data-builder-group]').forEach(el=>el.addEventListener('change',updateDetailTotal));updateDetailTotal();}
 function openProductDetails(id){
- const p=products.find(x=>x.id===id);if(!p)return;if(isVegetableProduct(p)&&!vegetableShopOpen()){showNotice('Vegetable shop closed','Vegetable orders are available from 9:00 AM to 8:00 PM.');return;}if(isVegetableProduct(p)&&!dailyVegPrice(p)){showNotice('Price not updated','The shop has not entered today\'s price yet.');return;}selectedDetailProduct=p;selectedDetailQuantity=(isWeightProduct(p)||isLiquidProduct(p))?0.25:1;detailGalleryIndex=0;
+ const p=products.find(x=>x.id===id);if(!p)return;if(isVegetableProduct(p)&&!vegetableShopOpen()){showNotice('Vegetable shop closed','Vegetable orders are available from 9:00 AM to 8:00 PM.');return;}if(isVegetableProduct(p)&&!vegOptions(p).length){showNotice('Price not updated','The shop has not entered today\'s quantity prices yet.');return;}selectedDetailProduct=p;selectedVegOption=isVegetableProduct(p)?vegOptions(p)[0]:null;selectedDetailQuantity=isVegetableProduct(p)?Number(selectedVegOption.grams)/1000:((isWeightProduct(p)||isLiquidProduct(p))?0.25:1);detailGalleryIndex=0;
  renderDetailGallery();
  $('detailName').textContent=language==='gu'?p.name_gu||p.name:p.name;$('detailCategory').textContent=localizedCategory(p);
  $('detailDescription').textContent=language==='gu'?(p.description==='Starter catalogue item. Price can be edited by store admin.'?'સ્થાનિક દુકાનમાંથી ઉપલબ્ધતા મુજબ આપવામાં આવશે.':(p.description||'ઓર્ડર મળ્યા પછી સ્થાનિક દુકાનમાંથી વસ્તુ મેળવવામાં આવશે.')):(p.description||'Quality product sourced from local shops after your order.');
  $('detailPrice').innerHTML=productPriceMarkup(p,true);$('detailUnit').textContent=language==='gu'?'પ્રતિ '+localizedUnit(p.unit):'per '+(p.unit||'unit');
  $('detailQuantityValue').textContent=formatQuantity(p,selectedDetailQuantity);
- $('detailQuantityUnit').classList.toggle('hidden',!(isWeightProduct(p)||isLiquidProduct(p)));$('detailQuantityUnit').innerHTML=isWeightProduct(p)?'<option value="base">kg</option><option value="small">grams (g)</option>':isLiquidProduct(p)?'<option value="base">Ltr</option><option value="small">ml</option>':'<option value="base">piece</option>';$('detailQuantityUnit').value='base';$('detailQuantityUnit').onchange=updateDetailTotal;
+ $('detailVegOptionSelect').classList.toggle('hidden',!isVegetableProduct(p));$('detailVegOptionSelect').innerHTML=isVegetableProduct(p)?vegOptions(p).map(o=>'<option value="'+Number(o.grams)+'">'+vegLabel(Number(o.grams))+' • '+money(o.price)+'</option>').join(''):'';if(isVegetableProduct(p)){$('detailVegOptionSelect').value=String(selectedVegOption.grams);$('detailVegOptionSelect').onchange=()=>{selectedVegOption=vegOptions(p).find(o=>Number(o.grams)===Number($('detailVegOptionSelect').value))||null;selectedDetailQuantity=selectedVegOption?Number(selectedVegOption.grams)/1000:0;updateDetailTotal();};}
+ $('detailQuantityUnit').classList.toggle('hidden',isVegetableProduct(p)||!(isWeightProduct(p)||isLiquidProduct(p)));$('detailQuantityMinus').parentElement.classList.toggle('hidden',isVegetableProduct(p));$('detailQuantityUnit').innerHTML=isWeightProduct(p)?'<option value="base">kg</option><option value="small">grams (g)</option>':isLiquidProduct(p)?'<option value="base">Ltr</option><option value="small">ml</option>':'<option value="base">piece</option>';$('detailQuantityUnit').value='base';$('detailQuantityUnit').onchange=updateDetailTotal;
  $('detailQuantityMinus').onclick=()=>{const step=(isWeightProduct(p)||isLiquidProduct(p))&&$('detailQuantityUnit').value==='small'?0.1:quantityStep(p);selectedDetailQuantity=Math.max(step,Number((selectedDetailQuantity-step).toFixed(3)));updateDetailTotal();};
  $('detailQuantityPlus').onclick=()=>{const step=(isWeightProduct(p)||isLiquidProduct(p))&&$('detailQuantityUnit').value==='small'?0.1:quantityStep(p);selectedDetailQuantity=Number((selectedDetailQuantity+step).toFixed(3));updateDetailTotal();};
  renderCustomBuilder(p);updateDetailTotal();renderSimilarProducts(p);switchView('product');
 }
-function updateDetailTotal(){if(selectedDetailProduct){const cfg=builderConfigFor(selectedDetailProduct),values=cfg?builderSelectionValues():[],combo=cfg?matchingBuilderCombination(selectedDetailProduct,values):null,offer=productOfferView(selectedDetailProduct),unit=isVegetableProduct(selectedDetailProduct)?(dailyVegPrice(selectedDetailProduct)?Number(dailyVegPrice(selectedDetailProduct).price):null):(cfg?(combo?Number(combo.price):null):(offer?.discounted??Number(selectedDetailProduct.price||0)));$('detailTotal').textContent=unit==null?'Price unavailable':money(unit*selectedDetailQuantity);const note=$('builderPriceNote');if(note)note.textContent=combo?'Final price: '+money(combo.price):'This combination has no price yet. Please choose another combination.';$('detailAddButton').disabled=!!cfg&&!combo;$('detailQuantityValue').textContent=(isWeightProduct(selectedDetailProduct)||isLiquidProduct(selectedDetailProduct))&&$('detailQuantityUnit').value==='small'?Math.round(selectedDetailQuantity*1000)+' '+(isWeightProduct(selectedDetailProduct)?'g':'ml'):formatQuantity(selectedDetailProduct,selectedDetailQuantity);}}
+function updateDetailTotal(){if(selectedDetailProduct){const cfg=builderConfigFor(selectedDetailProduct),values=cfg?builderSelectionValues():[],combo=cfg?matchingBuilderCombination(selectedDetailProduct,values):null,offer=productOfferView(selectedDetailProduct),opt=isVegetableProduct(selectedDetailProduct)?activeVegOption(selectedDetailProduct):null,unit=isVegetableProduct(selectedDetailProduct)?(opt?Number(opt.price)/(Number(opt.grams)/1000):null):(cfg?(combo?Number(combo.price):null):(offer?.discounted??Number(selectedDetailProduct.price||0)));$('detailTotal').textContent=isVegetableProduct(selectedDetailProduct)&&opt?money(opt.price):(unit==null?'Price unavailable':money(unit*selectedDetailQuantity));const note=$('builderPriceNote');if(note)note.textContent=combo?'Final price: '+money(combo.price):'This combination has no price yet. Please choose another combination.';$('detailAddButton').disabled=!!cfg&&!combo;$('detailQuantityValue').textContent=(isWeightProduct(selectedDetailProduct)||isLiquidProduct(selectedDetailProduct))&&$('detailQuantityUnit').value==='small'?Math.round(selectedDetailQuantity*1000)+' '+(isWeightProduct(selectedDetailProduct)?'g':'ml'):formatQuantity(selectedDetailProduct,selectedDetailQuantity);}}
 function renderSimilarProducts(p){const ids=Array.isArray(p?.similar_product_ids)?p.similar_product_ids:[];const rows=ids.map(id=>products.find(x=>x.id===id)).filter(x=>x&&x.id!==p.id&&x.active!==false&&x.is_available!==false);const section=$('similarProductsSection'),grid=$('similarProductsGrid');if(!section||!grid)return;section.classList.toggle('hidden',!rows.length);grid.innerHTML=rows.map(x=>{const image=productImageList(x.image_url)[0];return '<article class="product-card" data-similar-card="'+safe(x.id)+'"><div class="product-visual">'+(image?'<img src="'+safe(image)+'" alt="'+safe(x.name)+'">':emojiFor(x.category))+'</div><h3>'+safe(language==='gu'?x.name_gu||x.name:x.name)+'</h3><div class="product-unit">'+safe(localizedUnit(x.unit))+'</div><div class="product-bottom"><div class="product-card-pricing">'+productPriceMarkup(x)+'</div><button class="add-button" type="button" data-similar-add="'+safe(x.id)+'">🛒 Add</button></div></article>';}).join('');grid.querySelectorAll('[data-similar-card]').forEach(c=>c.onclick=e=>{if(!e.target.closest('button'))openProductDetails(c.dataset.similarCard);});grid.querySelectorAll('[data-similar-add]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(customBuilders[b.dataset.similarAdd])openProductDetails(b.dataset.similarAdd);else addToCart(b.dataset.similarAdd,1);});}
 function addToCart(id,quantity=1,customization=null,customPrice=null){
- const p=products.find(x=>x.id===id);if(!p)return;if(isVegetableProduct(p)){if(!vegetableShopOpen()){showNotice('Vegetable shop closed','Vegetable ordering is open from 9:00 AM to 8:00 PM.');return;}const row=dailyVegPrice(p);if(!row||row.is_available===false){showNotice('Vegetable unavailable','Today\'s price or availability has not been set.');return;}customPrice=Number(row.price);}const key=customization?JSON.stringify(customization):'null',item=cart.find(x=>x.id===id&&JSON.stringify(x.customization||null)===key);
+ const p=products.find(x=>x.id===id);if(!p)return;if(isVegetableProduct(p)){if(!vegetableShopOpen()){showNotice('Vegetable shop closed','Vegetable ordering is open from 9:00 AM to 8:00 PM.');return;}if(!dailyVegPrices[p.id]||dailyVegPrices[p.id].is_available===false||customPrice==null){showNotice('Vegetable unavailable','Choose an available quantity and price.');return;}}const key=customization?JSON.stringify(customization):'null',item=cart.find(x=>x.id===id&&JSON.stringify(x.customization||null)===key&&Number(x.customPrice??-1)===Number(customPrice??-1));
  if(!item)cart.push({id,quantity,customization,customPrice});else item.quantity=Number((item.quantity+quantity).toFixed(3));
  renderCart();const totalItems=cart.reduce((sum,item)=>sum+Number(item.quantity||0),0);const toast=$('cartToast');toast.textContent='🛒 '+(Number.isInteger(totalItems)?totalItems:totalItems.toFixed(2));toast.classList.add('visible');
  clearTimeout(window.__cartToastTimer);window.__cartToastTimer=setTimeout(()=>toast.classList.remove('visible'),2200);
@@ -1130,6 +1136,7 @@ async function loadAdmin() {
   await Promise.all([
     loadAdminDashboard(),
     loadAdminProducts(),
+    loadAdminVegetablePrices(),
     loadAdminCategories(),
     loadAdminOrders(),
     loadAdminCustomers(),
@@ -1267,9 +1274,7 @@ async function loadOwnerPortal(openDialog=true) {
   const {data:rows,error:productError}=await db.from('products').select('*').eq('shop_id',ownerShop.id).order('created_at',{ascending:false});
   if(productError){$('ownerProductList').textContent=productError.message;return;}
   ownerProducts=rows||[];
-  const vegIds=ownerProducts.filter(isVegetableProduct).map(p=>p.id);let todayPrices={};if(vegIds.length){const pr=await db.from('vegetable_daily_prices').select('product_id,price,is_available').eq('effective_date',indiaDateKey()).in('product_id',vegIds);todayPrices=Object.fromEntries((pr.data||[]).map(x=>[x.product_id,x]));}
-  $('ownerProductList').innerHTML=ownerProducts.map(p=>{const v=isVegetableProduct(p),today=todayPrices[p.id];return '<div class="admin-row"><div><strong>'+safe(p.name)+'</strong><small>'+(v?'Today: '+(today?money(today.price):'Price not set')+' • Daily price':'Base price '+money(p.price))+' • '+(p.active?'Active':'Hidden')+'</small></div>'+(v?'<div class="daily-veg-editor"><input type="number" min="0" step="0.5" inputmode="decimal" placeholder="Today price ₹" value="'+(today?Number(today.price):'')+'" data-veg-price="'+safe(p.id)+'"><label><input type="checkbox" data-veg-available="'+safe(p.id)+'" '+(today?.is_available===false?'':'checked')+'> Available</label><button type="button" data-save-veg="'+safe(p.id)+'">Save today\'s price</button></div>':'')+'<button data-owner-edit="'+safe(p.id)+'">Edit</button><button data-owner-delete="'+safe(p.id)+'">Delete</button></div>';}).join('')||'<p>No products added yet.</p>';
-  document.querySelectorAll('[data-save-veg]').forEach(b=>b.onclick=async()=>{const id=b.dataset.saveVeg,p=ownerProducts.find(x=>x.id===id),price=Number(document.querySelector('[data-veg-price="'+id+'"]')?.value),available=document.querySelector('[data-veg-available="'+id+'"]')?.checked??true;if(!p||!Number.isFinite(price)||price<0){showNotice('Invalid price','Enter a valid price for today.');return;}b.disabled=true;try{const {error}=await db.from('vegetable_daily_prices').upsert({product_id:id,shop_id:ownerShop.id,effective_date:indiaDateKey(),price,is_available:available,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:'product_id,effective_date'});if(error)throw error;dailyVegPrices[id]={product_id:id,price,is_available:available};showNotice('Today\'s price saved',p.name+' • '+money(price));await loadOwnerPortal(false);await loadStore();}catch(e){showNotice('Could not save price',e.message||'Try again.');b.disabled=false;}});
+  $('ownerProductList').innerHTML=ownerProducts.map(p=>'<div class="admin-row"><div><strong>'+safe(p.name)+'</strong><small>'+money(p.price)+' • '+(p.active?'Active':'Hidden')+'</small></div><button data-owner-edit="'+safe(p.id)+'">Edit</button><button data-owner-delete="'+safe(p.id)+'">Delete</button></div>').join('')||'<p>No products added yet.</p>';
   document.querySelectorAll('[data-owner-edit]').forEach(b=>b.onclick=()=>editProduct(b.dataset.ownerEdit));
   document.querySelectorAll('[data-owner-delete]').forEach(b=>b.onclick=()=>deleteProduct(b.dataset.ownerDelete));
   if(openDialog && !$('ownerPortalDialog').open) $('ownerPortalDialog').showModal();
@@ -1359,6 +1364,35 @@ function renderAdminProductRows(){
   document.querySelectorAll('[data-edit-product]').forEach(b=>b.onclick=()=>editProduct(b.dataset.editProduct));
   document.querySelectorAll('[data-delete-product]').forEach(b=>b.onclick=()=>deleteProduct(b.dataset.deleteProduct));
 }
+
+async function loadAdminVegetablePrices(){
+ const host=$('adminVegetablePriceList');if(!host)return;
+ const rows=products.filter(isVegetableProduct).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+ if(!rows.length){host.innerHTML='<p class="empty-state">Add products under the Vegetables category first.</p>';return;}
+ const result=await db.from('vegetable_daily_prices').select('product_id,price_options,is_available').eq('effective_date',indiaDateKey()).in('product_id',rows.map(p=>p.id));
+ if(result.error){host.textContent=result.error.message;return;}
+ const saved=Object.fromEntries((result.data||[]).map(x=>[x.product_id,x]));
+ host.innerHTML=rows.map(p=>{
+  const d=saved[p.id],opts=Array.isArray(d?.price_options)?d.price_options:[];
+  const tiers=VEG_QUANTITY_PRESETS.map(g=>{const v=opts.find(x=>Number(x.grams)===g);return '<label><span>'+vegLabel(g)+'</span><div class="veg-price-input"><span>₹</span><input type="number" min="0" step="0.5" inputmode="decimal" placeholder="Price" data-tier="'+g+'" value="'+(v?Number(v.price):'')+'"></div></label>';}).join('');
+  return '<article class="veg-admin-card" data-veg-card="'+safe(p.id)+'"><div class="veg-admin-head"><div><strong>'+safe(p.name)+'</strong><small>'+(d?'Price updated today':'Not updated today')+'</small></div><label><input type="checkbox" data-enabled '+(d?.is_available===false?'':'checked')+'> Available</label></div><div class="veg-tier-grid">'+tiers+'</div><div class="veg-admin-foot"><small>Leave unused quantities blank.</small><button class="primary-button" type="button" data-save="'+safe(p.id)+'">Save today prices</button></div></article>';
+ }).join('');
+ host.querySelectorAll('[data-save]').forEach(button=>button.onclick=async()=>{
+  const id=button.dataset.save,p=rows.find(x=>x.id===id),card=button.closest('[data-veg-card]');
+  const options=VEG_QUANTITY_PRESETS.map(g=>{const input=card.querySelector('[data-tier="'+g+'"]');return {grams:g,price:Number(input.value),filled:input.value.trim()!==''};}).filter(x=>x.filled&&Number.isFinite(x.price)&&x.price>=0).map(x=>({grams:x.grams,price:x.price}));
+  const available=card.querySelector('[data-enabled]').checked;
+  if(!options.length){showNotice('Add at least one price','Enter a price for one or more quantities.');return;}
+  button.disabled=true;
+  try{
+   const base=options.find(x=>x.grams===1000)||options[0],basePrice=Number(base.price)/(Number(base.grams)/1000);
+   const saved=await db.from('vegetable_daily_prices').upsert({product_id:id,shop_id:p.shop_id||null,effective_date:indiaDateKey(),price:basePrice,price_options:options,is_available:available,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:'product_id,effective_date'});
+   if(saved.error)throw saved.error;
+   showNotice('Prices saved',p.name+' • '+options.length+' quantity prices saved.');
+   await loadDailyVegPrices();await loadAdminVegetablePrices();renderProducts();
+  }catch(error){showNotice('Could not save prices',error.message||'Try again.');button.disabled=false;}
+ });
+}
+
 async function loadAdminProducts() {
   const { data, error } = await db
     .from('products')
@@ -1813,7 +1847,7 @@ function bindEvents() {
   $('discountScope')?.addEventListener('change', fillDiscountScopeTarget);
   document.querySelectorAll('[data-close-dialog]').forEach(b => b.addEventListener('click', () => closeDialog(b.dataset.closeDialog)));
   $('checkoutButton').addEventListener('click', openCheckout);
-  $('detailAddButton').addEventListener('click', () => { if (!selectedDetailProduct) return; const cfg=builderConfigFor(selectedDetailProduct);if(cfg){const values=builderSelectionValues(),combo=matchingBuilderCombination(selectedDetailProduct,values);if(!combo){showNotice('Combination unavailable','This combination has no price set by the admin.');return;}const customization=Object.fromEntries(cfg.option_groups.map((g,i)=>[g.name,values[i]]));addToCart(selectedDetailProduct.id,selectedDetailQuantity,customization,Number(combo.price));}else addToCart(selectedDetailProduct.id,selectedDetailQuantity); });
+  $('detailAddButton').addEventListener('click', () => { if (!selectedDetailProduct) return; const cfg=builderConfigFor(selectedDetailProduct);if(cfg){const values=builderSelectionValues(),combo=matchingBuilderCombination(selectedDetailProduct,values);if(!combo){showNotice('Combination unavailable','This combination has no price set by the admin.');return;}const customization=Object.fromEntries(cfg.option_groups.map((g,i)=>[g.name,values[i]]));addToCart(selectedDetailProduct.id,selectedDetailQuantity,customization,Number(combo.price));}else if(isVegetableProduct(selectedDetailProduct)&&activeVegOption(selectedDetailProduct)){const o=activeVegOption(selectedDetailProduct),kg=Number(o.grams)/1000;addToCart(selectedDetailProduct.id,kg,null,Number(o.price)/kg);}else addToCart(selectedDetailProduct.id,selectedDetailQuantity); });
   $('detailBackButton').addEventListener('click', () => switchView('home'));
   $('useCurrentLocation').addEventListener('click', useCurrentLocation);
   $('deliveryVillage').addEventListener('change', () => { selectedDeliveryCoords = null; calculateDelivery(); });
@@ -1863,6 +1897,7 @@ function bindEvents() {
     $(b.dataset.tab).classList.remove('hidden');
 
     if (b.dataset.tab === 'adminDashboard') await loadAdminDashboard();
+    if (b.dataset.tab === 'adminVegetablePrices') await loadAdminVegetablePrices();
     if (b.dataset.tab === 'adminCustomers') await loadAdminCustomers();
     if (b.dataset.tab === 'adminOrders') await loadAdminOrders();
     if (b.dataset.tab === 'adminShops') await loadAdminShops();
@@ -1905,6 +1940,7 @@ function bindEvents() {
          }
          if (profile?.is_admin) {
            if (changed.has('products') && activeAdminTab() === 'adminProducts') await loadAdminProducts();
+           if ((changed.has('products') || changed.has('vegetable_daily_prices')) && activeAdminTab() === 'adminVegetablePrices') await loadAdminVegetablePrices();
            if (changed.has('categories') && activeAdminTab() === 'adminCategories') await loadAdminCategories();
            if (changed.has('shops') && activeAdminTab() === 'adminShops') await loadAdminShops();
            if (changed.has('products') || changed.has('shops')) await loadAdminDashboard();
