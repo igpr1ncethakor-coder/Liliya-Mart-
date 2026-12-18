@@ -2064,3 +2064,48 @@ body.shop-detail-active #shopDetailPage{padding-top:0!important}
   .home-benefits>div span{font-size:22px}
   .home-benefits>i{height:26px;border-left:1px solid #c9dfb9}
 }
+
+
+/* Reference-matched category and product layout */
+.veg-category-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:142px;margin:14px 0 18px;padding:20px 24px;border-radius:20px;overflow:hidden;background:linear-gradient(110deg,#075b2b,#168b35 58%,#78b91d);color:#fff}
+.veg-category-hero strong{display:block;max-width:300px;font-size:clamp(25px,5vw,36px);font-weight:900;line-height:1.05}
+.veg-category-hero p{margin:9px 0 0;font-size:13px;font-weight:600}
+.veg-category-hero>span{font-size:clamp(42px,10vw,76px);white-space:nowrap;filter:drop-shadow(0 5px 5px rgba(0,0,0,.15))}
+.product-visual{position:relative}
+.veg-discount-badge{display:inline-flex;align-items:center;justify-content:center;padding:5px 9px;border-radius:9px;background:#f15b2a;color:#fff;font-size:11px;line-height:1.15;font-weight:900;white-space:nowrap;box-shadow:0 2px 7px rgba(0,0,0,.13)}
+.top-buying-grid .product-visual>.veg-discount-badge{position:absolute;top:8px;left:8px;z-index:2}
+.veg-price-list{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.veg-price-tier{display:block;white-space:nowrap}
+.product-card-pricing>.veg-discount-badge{margin-top:5px}
+@media(max-width:600px){
+ .home-benefits{display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-around;gap:4px;margin:16px 0 22px;padding:13px 5px;border-radius:15px;background:#eef8e5;color:#155b20}
+ .home-benefits>div{display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:5px;min-width:0;white-space:nowrap}
+ .home-benefits>div span{font-size:18px}
+ .home-benefits>div strong{font-size:10px}
+ .top-buying-grid{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 12px)/2);gap:12px;overflow-x:auto}
+ .top-buying-grid .product-card{padding:11px;border-radius:20px}
+ .top-buying-grid .product-visual{height:150px;position:relative;border-radius:15px}
+ .top-buying-grid .product-card h3{font-size:15px;line-height:1.25;min-height:38px}
+ .top-buying-grid .product-bottom{display:flex;flex-direction:column;align-items:stretch;gap:9px}
+ .top-buying-grid .product-card-pricing{min-height:58px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
+ .top-buying-grid .veg-price-list{font-size:16px;line-height:1.35}
+ .top-buying-grid .veg-price-tier{white-space:nowrap}
+ .top-buying-grid .veg-discount-badge{font-size:10px;padding:5px 8px}
+ #productGrid.product-grid{display:flex;flex-direction:column;gap:12px}
+ #productGrid .product-card{display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:12px;align-items:center;padding:11px;border-radius:20px}
+ #productGrid .product-visual{grid-column:1;grid-row:1/4;width:112px;height:112px;align-self:center;position:relative}
+ #productGrid .product-card h3{grid-column:2;grid-row:1;margin:0 0 3px;font-size:15px;line-height:1.25}
+ #productGrid .product-unit{grid-column:2;grid-row:2;font-size:11px}
+ #productGrid .product-bottom{grid-column:2;grid-row:3;display:flex;flex-direction:column;align-items:stretch;gap:7px;margin-top:6px}
+ #productGrid .product-card-pricing{display:flex;flex-direction:row;align-items:flex-start;flex-wrap:wrap;gap:7px;font-size:13px;line-height:1.3}
+ #productGrid .veg-price-list{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px}
+ #productGrid .veg-price-tier{white-space:nowrap;font-size:13px}
+ #productGrid .product-card-pricing>.veg-discount-badge{margin-top:0;font-size:10px}
+ #productGrid .add-button{width:100%;min-height:39px;border:0;border-radius:22px;background:#16823c;color:#fff;font-size:13px}
+ .products-heading{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+ .products-heading h2{margin-right:auto}
+ .products-heading .product-sort{width:auto;max-width:48%;font-size:11px}
+ .veg-category-hero{min-height:125px;padding:17px 18px;margin:12px 0 15px}
+ .veg-category-hero strong{font-size:28px;max-width:230px}
+ .veg-category-hero p{font-size:11px}
+}
