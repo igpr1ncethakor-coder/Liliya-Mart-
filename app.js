@@ -1329,6 +1329,21 @@ async function loadAdminShops() {
   });
 }
 
+let adminProductRows = [];
+function renderAdminProductRows(){
+  const query=($('adminProductSearch')?.value||'').trim().toLowerCase();
+  const categoryId=$('adminProductCategoryFilter')?.value||'all';
+  const category=categories.find(c=>c.id===categoryId);
+  const rows=adminProductRows.filter(p=>{
+    const categorySlug=String(category?.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+    const matchesCategory=categoryId==='all'||p.category_id===categoryId||String(p.category||'').toLowerCase()===String(category?.name||'').toLowerCase()||String(p.category||'').toLowerCase()===categorySlug;
+    const matchesSearch=!query||[p.name,p.name_gu,p.category].some(v=>String(v||'').toLowerCase().includes(query));
+    return matchesCategory&&matchesSearch;
+  });
+  $('adminProductList').innerHTML=rows.map(p=>'<div class="admin-row"><div class="admin-product-info">'+(p.image_url?'<img class="admin-product-thumb" src="'+safe(p.image_url)+'" alt="">':'<span class="admin-product-thumb admin-product-placeholder">🛍️</span>')+'<div><strong>'+safe(p.name)+'</strong><small>'+money(p.price)+' • Admin stock: '+Number(p.stock_quantity??p.stock??0)+' • '+(p.is_available===false?'Unavailable':'Available')+'</small></div></div><div class="admin-actions"><button data-edit-product="'+safe(p.id)+'">Edit</button><button data-delete-product="'+safe(p.id)+'">Delete</button></div></div>').join('')||'<p class="empty-state">No matching products. Try another category or search.</p>';
+  document.querySelectorAll('[data-edit-product]').forEach(b=>b.onclick=()=>editProduct(b.dataset.editProduct));
+  document.querySelectorAll('[data-delete-product]').forEach(b=>b.onclick=()=>deleteProduct(b.dataset.deleteProduct));
+}
 async function loadAdminProducts() {
   const { data, error } = await db
     .from('products')
@@ -1341,29 +1356,10 @@ async function loadAdminProducts() {
   }
   // Keep the admin's full product records available to the editor, including hidden shop items.
   products = [...products.filter(p => !(data || []).some(row => row.id === p.id)), ...(data || [])];
-
-  $('adminProductList').innerHTML = (data || []).map(p => `
-    <div class="admin-row">
-      <div class="admin-product-info">
-        ${p.image_url ? '<img class="admin-product-thumb" src="' + safe(p.image_url) + '" alt="">' : '<span class="admin-product-thumb admin-product-placeholder">🛍️</span>'}
-        <div><strong>${safe(p.name)}</strong>
-        <small>${money(p.price)} • Admin stock: ${Number(p.stock_quantity ?? p.stock ?? 0)} • ${p.is_available === false ? 'Unavailable' : 'Available'}</small>
-        </div>
-      </div>
-      <div class="admin-actions">
-        <button data-edit-product="${safe(p.id)}">Edit</button>
-        <button data-delete-product="${safe(p.id)}">Delete</button>
-      </div>
-    </div>
-  `).join('') || '<p>No products.</p>';
-
-  document.querySelectorAll('[data-edit-product]').forEach(b => {
-    b.onclick = () => editProduct(b.dataset.editProduct);
-  });
-
-  document.querySelectorAll('[data-delete-product]').forEach(b => {
-    b.onclick = () => deleteProduct(b.dataset.deleteProduct);
-  });
+  adminProductRows=data||[];
+  const filter=$('adminProductCategoryFilter');
+  if(filter){const previous=filter.value;filter.innerHTML='<option value="all">All categories</option>'+categories.filter(c=>c.id!=='all').map(c=>'<option value="'+safe(c.id)+'">'+safe(c.name)+'</option>').join('');filter.value=[...filter.options].some(o=>o.value===previous)?previous:'all';}
+  renderAdminProductRows();
 }
 
 async function loadAdminCategories() {
@@ -1821,6 +1817,8 @@ function bindEvents() {
   $('closeOrders').addEventListener('click', () => switchView('home'));
   $('closeAdmin').addEventListener('click', () => switchView('home'));
   $('addProduct').addEventListener('click', () => editProduct(null));
+  $('adminProductSearch')?.addEventListener('input',renderAdminProductRows);
+  $('adminProductCategoryFilter')?.addEventListener('change',renderAdminProductRows);
   $('addMavaProduct')?.addEventListener('click',()=>{const cat=categories.find(c=>/pan\s*&\s*mava|પાન અને માવા/i.test(c.name||''));if(!cat){showNotice('Category missing','Create the Pan & Mava category first.');return;}editProduct(null,cat.id,'Mava');$('pCustomBuilderEnabled').checked=true;});
   $('quickAddProduct')?.addEventListener('click', () => editProduct(null));
   $('quickManageOrders')?.addEventListener('click', () => document.querySelector('[data-tab="adminOrders"]')?.click());
