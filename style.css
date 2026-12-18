@@ -2623,3 +2623,51 @@ body.shop-detail-active #shopDetailPage{padding-top:0!important}
   padding: 5px 4px !important;
   font-size: 10px !important;
 }
+
+
+/* Product cards: reduce vertical height and put price + Add on one row. */
+.product-grid:not(.top-buying-grid) > .product-card .product-visual {
+  aspect-ratio: 1.25 / 1 !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card h3 {
+  min-height: 2.35em !important;
+  margin: 5px 0 1px !important;
+  font-size: 10.5px !important;
+  line-height: 1.2 !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card .product-unit {
+  margin: 1px 0 3px !important;
+  font-size: 9px !important;
+  line-height: 1.15 !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card .product-bottom {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 4px !important;
+  padding-top: 4px !important;
+  margin-top: auto !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card .product-card-pricing {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  font-size: 9px !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card .product-price {
+  font-size: 13px !important;
+  line-height: 1.15 !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card .add-button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 64px !important;
+  min-height: 29px !important;
+  padding: 4px 7px !important;
+  font-size: 10px !important;
+  white-space: nowrap !important;
+}
