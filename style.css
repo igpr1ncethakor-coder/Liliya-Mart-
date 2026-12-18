@@ -2129,3 +2129,90 @@ body.shop-detail-active #shopDetailPage{padding-top:0!important}
  #home.veg-category-view #topBuyingGrid .veg-discount-badge{font-size:9px;padding:4px 7px;top:6px;left:6px}
  #home.veg-category-view #topBuyingGrid .add-button{width:100%;min-height:36px;padding:6px 8px;border-radius:20px;font-size:12px}
 }
+
+
+/* Latest home layout: compact categories + two-column Top Buying cards.
+   Keep the existing horizontal product-row layout in All Products unchanged. */
+@media(max-width:600px){
+  #home .category-grid{
+    display:flex;
+    gap:8px;
+    overflow-x:auto;
+    padding:2px 1px 7px;
+    scroll-snap-type:x mandatory;
+    scrollbar-width:none;
+  }
+  #home .category-grid::-webkit-scrollbar{display:none}
+  #home .category-card{
+    flex:0 0 88px;
+    min-height:82px;
+    padding:8px 5px;
+    gap:5px;
+    border-radius:14px;
+    font-size:10px;
+    scroll-snap-align:start;
+  }
+  #home .category-card .emoji{font-size:23px}
+  #home #topBuyingGrid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-auto-flow:row;
+    grid-auto-columns:auto;
+    gap:10px;
+    overflow:visible;
+    padding:0 0 8px;
+  }
+  #home #topBuyingGrid .product-card{
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+    height:100%;
+    padding:9px;
+    border-radius:15px;
+    gap:0;
+  }
+  #home #topBuyingGrid .product-visual{
+    width:100%;
+    height:100px;
+    min-height:100px;
+    flex:0 0 100px;
+    border-radius:11px;
+    margin:0;
+    position:relative;
+  }
+  #home #topBuyingGrid .product-card h3{
+    min-height:34px;
+    margin:8px 0 2px;
+    font-size:13px;
+    line-height:1.22;
+  }
+  #home #topBuyingGrid .product-unit{font-size:11px;line-height:1.2}
+  #home #topBuyingGrid .product-bottom{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:7px;
+    margin-top:auto;
+    padding-top:8px;
+  }
+  #home #topBuyingGrid .product-card-pricing{
+    min-height:35px;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    justify-content:center;
+    gap:2px;
+    font-size:14px;
+  }
+  #home #topBuyingGrid .product-price{font-size:16px}
+  #home #topBuyingGrid .add-button{
+    width:100%;
+    min-height:37px;
+    padding:6px 8px;
+    border:0;
+    border-radius:20px;
+    background:#16823c;
+    color:#fff;
+    font-size:12px;
+  }
+}
