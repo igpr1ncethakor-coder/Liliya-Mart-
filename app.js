@@ -632,7 +632,7 @@ function openProductDetails(id){
  renderDetailGallery();
  $('detailName').textContent=language==='gu'?p.name_gu||p.name:p.name;$('detailCategory').textContent=localizedCategory(p);
  $('detailDescription').textContent=language==='gu'?(p.description==='Starter catalogue item. Price can be edited by store admin.'?'સ્થાનિક દુકાનમાંથી ઉપલબ્ધતા મુજબ આપવામાં આવશે.':(p.description||'ઓર્ડર મળ્યા પછી સ્થાનિક દુકાનમાંથી વસ્તુ મેળવવામાં આવશે.')):(p.description||'Quality product sourced from local shops after your order.');
- $('detailPrice').innerHTML=productPriceMarkup(p,true);$('detailUnit').textContent=language==='gu'?'પ્રતિ '+localizedUnit(p.unit):'per '+(p.unit||'unit');
+ $('detailPrice').innerHTML=productPriceMarkup(p,true);$('detailUnit').textContent=isVegetableProduct(p)?(language==='gu'?'આજના ભાવ':'Today\'s quantity prices'):(language==='gu'?'પ્રતિ '+localizedUnit(p.unit):'per '+(p.unit||'unit'));
  $('detailQuantityValue').textContent=formatQuantity(p,selectedDetailQuantity);
  $('detailVegOptionSelect').classList.add('hidden');$('detailVegOptionSelect').innerHTML='';
  $('detailQuantityUnit').classList.toggle('hidden',isVegetableProduct(p)||!(isWeightProduct(p)||isLiquidProduct(p)));$('detailQuantityMinus').parentElement.classList.toggle('hidden',false);$('detailQuantityUnit').innerHTML=isWeightProduct(p)?'<option value="base">kg</option><option value="small">grams (g)</option>':isLiquidProduct(p)?'<option value="base">Ltr</option><option value="small">ml</option>':'<option value="base">piece</option>';$('detailQuantityUnit').value='base';$('detailQuantityUnit').onchange=updateDetailTotal;
