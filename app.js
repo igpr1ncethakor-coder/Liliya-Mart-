@@ -292,7 +292,9 @@ function vegPriceQuote(p,grams){
 }
 function vegPriceSummary(p){
  const options=vegOptions(p);if(!options.length)return '<span class="product-offer-note">Today\'s price not updated</span>';
- return '<span class="product-price">'+options.map(x=>money(x.price)+' / '+vegLabel(Number(x.grams))).join(' · ')+'</span>';
+ const row=dailyVegPrices[p?.id]||{},min=Number(row.bulk_discount_min_grams||0),off=Number(row.bulk_discount_per_kg||0);
+ const offer=min>0&&off>0?' <span class="product-offer-note">Buy '+vegLabel(min)+'+, save '+money(off)+' per kg</span>':'';
+ return '<span class="product-price">'+options.map(x=>money(x.price)+' / '+vegLabel(Number(x.grams))).join(' · ')+'</span>'+offer;
 }
 
 // LOAD STORE
