@@ -290,11 +290,13 @@ function vegPriceQuote(p,grams){
  const total=Math.max(0,regularTotal-discount);
  return {total:Number(total.toFixed(2)),regularTotal:Number(regularTotal.toFixed(2)),discount:Number(discount.toFixed(2)),basisGrams:Number(basis.grams),basisPrice:Number(basis.price),unitPricePerKg:Number((total/(g/1000)).toFixed(4)),exact:!!exact};
 }
+function vegDiscountBadge(p){
+ const row=dailyVegPrices[p?.id]||{},min=Number(row.bulk_discount_min_grams||0),off=Number(row.bulk_discount_per_kg||0);
+ return min>0&&off>0?'<span class="veg-discount-badge">Save '+money(off)+'/kg</span>':'';
+}
 function vegPriceSummary(p){
  const options=vegOptions(p);if(!options.length)return '<span class="product-offer-note">Today\'s price not updated</span>';
- const row=dailyVegPrices[p?.id]||{},min=Number(row.bulk_discount_min_grams||0),off=Number(row.bulk_discount_per_kg||0);
- const offer=min>0&&off>0?' <span class="product-offer-note">Buy '+vegLabel(min)+'+, save '+money(off)+' per kg</span>':'';
- return '<span class="product-price">'+options.map(x=>money(x.price)+' / '+vegLabel(Number(x.grams))).join(' · ')+'</span>'+offer;
+ return '<span class="product-price">'+options.map(x=>money(x.price)+' / '+vegLabel(Number(x.grams))).join(' · ')+'</span>';
 }
 
 // LOAD STORE
@@ -596,7 +598,7 @@ function productPriceMarkup(p,detail=false){
  return '<span class="product-offer-price"><strong>'+money(offer.discounted)+'</strong><del>'+money(offer.original)+'</del><em>'+percent+'% OFF</em></span>';
 }
 function renderProducts(gridId='productGrid', countId='productCount', emptyId='emptyState'){
- if(gridId==='productGrid'){const localSection=$('homeLocalShopsSection'),activeCat=categories.find(x=>x.id===selectedCategory);if(localSection)localSection.classList.toggle('hidden',!!activeCat&&/vegetable|શાકભાજી|ભાજી/i.test([activeCat.name,activeCat.name_gu].join(' ')));}
+ if(gridId==='productGrid'){const isAllCategory=selectedCategory==='all';const localSection=$('homeLocalShopsSection'),benefits=$('homeBenefitsStrip');if(localSection)localSection.classList.toggle('hidden',!isAllCategory);if(benefits)benefits.classList.toggle('hidden',!isAllCategory);}
  const isShopGrid=gridId==='shopProductGrid';
  const query=isShopGrid?($('shopProductSearch')?.value||'').trim().toLowerCase():$('searchInput').value.trim().toLowerCase(),category=categories.find(c=>c.id===selectedCategory),shopCategory=categories.find(c=>c.id===selectedShopCategory);
  let list=products.filter(p=>(isShopGrid?(selectedShopCategory==='all'||p.category_id===selectedShopCategory||p.category===shopCategory?.name):(selectedCategory==='all'||p.category_id===selectedCategory||p.category===category?.name))&&(selectedShopFilter==='all'||p.shop_id===selectedShopFilter)&&productMatches(p,query)).filter(p=>p.active!==false).filter(p=>!isVegetableProduct(p)||vegetableShopOpen());
@@ -609,7 +611,7 @@ function renderProducts(gridId='productGrid', countId='productCount', emptyId='e
  if(gridId==='topBuyingGrid'){const rank=new Map(topSellingIds.map((id,i)=>[id,i]));list=list.filter(p=>p.active!==false&&p.is_available!==false).sort((a,b)=>{const ao=Number(a.top_buying_order||9999),bo=Number(b.top_buying_order||9999);return ao!==bo?ao-bo:(rank.get(a.id)??9999)-(rank.get(b.id)??9999);}).slice(0,8);const section=$('homeTopBuyingSection');if(section)section.classList.toggle('hidden',!list.length);}
  $(countId).textContent=language==='gu'?`${list.length} વસ્તુઓ`:`${list.length} items`;
  $(gridId).innerHTML=list.map(p=>{const firstImage=productImageList(p.image_url)[0];const image=firstImage?`<img src="${safe(firstImage)}" alt="${safe(p.name)}" loading="lazy" onerror="this.remove()">`:emojiFor(p.category);
- return `<article class="product-card" data-product-card="${safe(p.id)}" tabindex="0" role="button">${isShopGrid?'<button class="shop-favourite-button" type="button" aria-label="Add to favourites" data-shop-favourite="'+safe(p.id)+'">♡</button>':''}<div class="product-visual">${image}</div><h3>${safe(language==='gu'?p.name_gu||p.name:p.name)}</h3><div class="product-unit">${safe(localizedUnit(p.unit))}</div><div class="product-bottom"><div class="product-card-pricing">${productPriceMarkup(p)}</div><button class="add-button" data-add="${safe(p.id)}" type="button">${language==='gu'?'ઉમેરો':'🛒 Add'}</button></div></article>`;}).join('');
+ return `<article class="product-card ${isVegetableProduct(p)?'vegetable-product-card':''}" data-product-card="${safe(p.id)}" tabindex="0" role="button">${isShopGrid?'<button class="shop-favourite-button" type="button" aria-label="Add to favourites" data-shop-favourite="'+safe(p.id)+'">♡</button>':''}<div class="product-visual">${image}${gridId==='topBuyingGrid'&&isVegetableProduct(p)?vegDiscountBadge(p):''}</div><h3>${safe(language==='gu'?p.name_gu||p.name:p.name)}</h3><div class="product-unit">${safe(localizedUnit(p.unit))}</div><div class="product-bottom"><div class="product-card-pricing">${productPriceMarkup(p)}${gridId!=='topBuyingGrid'&&isVegetableProduct(p)?vegDiscountBadge(p):''}</div><button class="add-button" data-add="${safe(p.id)}" type="button">${language==='gu'?'ઉમેરો':'🛒 Add'}</button></div></article>`;}).join('');
  $(emptyId).classList.toggle('hidden',list.length>0);
  if(!list.length&&products.some(isVegetableProduct)&&!vegetableShopOpen()&&(selectedCategory!=='all'||isShopGrid))$(emptyId).textContent=language==='gu'?'શાકભાજીની દુકાન સવારે 9 થી રાત્રે 8 વાગ્યા સુધી ખુલ્લી છે.':'Vegetable shop is closed. Opens at 9:00 AM.';
  document.querySelectorAll('[data-product-card]').forEach(card=>{card.addEventListener('click',e=>{if(!e.target.closest('button'))openProductDetails(card.dataset.productCard);});card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openProductDetails(card.dataset.productCard);}});});
