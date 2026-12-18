@@ -2407,3 +2407,106 @@ body.shop-detail-active #shopDetailPage{padding-top:0!important}
     font-size:11px!important;
   }
 }
+
+
+/* Final reference match: compact category tiles + 4-across swipeable Top Buying cards */
+@media(max-width:600px){
+  #home .category-grid{
+    gap:7px!important;
+    padding:2px 0 8px!important;
+  }
+  #home .category-card{
+    flex:0 0 60px!important;
+    min-width:60px!important;
+    height:72px!important;
+    padding:4px 1px 6px!important;
+    gap:4px!important;
+    font-size:9px!important;
+  }
+  #home .category-card .emoji{
+    width:39px!important;
+    height:39px!important;
+    border-radius:12px!important;
+    font-size:22px!important;
+  }
+
+  #home #topBuyingGrid{
+    display:grid!important;
+    grid-auto-flow:column!important;
+    grid-template-columns:none!important;
+    grid-auto-columns:calc((100% - 30px)/4)!important;
+    gap:10px!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    padding:0 1px 9px!important;
+    scroll-snap-type:x mandatory;
+    scrollbar-width:none;
+  }
+  #home #topBuyingGrid::-webkit-scrollbar{display:none}
+  #home #topBuyingGrid .product-card{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    min-width:0!important;
+    min-height:0!important;
+    height:100%!important;
+    padding:8px!important;
+    gap:0!important;
+    border-radius:15px!important;
+    scroll-snap-align:start;
+  }
+  #home #topBuyingGrid .product-visual{
+    display:flex!important;
+    width:100%!important;
+    height:76px!important;
+    min-height:76px!important;
+    flex:0 0 76px!important;
+    margin:0!important;
+    border-radius:9px!important;
+  }
+  #home #topBuyingGrid .product-card h3{
+    display:-webkit-box!important;
+    -webkit-line-clamp:3;
+    -webkit-box-orient:vertical;
+    overflow:hidden!important;
+    min-height:47px!important;
+    margin:7px 0 2px!important;
+    font-size:11px!important;
+    line-height:1.25!important;
+    overflow-wrap:anywhere;
+  }
+  #home #topBuyingGrid .product-unit{
+    min-height:17px!important;
+    font-size:10px!important;
+    line-height:1.2!important;
+  }
+  #home #topBuyingGrid .product-bottom{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    gap:5px!important;
+    margin-top:auto!important;
+    padding-top:7px!important;
+  }
+  #home #topBuyingGrid .product-card-pricing{
+    min-height:28px!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:flex-start!important;
+    justify-content:center!important;
+    gap:2px!important;
+    font-size:11px!important;
+  }
+  #home #topBuyingGrid .product-price{font-size:14px!important;line-height:1.2!important}
+  #home #topBuyingGrid .add-button{
+    width:100%!important;
+    min-height:31px!important;
+    padding:4px 3px!important;
+    border:0!important;
+    border-radius:18px!important;
+    background:#16823c!important;
+    color:#fff!important;
+    font-size:10px!important;
+    white-space:nowrap!important;
+  }
+}
