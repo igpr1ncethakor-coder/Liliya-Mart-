@@ -1909,7 +1909,7 @@ function bindEvents() {
            if (changed.has('shops') && activeAdminTab() === 'adminShops') await loadAdminShops();
            if (changed.has('products') || changed.has('shops')) await loadAdminDashboard();
          }
-         if (ownerShop && changed.has('products')) await loadOwnerPortal(false);
+         if (ownerShop && (changed.has('products') || changed.has('vegetable_daily_prices'))) await loadOwnerPortal(false);
        }
        if (changed.has('promotional_banners') || changed.has('discount_campaigns')) { await loadLivePromotions(); if(profile?.is_admin && activeView==='admin' && activeAdminTab()==='adminPromotions') await loadAdminPromotions(); }
        if (changed.has('orders') || changed.has('order_items')) {
@@ -1981,6 +1981,7 @@ async function initStore() {
   await refreshSession();
   if(user && !profile?.is_admin) await loadOwnerPortal(false);
   await loadStore();
+  if(ownerShop) await loadOwnerPortal(false);
   setInterval(()=>{renderProducts();},60000);
   startLiliyaLiveSync();
   // Restore only after products, shops and the login session have loaded.
