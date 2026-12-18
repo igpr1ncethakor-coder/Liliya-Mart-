@@ -279,7 +279,7 @@ function dailyVegPrice(p){return dailyVegPrices[p?.id]||null;}
 async function loadDailyVegPrices(){const ids=products.filter(isVegetableProduct).map(p=>p.id);if(!ids.length){dailyVegPrices={};return;}const {data,error}=await db.from('vegetable_daily_prices').select('product_id,price,is_available,price_options').eq('effective_date',indiaDateKey()).in('product_id',ids);if(error){console.error(error);dailyVegPrices={};return;}dailyVegPrices=Object.fromEntries((data||[]).map(x=>[x.product_id,x]));}
 const VEG_QUANTITY_PRESETS=[50,100,250,500,1000,2000,3000,4000,5000];
 function vegLabel(g){return g>=1000?(g/1000)+' kg':g+' g';}
-function vegOptions(p){return (dailyVegPrices[p?.id]?.price_options||[]).filter(x=>Number(x.grams)>0&&Number(x.price)>=0).sort((a,b)=>Number(a.grams)-Number(b.grams));}
+function vegOptions(p){const row=dailyVegPrices[p?.id];if(!row||row.is_available===false)return [];return (row.price_options||[]).filter(x=>Number(x.grams)>0&&Number(x.price)>=0).sort((a,b)=>Number(a.grams)-Number(b.grams));}
 function activeVegOption(p){return vegOptions(p).find(x=>Number(x.grams)===Number(selectedVegOption?.grams))||vegOptions(p)[0]||null;}
 
 // LOAD STORE
@@ -939,7 +939,7 @@ async function submitManualOrder(e) {
 
   if (!cart.length) { showNotice('Empty cart','Add products before checkout.'); return; }
   if(cart.some(item=>isVegetableProduct(products.find(p=>p.id===item.id)))&&!vegetableShopOpen()){showNotice('Vegetable shop closed','Vegetable orders must be submitted between 9:00 AM and 8:00 PM.');return;}
-  if(cart.some(item=>isVegetableProduct(products.find(p=>p.id===item.id)))){await loadDailyVegPrices();for(const item of cart){const p=products.find(x=>x.id===item.id);if(isVegetableProduct(p)){const today=dailyVegPrice(p);if(!today||today.is_available===false){showNotice('Vegetable unavailable','Today\'s price or availability has not been updated for '+p.name+'.');return;}item.customPrice=Number(today.price);}}renderCart();}
+  if(cart.some(item=>isVegetableProduct(products.find(p=>p.id===item.id)))){await loadDailyVegPrices();for(const item of cart){const p=products.find(x=>x.id===item.id);if(isVegetableProduct(p)){const grams=Math.round(Number(item.quantity||0)*1000),tier=vegOptions(p).find(x=>Number(x.grams)===grams);if(!tier){showNotice('Vegetable price changed','The selected quantity price is no longer available for '+p.name+'. Please return to the product and choose an available quantity.');return;}item.customPrice=Number(tier.price)/(grams/1000);}}renderCart();}
   const addressText = $('deliveryAddress').value.trim();
   const villageText = $('deliveryVillage').value.trim();
   if (!villageText || (!addressText && !selectedDeliveryCoords)) {
