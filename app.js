@@ -1375,7 +1375,7 @@ function renderAdminProductRows(){
   document.querySelectorAll('[data-delete-product]').forEach(b=>b.onclick=()=>deleteProduct(b.dataset.deleteProduct));
 }
 
-async function loadAdminVegetablePrices(){
+async async function loadAdminVegetablePrices(){
  const host=$('adminVegetablePriceList');if(!host)return;
  const rows=products.filter(isVegetableProduct).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
  if(!rows.length){host.innerHTML='<p class="empty-state">Add products under the Vegetables category first.</p>';return;}
