@@ -933,6 +933,7 @@ async function submitManualOrder(e) {
 
   if (!cart.length) { showNotice('Empty cart','Add products before checkout.'); return; }
   if(cart.some(item=>isVegetableProduct(products.find(p=>p.id===item.id)))&&!vegetableShopOpen()){showNotice('Vegetable shop closed','Vegetable orders must be submitted between 9:00 AM and 8:00 PM.');return;}
+  if(cart.some(item=>isVegetableProduct(products.find(p=>p.id===item.id)))){await loadDailyVegPrices();for(const item of cart){const p=products.find(x=>x.id===item.id);if(isVegetableProduct(p)){const today=dailyVegPrice(p);if(!today||today.is_available===false){showNotice('Vegetable unavailable','Today\'s price or availability has not been updated for '+p.name+'.');return;}item.customPrice=Number(today.price);}}renderCart();}
   const addressText = $('deliveryAddress').value.trim();
   const villageText = $('deliveryVillage').value.trim();
   if (!villageText || (!addressText && !selectedDeliveryCoords)) {
@@ -1897,7 +1898,7 @@ function bindEvents() {
      const changed = new Set(liveSyncPending);
      liveSyncPending.clear();
      try {
-       if (changed.has('products') || changed.has('categories') || changed.has('shops')) {
+       if (changed.has('products') || changed.has('categories') || changed.has('shops') || changed.has('vegetable_daily_prices')) {
          await loadStore();
          if (activeView === 'shopdetail') {
            renderProducts('shopProductGrid', 'shopProductCount', 'shopEmptyState');
@@ -1942,6 +1943,7 @@ function bindEvents() {
      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => queueLiveRefresh('products'))
      .on('postgres_changes', { event: '*', schema: 'public', table: 'categories' }, () => queueLiveRefresh('categories'))
      .on('postgres_changes', { event: '*', schema: 'public', table: 'shops' }, () => queueLiveRefresh('shops'))
+     .on('postgres_changes', { event: '*', schema: 'public', table: 'vegetable_daily_prices' }, () => queueLiveRefresh('vegetable_daily_prices'))
      .on('postgres_changes', { event: '*', schema: 'public', table: 'promotional_banners' }, () => queueLiveRefresh('promotional_banners'))
      .on('postgres_changes', { event: '*', schema: 'public', table: 'discount_campaigns' }, () => queueLiveRefresh('discount_campaigns'))
      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => {
@@ -1979,6 +1981,7 @@ async function initStore() {
   await refreshSession();
   if(user && !profile?.is_admin) await loadOwnerPortal(false);
   await loadStore();
+  setInterval(()=>{renderProducts();},60000);
   startLiliyaLiveSync();
   // Restore only after products, shops and the login session have loaded.
   try {
