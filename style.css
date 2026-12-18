@@ -2109,3 +2109,23 @@ body.shop-detail-active #shopDetailPage{padding-top:0!important}
  .veg-category-hero strong{font-size:28px;max-width:230px}
  .veg-category-hero p{font-size:11px}
 }
+
+
+/* Vegetable category: compact Top Buying cards like reference */
+@media(max-width:600px){
+ #home.veg-category-view .home-benefits{display:flex!important}
+ #home:not(.veg-category-view) .home-benefits{display:none!important}
+ #home.veg-category-view #homeTopBuyingSection.veg-top-compact{margin-top:18px}
+ #home.veg-category-view #homeTopBuyingSection .section-heading{margin-bottom:9px}
+ #home.veg-category-view #topBuyingGrid{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 10px)/2);gap:10px;overflow-x:auto;align-items:stretch;padding:0 1px 8px}
+ #home.veg-category-view #topBuyingGrid .product-card{display:flex;flex-direction:column;min-width:0;min-height:0;height:auto;padding:9px;border-radius:17px;gap:0}
+ #home.veg-category-view #topBuyingGrid .product-visual{width:100%;height:100px;min-height:100px;flex:0 0 100px;border-radius:12px;margin:0;position:relative}
+ #home.veg-category-view #topBuyingGrid .product-card h3{font-size:14px;line-height:1.2;min-height:34px;margin:8px 0 2px}
+ #home.veg-category-view #topBuyingGrid .product-unit{font-size:11px;line-height:1.2;margin:0}
+ #home.veg-category-view #topBuyingGrid .product-bottom{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-top:8px}
+ #home.veg-category-view #topBuyingGrid .product-card-pricing{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;min-height:0;font-size:14px;line-height:1.25}
+ #home.veg-category-view #topBuyingGrid .veg-price-list{display:flex;flex-direction:column;gap:2px}
+ #home.veg-category-view #topBuyingGrid .veg-price-tier{font-size:14px;line-height:1.25;white-space:nowrap}
+ #home.veg-category-view #topBuyingGrid .veg-discount-badge{font-size:9px;padding:4px 7px;top:6px;left:6px}
+ #home.veg-category-view #topBuyingGrid .add-button{width:100%;min-height:36px;padding:6px 8px;border-radius:20px;font-size:12px}
+}
