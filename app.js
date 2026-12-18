@@ -620,7 +620,7 @@ function renderProducts(gridId='productGrid', countId='productCount', emptyId='e
 
 function isWeightProduct(p){return /(^|[^a-z])kg([^a-z]|$)|kilogram/i.test(String(p?.unit||''));}
 function isLiquidProduct(p){return /(^|[^a-z])ltr|litre|liter/i.test(String(p?.unit||''));}
-function isFixedPackProduct(p){return /^\\s*[0-9]+(?:\\.[0-9]+)?\\s*(?:g|gm|gram|grams|ml|millilitre|milliliter)\\s*$/i.test(String(p?.unit||''));}
+function isFixedPackProduct(p){return /^\s*[0-9]+(?:\.[0-9]+)?\s*(?:g|gm|gram|grams|ml|millilitre|milliliter)\s*$/i.test(String(p?.unit||''));}
 function togglePackSizeField(){const unit=$('pUnit')?.value,wrap=$('pPackSizeWrap');if(!wrap)return;const fixed=unit==='g'||unit==='ml';wrap.classList.toggle('hidden',!fixed);$('pPackSize').required=fixed;}
 function productUnitValue(){const unit=$('pUnit').value;if(unit==='g'||unit==='ml'){const size=Number($('pPackSize').value);if(!Number.isFinite(size)||size<=0)throw new Error('Enter the fixed package size in grams or ml.');return String(size)+' '+unit;}return unit||'1 piece';}
 function quantityStep(p){return isVegetableProduct(p)?0.05:(isWeightProduct(p)||isLiquidProduct(p)?0.25:1);}
@@ -681,7 +681,7 @@ function discountedUnitPrice(item){const p=products.find(x=>x.id===item.id);if(!
 function cartTotal() {
   return cartSubtotal() + deliveryFee;
 }
-function cartWeightKg(){return cart.reduce((sum,item)=>{const p=products.find(x=>x.id===item.id),unit=String(p?.unit||'');if(isWeightProduct(p))return sum+Number(item.quantity||0);const fixed=unit.match(/^\\s*([0-9]+(?:\\.[0-9]+)?)\\s*g\\s*$/i);return sum+(fixed?Number(fixed[1])*Number(item.quantity||0)/1000:0);},0);}
+function cartWeightKg(){return cart.reduce((sum,item)=>{const p=products.find(x=>x.id===item.id),unit=String(p?.unit||'');if(isWeightProduct(p))return sum+Number(item.quantity||0);const fixed=unit.match(/^\s*([0-9]+(?:\.[0-9]+)?)\s*g\s*$/i);return sum+(fixed?Number(fixed[1])*Number(item.quantity||0)/1000:0);},0);}
 
 function renderDeliveryTotals() {
   const subtotal = cartSubtotal();
@@ -1556,7 +1556,7 @@ function editProduct(id, presetCategoryId=null, presetName='') {
   $('pCustomBuilderEnabled').checked=!!customBuilders[p?.id]||/pan\s*&\s*mava|પાન અને માવા/i.test(categories.find(c=>c.id===(p?.category_id||$('pCategory').value))?.name||'');
   $('pBuilderGroups').value=(customBuilders[p?.id]?.option_groups||[]).map(g=>g.name+': '+(g.options||[]).join(', ')).join('\n');
   $('pBuilderCombinations').value=(customBuilders[p?.id]?.combinations||[]).map(c=>(c.values||[]).join(' | ')+' | '+c.price).join('\n');
-  const savedUnit=String(p?.unit||'1 piece').trim();const fixedPack=savedUnit.match(/^([0-9]+(?:\\.[0-9]+)?)\\s*(g|gm|gram|grams|ml|millilitre|milliliter)$/i);$('pUnit').value=p?(fixedPack?( /^(g|gm|gram|grams)$/i.test(fixedPack[2])?'g':'ml'):(isWeightProduct(p)?'kg':isLiquidProduct(p)?'ltr':'1 piece')):'1 piece';$('pPackSize').value=fixedPack?fixedPack[1]:'';togglePackSizeField();$('pTopBuyingOrder').value=p?.top_buying_order??'';$('pShop').innerHTML='<option value="">Liliya Mart / General</option>'+shops.map(s=>'<option value="'+safe(s.id)+'">'+safe(s.name)+'</option>').join('');$('pShop').value=p?.shop_id||'';const similarIds=Array.isArray(p?.similar_product_ids)?p.similar_product_ids:[];$('pSimilarProducts').innerHTML=products.filter(x=>x.id!==p?.id).map(x=>'<label><input type="checkbox" value="'+safe(x.id)+'" '+(similarIds.includes(x.id)?'checked':'')+'> '+safe(x.name)+'</label>').join('')||'<small>Add more products to select similar items.</small>';
+  const savedUnit=String(p?.unit||'1 piece').trim();const fixedPack=savedUnit.match(/^([0-9]+(?:\.[0-9]+)?)\s*(g|gm|gram|grams|ml|millilitre|milliliter)$/i);$('pUnit').value=p?(fixedPack?( /^(g|gm|gram|grams)$/i.test(fixedPack[2])?'g':'ml'):(isWeightProduct(p)?'kg':isLiquidProduct(p)?'ltr':'1 piece')):'1 piece';$('pPackSize').value=fixedPack?fixedPack[1]:'';togglePackSizeField();$('pTopBuyingOrder').value=p?.top_buying_order??'';$('pShop').innerHTML='<option value="">Liliya Mart / General</option>'+shops.map(s=>'<option value="'+safe(s.id)+'">'+safe(s.name)+'</option>').join('');$('pShop').value=p?.shop_id||'';const similarIds=Array.isArray(p?.similar_product_ids)?p.similar_product_ids:[];$('pSimilarProducts').innerHTML=products.filter(x=>x.id!==p?.id).map(x=>'<label><input type="checkbox" value="'+safe(x.id)+'" '+(similarIds.includes(x.id)?'checked':'')+'> '+safe(x.name)+'</label>').join('')||'<small>Add more products to select similar items.</small>';
   $('pStock').value = p?.stock_quantity ?? p?.stock ?? 0;
   const existingImages=productImageList(p?.image_url);
   $('pImage').value = existingImages.length===1?existingImages[0]:'';
