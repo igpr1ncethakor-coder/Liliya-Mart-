@@ -22,7 +22,7 @@
 <style>.daily-veg-editor{display:flex;flex-direction:column;gap:6px;min-width:125px}.daily-veg-editor input[type=number]{width:100%;padding:8px;border:1px solid #d8e4dc;border-radius:8px;font:inherit}.daily-veg-editor label{font-size:12px;display:flex;align-items:center;gap:6px}.daily-veg-editor button{padding:8px 10px;border:0;border-radius:8px;background:#e5f5e9;color:#155c32;font-weight:700}</style>
 <style>
 .veg-admin-list{display:grid;gap:12px}.veg-admin-card{border:1px solid var(--line,#e4e9e5);border-radius:14px;padding:14px;background:var(--surface,#fff)}.veg-admin-head,.veg-admin-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}.veg-admin-head strong{display:block}.veg-admin-head small,.veg-admin-foot small{display:block;color:var(--muted,#718078);font-size:12px;margin-top:3px}.veg-admin-head label{font-size:12px;display:flex;align-items:center;gap:5px}.veg-tier-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}.veg-tier-grid label>span{font-size:12px;color:var(--muted,#718078);display:block;margin-bottom:4px}.veg-price-input{display:flex;align-items:center;border:1px solid var(--line,#dce5df);border-radius:8px;padding:0 7px}.veg-price-input input{width:100%;min-width:0;border:0;outline:0;padding:9px 2px;background:transparent;color:inherit}.veg-price-input span{font-size:13px;color:var(--muted,#718078)}.veg-admin-foot{border-top:1px solid var(--line,#edf0ed);padding-top:10px}.detail-quantity-block #detailVegOptionSelect{width:100%;padding:12px;border:1px solid var(--line,#dce5df);border-radius:9px;background:var(--surface,#fff);font:inherit}
-@media(max-width:420px){.veg-tier-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.veg-admin-card{padding:11px}}
+.veg-bulk-discount{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:12px;background:var(--soft,#f5f8f5);border-radius:10px;margin:10px 0 14px}.veg-bulk-discount>strong{grid-column:1/-1;font-size:13px}.veg-bulk-discount label{display:grid;gap:5px;font-size:12px;color:var(--muted,#718078)}.veg-bulk-discount input{width:100%;min-width:0;padding:9px;border:1px solid var(--line,#dce5df);border-radius:8px;background:var(--surface,#fff);color:inherit;font:inherit}@media(max-width:420px){.veg-tier-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.veg-admin-card{padding:11px}}
 </style>
 </head>
 
@@ -491,7 +491,7 @@
   <p>Local shopping • Liliya Mota, Gujarat</p>
 </footer>
 
-<script src="/app.js?v=81"></script>
+<script src="/app.js?v=82"></script>
 
 <dialog id="ownerPortalDialog" class="modal"><div class="modal-card"><button id="ownerPortalClose" class="close-button" type="button">×</button><p class="eyebrow">SHOP OWNER PANEL</p><h2 id="ownerShopTitle">My shop</h2><p id="ownerShopStatus" class="fine-print"></p><div class="admin-toolbar"><strong>My products</strong><button id="ownerAddProduct" class="primary-button" type="button">+ Add product</button></div><div id="ownerProductList"></div></div></dialog>
 </body>
