@@ -2701,3 +2701,51 @@ body.shop-detail-active #shopDetailPage{padding-top:0!important}
   margin: 0 !important;
   white-space: nowrap !important;
 }
+
+
+/* Home search redesign: remove oversized green hero block and use a slim search field. */
+@media (max-width: 600px) {
+  #home .welcome {
+    display: block !important;
+    margin: 10px 14px 12px !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+  #home .welcome::before,
+  #home .welcome::after {
+    display: none !important;
+    content: none !important;
+  }
+  #home .welcome .eyebrow,
+  #home .welcome h1,
+  #home .welcome .subtext {
+    display: none !important;
+  }
+  #home .welcome .search-wrap {
+    display: flex !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 0 15px !important;
+    gap: 10px !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 14px !important;
+    background: #f7f8f7 !important;
+    box-shadow: none !important;
+    color: #52605a !important;
+  }
+  #home .welcome .search-wrap span {
+    font-size: 22px !important;
+    line-height: 1 !important;
+  }
+  #home .welcome .search-wrap input {
+    height: 100% !important;
+    font-size: 14px !important;
+  }
+}
