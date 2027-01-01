@@ -10,7 +10,7 @@
   <title>Liliya Mart | Online Shopping</title>
 
   <link rel="manifest" href="/manifest.json">
-  <link rel="stylesheet" href="/style.css?v=80">
+  <link rel="stylesheet" href="/style.css?v=81">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -152,6 +152,7 @@
     <div id="cartItems">
       <p class="cart-empty">Your cart is empty.</p>
     </div>
+    <section id="productRequestSection" class="product-request-section"><div class="product-request-heading"><span>🧺</span><div><h3>Need something else?</h3><p>અમારી એપમાં ન હોય તેવી વસ્તુ અમને જણાવો.</p></div></div><div class="product-request-form"><label class="field-label" for="productRequestName">Product name</label><input id="productRequestName" type="text" maxlength="120" placeholder="Example: Amul Butter 500g"><label class="field-label" for="productRequestQuantity">Quantity</label><input id="productRequestQuantity" type="number" min="1" max="99" step="1" value="1"><button id="submitProductRequest" class="secondary-button full-width" type="button">Send product request</button></div><div id="myProductRequestList" class="my-product-request-list" aria-live="polite"></div></section>
 
     <div id="cartDiscountRow" class="cart-total hidden"><span>Discount</span><strong id="cartDiscount">−₹0</strong></div>
     <div class="cart-total"><span>Subtotal after discount</span><strong id="cartTotal">₹0</strong></div>
@@ -216,6 +217,7 @@
       <p class="admin-nav-label">WORKSPACE</p>
       <button class="tab-button active" data-tab="adminDashboard"><span>▦</span> Overview</button>
       <button class="tab-button" data-tab="adminOrders"><span>▤</span> Orders</button>
+      <button class="tab-button" data-tab="adminProductRequests"><span>🧺</span> Product requests</button>
       <button class="tab-button" data-tab="adminProducts"><span>▣</span> Products</button>
       <button class="tab-button" data-tab="adminVegetablePrices"><span>🥦</span> Vegetable prices</button>
       <button class="tab-button" data-tab="adminCategories"><span>◫</span> Categories</button>
@@ -247,6 +249,7 @@
       <div id="adminProducts" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">CATALOGUE</p><h3>Products</h3><p>Manage listings, photos, prices and availability.</p></div><div class="admin-product-actions"><button id="addMavaProduct" class="secondary-button" type="button">＋ Add Mava product</button><button id="addProduct" class="primary-button" type="button">＋ Add product</button></div></div><div class="admin-product-filters"><input id="adminProductSearch" type="search" placeholder="Search product name..."><select id="adminProductCategoryFilter" aria-label="Filter products by category"><option value="all">All categories</option></select></div><div id="adminProductList"></div></div>
       <div id="adminVegetablePrices" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">DAILY MARKET</p><h3>Vegetable prices</h3><p>Enter today's price for each quantity. Prices expire automatically at midnight.</p></div><span class="small-note">Update around 8:00 AM</span></div><div id="adminVegetablePriceList" class="veg-admin-list"></div></div>
       <div id="adminOrders" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">FULFILMENT</p><h3>Orders</h3><p>Review, confirm and update customer orders.</p></div></div><div id="adminOrderList"></div></div>
+      <div id="adminProductRequests" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">CUSTOMER REQUESTS</p><h3>Product requests</h3><p>Check whether you can arrange requested items, then send the customer a price.</p></div></div><div id="adminProductRequestList"></div></div>
       <div id="adminCustomers" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">PEOPLE</p><h3>Customers</h3><p>Review order activity and manage customer access.</p></div><span id="adminCustomerCount" class="small-note"></span></div><input id="adminCustomerSearch" type="search" placeholder="Search customer name or mobile number"><div id="adminCustomerList"></div></div>
       <div id="adminShops" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">PARTNERS</p><h3>Local shops</h3><p>Add shops and schedule their daily display order.</p></div></div><form id="adminAddShopForm" class="admin-shop-create"><h4>Add a local shop</h4><input id="newShopName" required maxlength="120" placeholder="Shop name"><input id="newShopPhone" type="tel" maxlength="20" placeholder="Shop phone"><input id="newShopAddress" maxlength="240" placeholder="Shop address"><textarea id="newShopDescription" maxlength="220" placeholder="One-line shop description"></textarea><label class="field-label">Shop banner<input id="newShopBanner" type="file" accept="image/jpeg,image/png,image/webp"></label><label class="field-label">Shop logo<input id="newShopLogo" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="primary-button" type="submit">Add shop</button></form><div id="adminShopList"></div></div>
       <div id="adminCategories" class="admin-tab hidden"><div class="admin-page-heading"><div><p class="admin-kicker">CATALOGUE STRUCTURE</p><h3>Categories</h3><p>Organise products and keep category themes consistent.</p></div><button id="addCategory" class="primary-button">＋ Add category</button></div><div id="adminCategoryList"></div></div>
@@ -503,7 +506,7 @@
   <p>Local shopping • Liliya Mota, Gujarat</p>
 </footer>
 
-<script src="/app.js?v=87"></script>
+<script src="/app.js?v=88"></script>
 
 <dialog id="ownerPortalDialog" class="modal"><div class="modal-card"><button id="ownerPortalClose" class="close-button" type="button">×</button><p class="eyebrow">SHOP OWNER PANEL</p><h2 id="ownerShopTitle">My shop</h2><p id="ownerShopStatus" class="fine-print"></p><div class="admin-toolbar"><strong>My products</strong><button id="ownerAddProduct" class="primary-button" type="button">+ Add product</button></div><div id="ownerProductList"></div></div></dialog>
 </body>
