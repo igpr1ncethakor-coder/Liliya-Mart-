@@ -3018,3 +3018,179 @@ body.shop-detail-active #shopDetailPage{padding-top:0!important}
 
 /* Customer product requests */
 .product-request-section{margin:18px 0;padding:16px;border:1px solid var(--line,#e1e9e3);border-radius:16px;background:var(--surface,#fff)}.product-request-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px}.product-request-heading>span{font-size:25px}.product-request-heading h3{margin:0;font-size:16px}.product-request-heading p{margin:3px 0 0;color:var(--muted,#718078);font-size:12px}.product-request-form{display:grid;grid-template-columns:1fr 92px;gap:7px 10px}.product-request-form label:first-child,.product-request-form input:first-of-type{grid-column:1/-1}.product-request-form input{width:100%;min-width:0;padding:11px;border:1px solid var(--line,#dce5df);border-radius:9px;background:var(--surface,#fff);color:inherit;font:inherit}.product-request-form button{grid-column:1/-1;margin-top:4px}.my-product-request-list{display:grid;gap:9px;margin-top:12px}.product-request-status-card,.admin-product-request-card{display:grid;gap:9px;padding:12px;border:1px solid var(--line,#e3e9e4);border-radius:12px;background:var(--surface,#fff)}.product-request-status-card>div:first-child{display:grid;gap:3px}.product-request-status-card small,.admin-product-request-head small{display:block;color:var(--muted,#718078);font-size:12px}.request-customer-actions,.request-admin-actions{display:flex;gap:8px;flex-wrap:wrap}.request-customer-actions button,.request-admin-actions button{flex:1;min-width:110px}.admin-product-request-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.admin-product-request-head>div{display:grid;gap:3px}.admin-product-request-card input{width:100%;margin-top:5px;padding:10px;border:1px solid var(--line,#dce5df);border-radius:9px;background:var(--surface,#fff);color:inherit;font:inherit}.admin-product-request-card .field-label{margin:0}.requested-cart-row{border-color:#cfe4d4;background:#f8fcf8}
+
+
+/* Liliya Mart product layout refresh: compact Flipkart-inspired cards.
+   Scoped to customer product listings; admin and detail layouts stay untouched. */
+@media (max-width: 600px) {
+  #productGrid,
+  #shopProductGrid,
+  #similarProductsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+}
+.product-grid:not(.top-buying-grid) > .product-card {
+  overflow: hidden;
+  min-width: 0 !important;
+  padding: 9px !important;
+  border-radius: 16px !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card .product-visual {
+  aspect-ratio: 1 / 1 !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card h3 {
+  display: block !important;
+  min-height: 0 !important;
+  margin: 8px 0 7px !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+  overflow-wrap: normal !important;
+  font-size: 13px !important;
+  line-height: 1.25 !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card .product-unit {
+  display: none !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card .product-bottom {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  width: 100% !important;
+  margin-top: auto !important;
+  padding-top: 3px !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card .product-card-pricing {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  overflow: hidden !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card .product-price {
+  font-size: 16px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+.product-grid:not(.top-buying-grid) > .product-card .add-button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 30px !important;
+  padding: 5px 9px !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  background: #16823c !important;
+  color: #fff !important;
+  font-size: 10px !important;
+  white-space: nowrap !important;
+}
+
+/* Smaller horizontal Top Trending carousel below the category shortcuts. */
+#homeTopBuyingSection {
+  margin-top: 10px !important;
+  padding: 13px 12px 10px !important;
+  border-radius: 18px !important;
+  background: #eff9ed !important;
+}
+#homeTopBuyingSection .section-heading {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 0 2px 9px !important;
+}
+#homeTopBuyingSection .section-heading h2 {
+  margin: 0 !important;
+  font-size: 19px !important;
+  line-height: 1.2 !important;
+}
+#homeTopBuyingSection .top-buying-grid {
+  display: grid !important;
+  grid-auto-flow: column !important;
+  grid-template-columns: none !important;
+  grid-auto-columns: calc((100% - 24px) / 4) !important;
+  gap: 8px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding: 0 1px 3px !important;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+#homeTopBuyingSection .top-buying-grid::-webkit-scrollbar { display: none; }
+#homeTopBuyingSection .product-card {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  padding: 7px !important;
+  border: 1px solid #e4eee3 !important;
+  border-radius: 14px !important;
+  background: #fff !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,.045) !important;
+  scroll-snap-align: start;
+}
+#homeTopBuyingSection .product-visual {
+  width: 100% !important;
+  height: 74px !important;
+  min-height: 74px !important;
+  flex: 0 0 74px !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+}
+#homeTopBuyingSection .product-card h3 {
+  display: block !important;
+  min-height: 0 !important;
+  margin: 6px 0 !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+#homeTopBuyingSection .product-unit { display: none !important; }
+#homeTopBuyingSection .product-bottom {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 3px !important;
+  margin-top: auto !important;
+  padding-top: 2px !important;
+}
+#homeTopBuyingSection .product-card-pricing {
+  min-width: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+}
+#homeTopBuyingSection .product-price {
+  font-size: 14px !important;
+  white-space: nowrap !important;
+}
+#homeTopBuyingSection .add-button {
+  width: 29px !important;
+  min-width: 29px !important;
+  min-height: 29px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #16823c !important;
+  color: transparent !important;
+  font-size: 0 !important;
+}
+#homeTopBuyingSection .add-button::after {
+  content: "🛒";
+  color: #fff;
+  font-size: 13px;
+}
+@media (max-width: 370px) {
+  #homeTopBuyingSection .top-buying-grid {
+    grid-auto-columns: calc((100% - 16px) / 3) !important;
+  }
+}
