@@ -53,6 +53,8 @@ let selectedShopFilter = 'all';
 let selectedShopCategory = 'all';
 let selectedCategory = 'all';
 let cart = [];
+let requestedCart = [];
+let myProductRequests = [];
 let user = null;
 let profile = null;
 let selectedDeliveryCoords = null;
@@ -678,13 +680,12 @@ function cartDiscountData(){
 function cartSubtotal(){return Math.max(0,baseCartSubtotal()-cartDiscountData().discount);}
 function discountedUnitPrice(item){const p=products.find(x=>x.id===item.id);if(!p)return 0;const base=Number(item.customPrice??p.price??0),data=cartDiscountData(),index=item.cartIndex??cart.indexOf(item),line=base*Number(item.quantity||0),share=Number(data.allocations[index]||0);return Number(item.quantity)?Math.max(0,(line-share)/Number(item.quantity)):base;}
 
-function cartTotal() {
-  return cartSubtotal() + deliveryFee;
-}
+function requestedCartTotal(){return requestedCart.reduce((s,x)=>s+Number(x.unit_price||0)*Number(x.quantity||1),0);}
+function cartTotal() { return cartSubtotal()+requestedCartTotal()+deliveryFee; }
 function cartWeightKg(){return cart.reduce((sum,item)=>{const p=products.find(x=>x.id===item.id),unit=String(p?.unit||'');if(isWeightProduct(p))return sum+Number(item.quantity||0);const fixed=unit.match(/^\s*([0-9]+(?:\.[0-9]+)?)\s*g\s*$/i);return sum+(fixed?Number(fixed[1])*Number(item.quantity||0)/1000:0);},0);}
 
 function renderDeliveryTotals() {
-  const subtotal = cartSubtotal();
+  const subtotal = cartSubtotal()+requestedCartTotal();
   const promo=cartDiscountData();
   if ($('cartTotal')) $('cartTotal').textContent = money(subtotal);
   if ($('checkoutSubtotal')) $('checkoutSubtotal').textContent = money(subtotal);
@@ -761,16 +762,28 @@ async function calculateDelivery() {
 }
 
 function renderCart(){
- const headerBadge=$('headerCartCount');if(headerBadge){headerBadge.textContent=String(cart.reduce((sum,item)=>sum+Number(item.quantity||0),0));headerBadge.classList.toggle('hidden',!cart.length);}
- const count=cart.reduce((sum,item)=>sum+Number(item.quantity||0),0),label=String(Number.isInteger(count)?count:count.toFixed(2));
- $('cartCount').textContent=label;$('navCartCount').textContent=label;$('navCartCount').classList.toggle('hidden',count<=0);
- $('cartTotal').textContent=money(cartTotal());renderDeliveryTotals();
- if(!cart.length){$('cartItems').innerHTML='<p class="cart-empty">Your cart is empty.</p>';return;}
- $('cartItems').innerHTML=cart.map((item,index)=>{const p=products.find(x=>x.id===item.id),image=p?.image_url?`<img class="cart-product-image" src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.style.visibility='hidden'">`:'<span class="cart-product-image cart-product-placeholder">🛍️</span>';
- const unit=discountedUnitPrice(item),line=unit*item.quantity,customText=item.customization?Object.entries(item.customization).map(([k,v])=>k+': '+v).join(' • '):'';
- return `<div class="cart-row">${image}<div class="cart-row-name"><strong>${safe(p?.name||'Product')}</strong><small>${customText?safe(customText)+' • ':''}<span class="cart-unit-discount-price">${money(unit)}</span> × ${safe(formatQuantity(p,item.quantity))}</small><strong class="cart-line-total">${money(line)}</strong></div><div class="quantity-controls"><button data-minus="${index}" aria-label="Decrease quantity">−</button><strong>${safe(formatQuantity(p,item.quantity))}</strong><button data-plus="${index}" aria-label="Increase quantity">+</button><button class="cart-remove-button" data-remove="${index}" aria-label="Remove ${safe(p?.name||"product")}">×</button></div></div>`;}).join('');
- document.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>changeQty(b.dataset.minus,-1));document.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>changeQty(b.dataset.plus,1));document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cart.splice(Number(b.dataset.remove),1);renderCart();});
+ const count=cart.reduce((s,x)=>s+Number(x.quantity||0),0)+requestedCart.reduce((s,x)=>s+Number(x.quantity||1),0);
+ const headerBadge=$('headerCartCount');if(headerBadge){headerBadge.textContent=String(count);headerBadge.classList.toggle('hidden',!count);}
+ const label=String(Number.isInteger(count)?count:count.toFixed(2));$('cartCount').textContent=label;$('navCartCount').textContent=label;$('navCartCount').classList.toggle('hidden',count<=0);
+ $('cartTotal').textContent=money(cartSubtotal()+requestedCartTotal());renderDeliveryTotals();
+ if(!cart.length&&!requestedCart.length){$('cartItems').innerHTML='<p class="cart-empty">Your cart is empty.</p>';renderMyProductRequests();return;}
+ const normal=cart.map((item,index)=>{const p=products.find(x=>x.id===item.id),img=p?.image_url?'<img class="cart-product-image" src="'+safe(p.image_url)+'" alt="'+safe(p.name)+'">':'<span class="cart-product-image cart-product-placeholder">🛍️</span>',unit=discountedUnitPrice(item),custom=item.customization?Object.entries(item.customization).map(([k,v])=>k+': '+v).join(' • '):'';return '<div class="cart-row">'+img+'<div class="cart-row-name"><strong>'+safe(p?.name||'Product')+'</strong><small>'+(custom?safe(custom)+' • ':'')+money(unit)+' × '+safe(formatQuantity(p,item.quantity))+'</small><strong class="cart-line-total">'+money(unit*item.quantity)+'</strong></div><div class="quantity-controls"><button data-minus="'+index+'">−</button><strong>'+safe(formatQuantity(p,item.quantity))+'</strong><button data-plus="'+index+'">+</button><button class="cart-remove-button" data-remove="'+index+'">×</button></div></div>';}).join('');
+ const extras=requestedCart.map(x=>'<div class="cart-row requested-cart-row"><span class="cart-product-image cart-product-placeholder">🧺</span><div class="cart-row-name"><strong>'+safe(x.product_name)+'</strong><small>Requested item · '+money(x.unit_price)+' × '+x.quantity+'</small><strong class="cart-line-total">'+money(x.unit_price*x.quantity)+'</strong></div><div class="quantity-controls"><button class="cart-remove-button" data-request-remove="'+safe(x.id)+'">×</button></div></div>').join('');
+ $('cartItems').innerHTML=normal+extras;
+ document.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>changeQty(b.dataset.minus,-1));document.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>changeQty(b.dataset.plus,1));document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cart.splice(Number(b.dataset.remove),1);renderCart();});document.querySelectorAll('[data-request-remove]').forEach(b=>b.onclick=()=>{requestedCart=requestedCart.filter(x=>x.id!==b.dataset.requestRemove);renderCart();});
+ renderMyProductRequests();
 }
+function renderMyProductRequests(){
+ const host=$('myProductRequestList');if(!host)return;
+ host.innerHTML=myProductRequests.map(r=>{const st=r.status,price=r.quoted_price==null?'':money(r.quoted_price),act=st==='available'?'<div class="request-customer-actions"><button class="primary-button" data-accept-product-request="'+safe(r.id)+'">Add to cart · '+price+'</button><button class="secondary-button" data-decline-product-request="'+safe(r.id)+'">Decline</button></div>':st==='accepted'?'<button class="secondary-button" data-readd-product-request="'+safe(r.id)+'">Add to cart · '+price+'</button>':'',msg={pending:'Waiting for store response',available:'Available · Price confirmed',unavailable:'Sorry, unavailable',accepted:'Accepted',declined:'Declined'}[st]||st;return '<div class="product-request-status-card"><div><strong>'+safe(r.product_name)+'</strong><small>Quantity: '+r.quantity+'</small><small>'+safe(msg)+(price?' · '+price:'')+'</small>'+(r.admin_note?'<small>'+safe(r.admin_note)+'</small>':'')+'</div>'+act+'</div>';}).join('')||'<p class="fine-print">Your product requests and replies appear here.</p>';
+ host.querySelectorAll('[data-accept-product-request]').forEach(b=>b.onclick=()=>respondToProductRequest(b.dataset.acceptProductRequest,true));host.querySelectorAll('[data-decline-product-request]').forEach(b=>b.onclick=()=>respondToProductRequest(b.dataset.declineProductRequest,false));host.querySelectorAll('[data-readd-product-request]').forEach(b=>b.onclick=()=>addRequestedProductToCart(b.dataset.readdProductRequest));
+}
+async function loadMyProductRequests(){if(!user){myProductRequests=[];renderMyProductRequests();return;}const {data,error}=await db.from('product_requests').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(30);if(error){console.error(error);return;}myProductRequests=data||[];renderMyProductRequests();}
+async function submitProductRequest(){const name=$('productRequestName').value.trim(),qty=Number($('productRequestQuantity').value||1),b=$('submitProductRequest');if(name.length<2){showNotice('Enter a product name','Tell us which product you want.');return;}if(!Number.isInteger(qty)||qty<1||qty>99){showNotice('Check quantity','Enter a quantity from 1 to 99.');return;}b.disabled=true;try{if(!user){const {data,error}=await db.auth.signInAnonymously();if(error)throw error;user=data.user;await loadProfile();}const {error}=await db.from('product_requests').insert({user_id:user.id,product_name:name,quantity:qty,status:'pending'});if(error)throw error;$('productRequestName').value='';$('productRequestQuantity').value='1';await loadMyProductRequests();showNotice('Request sent','We will check availability and send you a price.');}catch(error){showNotice('Could not send request',error.message);}finally{b.disabled=false;}}
+function addRequestedProductToCart(id){const r=myProductRequests.find(x=>x.id===id);if(!r||!['available','accepted'].includes(r.status)||r.quoted_price==null)return;if(!requestedCart.some(x=>x.id===id))requestedCart.push({id:r.id,product_name:r.product_name,quantity:Number(r.quantity||1),unit_price:Number(r.quoted_price)});renderCart();}
+async function respondToProductRequest(id,accept){try{const {data,error}=await db.rpc('respond_to_liliya_product_request',{p_request_id:id,p_accept:accept});if(error)throw error;if(data===false)throw Error('This price is no longer available. Refresh your requests.');await loadMyProductRequests();if(accept)addRequestedProductToCart(id);}catch(error){showNotice('Could not update request',error.message);}}
+async function loadAdminProductRequests(){const host=$('adminProductRequestList');if(!host)return;const {data,error}=await db.from('product_requests').select('*').order('created_at',{ascending:false}).limit(200);if(error){host.textContent=error.message;return;}const ids=[...new Set((data||[]).map(x=>x.user_id))],{data:customers}=ids.length?await db.from('profiles').select('id,full_name,phone').in('id',ids):{data:[]},byId=new Map((customers||[]).map(x=>[x.id,x]));host.innerHTML=(data||[]).map(r=>{const c=byId.get(r.user_id),st=r.status;return '<div class="admin-product-request-card"><div class="admin-product-request-head"><div><strong>'+safe(r.product_name)+'</strong><small>Qty '+r.quantity+' · '+safe(c?.full_name||'Guest')+' · '+safe(c?.phone||'No phone')+'</small><small>'+safe(new Date(r.created_at).toLocaleString())+'</small></div><span class="status-pill">'+safe(st)+'</span></div>'+(st==='pending'||st==='available'?'<label class="field-label">Price (₹)<input type="number" min="0.01" step="0.01" data-request-price="'+safe(r.id)+'" value="'+(r.quoted_price??'')+'"></label><div class="request-admin-actions"><button class="primary-button" data-request-available="'+safe(r.id)+'">Available · Send price</button><button class="secondary-button" data-request-unavailable="'+safe(r.id)+'">Not available</button></div>':'')+'</div>';}).join('')||'<p class="empty-state">No product requests yet.</p>';host.querySelectorAll('[data-request-available]').forEach(b=>b.onclick=()=>updateAdminProductRequest(b.dataset.requestAvailable,'available'));host.querySelectorAll('[data-request-unavailable]').forEach(b=>b.onclick=()=>updateAdminProductRequest(b.dataset.requestUnavailable,'unavailable'));}
+async function updateAdminProductRequest(id,status){if(!profile?.is_admin)return;const raw=document.querySelector('[data-request-price="'+id+'"]')?.value,price=Number(raw);if(status==='available'&&(!raw||!Number.isFinite(price)||price<=0)){showNotice('Enter product price','Enter a price before marking available.');return;}const {error}=await db.from('product_requests').update({status,quoted_price:status==='available'?price:null,updated_at:new Date().toISOString()}).eq('id',id);if(error){showNotice('Could not update request',error.message);return;}await loadAdminProductRequests();showNotice(status==='available'?'Price sent':'Request updated',status==='available'?'Customer can accept or decline this price.':'Customer will be told the item is unavailable.');}
 
 function setLanguage(next) {
   language = next;
@@ -958,7 +971,7 @@ function startManualPayment() {
 async function submitManualOrder(e) {
   e.preventDefault();
 
-  if (!cart.length) { showNotice('Empty cart','Add products before checkout.'); return; }
+  if (!cart.length&&!requestedCart.length) { showNotice('Empty cart','Add products before checkout.'); return; }
   if(cart.some(item=>isVegetableProduct(products.find(p=>p.id===item.id)))&&!vegetableShopOpen()){showNotice('Vegetable shop closed','Vegetable orders must be submitted between 9:00 AM and 8:00 PM.');return;}
   if(cart.some(item=>isVegetableProduct(products.find(p=>p.id===item.id)))){await loadDailyVegPrices();for(const item of cart){const p=products.find(x=>x.id===item.id);if(isVegetableProduct(p)){const quote=vegPriceQuote(p,Math.round(Number(item.quantity||0)*1000));if(!quote){showNotice('Vegetable price changed','Today\'s price is no longer available for '+p.name+'. Please return to the product and choose another quantity.');return;}item.customPrice=quote.unitPricePerKg;}}renderCart();}
   const addressText = $('deliveryAddress').value.trim();
@@ -992,6 +1005,7 @@ async function submitManualOrder(e) {
     }
 
     const orderItems = cart.map((item,cartIndex) => ({...item,cartIndex}));
+    const requestedItemsSnapshot=requestedCart.map(x=>({request_id:x.id,product_name:x.product_name,quantity:Number(x.quantity),unit_price:Number(x.unit_price)}));
 
     const paymentMethod = 'upi_after_confirmation';
     const { data: order, error: orderError } = await db
@@ -1011,7 +1025,8 @@ async function submitManualOrder(e) {
           delivery_fee:deliveryFee,
           road_distance_km:deliveryDistanceKm,
           payment_method:paymentMethod,
-          payment_status:'pending_availability_confirmation'
+          payment_status:'pending_availability_confirmation',
+          requested_items:requestedItemsSnapshot
         }
       })
       .select()
@@ -1024,13 +1039,10 @@ async function submitManualOrder(e) {
       return {order_id:order.id,product_id:item.id,product_name:(product?.name||'Product')+(customText?' ('+customText+')':''),unit_price:Number(discountedUnitPrice(item).toFixed(2)),quantity:item.quantity};
     });
 
-    const { error: itemsError } = await db
-      .from('order_items')
-      .insert(rows);
-
-    if (itemsError) throw itemsError;
+    if(rows.length){const {error:itemsError}=await db.from('order_items').insert(rows);if(itemsError)throw itemsError;}
 
     cart = [];
+    requestedCart = [];
     pendingPayment = false;
     renderCart();
     $('checkoutDialog').close();
@@ -1160,6 +1172,7 @@ async function loadAdmin() {
     loadAdminVegetablePrices(),
     loadAdminCategories(),
     loadAdminOrders(),
+    loadAdminProductRequests(),
     loadAdminCustomers(),
     loadAdminShops(),
     loadAdminPromotions()]);
@@ -1488,15 +1501,15 @@ async function loadAdminOrders() {
   });
 
   $('adminOrderList').innerHTML = (orders || []).map(o => {
+    const shipping = o.shipping_address && typeof o.shipping_address === 'object' ? o.shipping_address : {};
     const lines = (itemsByOrder.get(o.id) || []).map(item => {
       const p = productById.get(item.product_id);
       return '<small>• ' + safe(p?.name || 'Product') + ' × ' +
         safe(p ? formatQuantity(p, Number(item.quantity)) : String(item.quantity)) +
         (p?.price != null ? ' — ' + money(p.price * item.quantity) : '') + '</small>';
-    }).join('');
+    }).join('')+(Array.isArray(shipping.requested_items)?shipping.requested_items.map(x=>'<small>• '+safe(x.product_name)+' × '+safe(String(x.quantity))+' — '+money(x.unit_price)+' (customer request)</small>').join(''):'');
     const status = o.status || 'pending';
     const customer=customerById.get(o.user_id);
-    const shipping = o.shipping_address && typeof o.shipping_address === 'object' ? o.shipping_address : {};
     const deliveryLabel = [shipping.address, shipping.village, shipping.landmark].filter(Boolean).join(', ');
     const deliveryPhone = shipping.phone || customer?.phone || '';
     const mapQuery = shipping.latitude != null && shipping.longitude != null
@@ -1841,6 +1854,7 @@ function bindEvents() {
   $('ownerAddProduct')?.addEventListener('click', () => editProduct(null));
   $('ownerPortalClose').addEventListener('click', () => $('ownerPortalDialog').close());
   $('checkoutForm').addEventListener('submit', submitManualOrder);
+  $('submitProductRequest')?.addEventListener('click',submitProductRequest);
   $('checkoutDialog').querySelector('.close-button').addEventListener('click', event => {
     event.preventDefault();
     event.stopPropagation();
@@ -1923,6 +1937,7 @@ function bindEvents() {
     if (b.dataset.tab === 'adminVegetablePrices') await loadAdminVegetablePrices();
     if (b.dataset.tab === 'adminCustomers') await loadAdminCustomers();
     if (b.dataset.tab === 'adminOrders') await loadAdminOrders();
+    if (b.dataset.tab === 'adminProductRequests') await loadAdminProductRequests();
     if (b.dataset.tab === 'adminShops') await loadAdminShops();
     if (b.dataset.tab === 'adminPromotions') await loadAdminPromotions();
     resizeActiveView();
@@ -1956,6 +1971,7 @@ function bindEvents() {
      const changed = new Set(liveSyncPending);
      liveSyncPending.clear();
      try {
+       if(changed.has('product_requests')){if(profile?.is_admin)await loadAdminProductRequests();if(user)await loadMyProductRequests();}
        if (changed.has('products') || changed.has('categories') || changed.has('shops') || changed.has('vegetable_daily_prices')) {
          await loadStore();
          if (activeView === 'shopdetail') {
@@ -2005,6 +2021,7 @@ function bindEvents() {
      .on('postgres_changes', { event: '*', schema: 'public', table: 'vegetable_daily_prices' }, () => queueLiveRefresh('vegetable_daily_prices'))
      .on('postgres_changes', { event: '*', schema: 'public', table: 'promotional_banners' }, () => queueLiveRefresh('promotional_banners'))
      .on('postgres_changes', { event: '*', schema: 'public', table: 'discount_campaigns' }, () => queueLiveRefresh('discount_campaigns'))
+     .on('postgres_changes', { event: '*', schema: 'public', table: 'product_requests' }, () => queueLiveRefresh('product_requests'))
      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => {
        const row = payload.new || payload.old || {};
        if (profile?.is_admin || (user && row.user_id === user.id)) queueLiveRefresh('orders');
@@ -2040,6 +2057,7 @@ async function initStore() {
   await refreshSession();
   if(user && !profile?.is_admin) await loadOwnerPortal(false);
   await loadStore();
+  await loadMyProductRequests();
   if(ownerShop) await loadOwnerPortal(false);
   setInterval(()=>{renderProducts();},60000);
   startLiliyaLiveSync();
