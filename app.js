@@ -1846,6 +1846,7 @@ function bindEvents() {
   $('customerAuthMode').addEventListener('click', () => setCustomerAuthMode(customerAuthMode==='login'?'signup':'login'));
   $('shopOwnerMode').addEventListener('click', () => setCustomerAuthMode('shop_signup'));
   $('openShopDirectory').addEventListener('click', openShopDirectory);
+  $('viewAllTrendingItems')?.addEventListener('click',()=>{selectedCategory='all';renderCategories();renderProducts();$('productGrid')?.scrollIntoView({behavior:'smooth',block:'start'});});
   $('shopPageBack').addEventListener('click', () => switchView('home'));
   $('shopDetailBack').addEventListener('click', () => switchView('shops'));
   $('shopHeaderSearch')?.addEventListener('click',()=>{$('shopProductSearchWrap').classList.toggle('hidden');if(!$('shopProductSearchWrap').classList.contains('hidden'))$('shopProductSearch').focus();});
