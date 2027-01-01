@@ -629,12 +629,17 @@ function quantityStep(p){return isVegetableProduct(p)?0.05:(isWeightProduct(p)||
 function formatQuantity(p,q){if(isWeightProduct(p)||isLiquidProduct(p)){const small=Math.round(q*1000),base=isWeightProduct(p)?'kg':'Ltr',unit=isWeightProduct(p)?'g':'ml';return small>=1000?(small/1000).toLocaleString('en-IN')+' '+base:small+' '+unit;}return String(q)+' × '+String(p?.unit||'piece');}
 let selectedDetailProduct=null,selectedDetailQuantity=1,detailGalleryIndex=0;
 function renderDetailGallery(){
- const images=productImageList(selectedDetailProduct?.image_url);
- $('detailGallery').innerHTML=images.length?images.map((url,i)=>`<div class="detail-gallery-slide"><img src="${safe(url)}" alt="${safe(selectedDetailProduct.name)} photo ${i+1}" loading="${i===0?'eager':'lazy'}"></div>`).join(''):`<div class="detail-gallery-empty">${safe(emojiFor(selectedDetailProduct?.category))}</div>`;
- $('detailGalleryDots').innerHTML=images.length>1?images.map((url,i)=>`<button type="button" class="gallery-thumb ${i===0?'active':''}" data-gallery-dot="${i}" aria-label="Show photo ${i+1}"><img src="${safe(url)}" alt="" loading="lazy"></button>`).join(''):'';
- document.querySelectorAll('[data-gallery-dot]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.galleryDot);$('detailGallery').children[i]?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'start'});});
- $('detailPhotoCount').textContent=images.length>1?`1 / ${images.length}`:'';
- $('detailGallery').onscroll=()=>{const w=$('detailGallery').clientWidth;detailGalleryIndex=w?Math.round($('detailGallery').scrollLeft/w):0;$('detailPhotoCount').textContent=images.length>1?`${detailGalleryIndex+1} / ${images.length}`:'';document.querySelectorAll('[data-gallery-dot]').forEach((b,i)=>b.classList.toggle('active',i===detailGalleryIndex));};
+ // Use the exact same primary image URL as the product card on the home/listing page.
+ // A single primary image prevents a previously swiped gallery position or alternate
+ // image from making the product detail photo appear different.
+ const primaryImage=productImageList(selectedDetailProduct?.image_url)[0];
+ const images=primaryImage?[primaryImage]:[];
+ const gallery=$('detailGallery');
+ gallery.innerHTML=images.length?`<div class="detail-gallery-slide"><img src="${safe(images[0])}" alt="${safe(selectedDetailProduct.name)}" loading="eager"></div>`:`<div class="detail-gallery-empty">${safe(emojiFor(selectedDetailProduct?.category))}</div>`;
+ gallery.scrollLeft=0;
+ $('detailGalleryDots').innerHTML='';
+ $('detailPhotoCount').textContent='';
+ gallery.onscroll=null;
 }
 function builderConfigFor(p){return customBuilders[p?.id]||null;}
 function builderSelectionValues(){return Array.from(document.querySelectorAll('[data-builder-group]')).map(el=>el.value);}
