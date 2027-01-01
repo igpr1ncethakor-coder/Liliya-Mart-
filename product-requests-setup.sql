@@ -25,3 +25,28 @@ create policy liliya_product_requests_customer_response on public.product_reques
 do $$ begin
  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='product_requests') then alter publication supabase_realtime add table public.product_requests; end if;
 end $$;
+
+create or replace function public.guard_liliya_product_request_customer_update()
+returns trigger language plpgsql security invoker set search_path = ''
+as $$
+begin
+ if not public.is_liliya_admin() then
+  if old.user_id is distinct from (select auth.uid())
+   or old.status <> 'available'
+   or new.status not in ('accepted','declined')
+   or new.user_id is distinct from old.user_id
+   or new.product_name is distinct from old.product_name
+   or new.quantity is distinct from old.quantity
+   or new.quoted_price is distinct from old.quoted_price
+   or new.admin_note is distinct from old.admin_note
+   or new.order_id is distinct from old.order_id
+   or new.created_at is distinct from old.created_at then
+   raise exception 'Customers may only accept or decline an available product request';
+  end if;
+ end if;
+ return new;
+end;
+$$;
+drop trigger if exists guard_liliya_product_request_customer_update on public.product_requests;
+create trigger guard_liliya_product_request_customer_update before update on public.product_requests
+for each row execute function public.guard_liliya_product_request_customer_update();
