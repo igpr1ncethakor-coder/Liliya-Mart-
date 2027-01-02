@@ -1845,7 +1845,7 @@ function bindEvents() {
   $('profileSignOut').addEventListener('click', async () => { await db.auth.signOut({scope:'local'}); await refreshSession(); await openCustomerProfile(); });
   $('customerAuthMode').addEventListener('click', () => setCustomerAuthMode(customerAuthMode==='login'?'signup':'login'));
   $('shopOwnerMode').addEventListener('click', () => setCustomerAuthMode('shop_signup'));
-  $('openShopDirectory').addEventListener('click', openShopDirectory);
+  $('openShopDirectory')?.addEventListener('click', openShopDirectory);
   
   $('shopPageBack').addEventListener('click', () => switchView('home'));
   $('shopDetailBack').addEventListener('click', () => switchView('shops'));
